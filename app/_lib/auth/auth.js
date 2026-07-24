@@ -9,7 +9,8 @@ import { NextResponse } from 'next/server';
 import {
   createUser,
   getUserByEmail,
-  getUserRoles,
+  getCachedUserByEmail,
+  getUserRolesById,
   updateUser,
 } from '@/app/_lib/services/data-service';
 import { getPostHogClient } from '@/app/_lib/posthog-server';
@@ -242,8 +243,10 @@ const {
         // But also fetch actual user from DB to get their real ID in case they were created before this fix
         if (session.user.email) {
           try {
+            // Request-scoped cached read: layout, header and Avatar all call
+            // auth() during one render, but this query runs only once.
             const dbUser = await withTimeout(
-              getUserByEmail(session.user.email),
+              getCachedUserByEmail(session.user.email),
               {
                 timeoutMs: 7000,
                 fallbackValue: null,
@@ -260,14 +263,15 @@ const {
               session.user.id = token.sub; // Fallback to token.sub for new users
             }
 
-            const userRoles = await withTimeout(
-              getUserRoles(session.user.email),
-              {
-                timeoutMs: 7000,
-                fallbackValue: [],
-                operation: 'getUserRoles',
-              }
-            );
+            // Look roles up by id — dbUser is already resolved, so this skips
+            // the email→id round-trip getUserRoles would otherwise repeat.
+            const userRoles = dbUser
+              ? await withTimeout(getUserRolesById(dbUser.id), {
+                  timeoutMs: 7000,
+                  fallbackValue: [],
+                  operation: 'getUserRoles',
+                })
+              : [];
             // Store the full roles array for multi-role support
             session.user.roles = userRoles?.length > 0 ? userRoles : [];
             // Keep .role as the primary role for backward compatibility
