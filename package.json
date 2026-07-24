@@ -6,7 +6,7 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "NODE_OPTIONS='--max-old-space-size=1024 --max-semi-space-size=32 --expose-gc' TURBOPACK_MEMORY_LIMIT=768 next dev --turbopack",
+    "dev": "NODE_OPTIONS='--max-old-space-size=1024 --max-semi-space-size=32 --expose-gc' TURBOPACK_MEMORY_LIMIT=768 next dev --turbopack -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

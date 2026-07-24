@@ -147,7 +147,7 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
         >
           {/* Eyebrow */}
           <motion.div variants={heroItem} className="flex items-center gap-4">
-            <span className="pulse-dot bg-neon-lime inline-block h-1.5 w-1.5 shrink-0 rounded-full" />
+            <span className="pulse-dot bg-neon-lime hidden h-1.5 w-1.5 shrink-0 rounded-full sm:inline-block" />
             <span className="font-mono text-[9px] font-medium tracking-[0.24em] text-zinc-400 uppercase sm:text-[10px] sm:tracking-[0.3em] md:text-[11px] md:tracking-[0.35em]">
               {settings?.hero_welcome_text || `${department} · ${university}`}
             </span>
@@ -210,19 +210,19 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
           {/* Stats row */}
           <motion.div
             variants={heroItem}
-            className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8"
+            className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/10 pt-6 sm:gap-x-8 sm:pt-8"
           >
             {heroStats.map(({ value, label }, i) => (
               <motion.div
                 key={label}
                 variants={heroStat}
                 custom={i}
-                className="flex items-baseline gap-2"
+                className="flex items-baseline gap-1.5 sm:gap-2"
               >
-                <span className="font-heading text-xl font-bold text-white">
+                <span className="font-heading text-lg font-bold text-white sm:text-xl">
                   {value}
                 </span>
-                <span className="font-mono text-[10px] tracking-[0.3em] text-zinc-500 uppercase">
+                <span className="font-mono text-[9px] tracking-[0.2em] text-zinc-500 uppercase sm:text-[10px] sm:tracking-[0.3em]">
                   {label}
                 </span>
               </motion.div>
