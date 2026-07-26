@@ -19,6 +19,7 @@ import {
   Clock,
   User,
   ExternalLink,
+  Users,
 } from 'lucide-react';
 import {
   getStatusConfig,
@@ -37,6 +38,7 @@ export default function BlogCard({
   post,
   onEdit,
   onViewComments,
+  onManageCoAuthors,
   onPostChange,
   onPostDelete,
 }) {
@@ -276,6 +278,9 @@ export default function BlogCard({
           )}
           <span className="flex-1 truncate font-mono text-[10px] text-gray-600">
             @{(author?.full_name ?? 'unknown').split(' ')[0].toLowerCase()}
+            {post.member_blogs?.length > 0 && (
+              <> +{post.member_blogs.length}</>
+            )}
           </span>
           <span
             className="shrink-0 font-mono text-[10px] text-gray-700"
@@ -375,6 +380,15 @@ export default function BlogCard({
           >
             <Edit3 className="h-3 w-3" />
             edit
+          </button>
+
+          {/* Co-authors */}
+          <button
+            onClick={() => onManageCoAuthors(post)}
+            title="Manage co-authors"
+            className="flex h-6 w-6 items-center justify-center rounded text-gray-600 transition-colors hover:bg-white/6 hover:text-violet-400"
+          >
+            <Users className="h-3 w-3" />
           </button>
 
           {/* Delete */}

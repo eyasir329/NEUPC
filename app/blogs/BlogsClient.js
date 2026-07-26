@@ -11,7 +11,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import SafeImg from '@/app/_components/ui/SafeImg';
 import InlinePagination from '@/app/_components/ui/InlinePagination';
-import StatTile from '@/app/_components/ui/StatTile';
 import HeroAmbient from '@/app/_components/ui/HeroAmbient';
 import ScrollCue from '@/app/_components/ui/ScrollCue';
 import SectionEyebrow from '@/app/_components/ui/SectionEyebrow';
@@ -44,11 +43,13 @@ const PER_PAGE = 9;
 
 function normalizeBlog(b) {
   const authorObj = b.users || {};
+  const coAuthors = (b.member_blogs ?? []).map((m) => m.users).filter(Boolean);
   return {
     ...b,
     excerpt: b.excerpt || '',
     author: authorObj.full_name || 'NEUPC Team',
     authorAvatar: authorObj.avatar_url || null,
+    coAuthors,
     thumbnail: b.thumbnail || null,
     date: b.published_at
       ? new Date(b.published_at).toLocaleDateString('en-US', {
@@ -158,7 +159,10 @@ function BlogCard({ blog }) {
                   {blog.author.charAt(0)}
                 </div>
               )}
-              <span className="max-w-[100px] truncate">{blog.author}</span>
+              <span className="max-w-[100px] truncate">
+                {blog.author}
+                {blog.coAuthors.length > 0 && ` +${blog.coAuthors.length}`}
+              </span>
             </span>
             {blog.date && (
               <>
@@ -189,7 +193,6 @@ export default function BlogsClient({ initialBlogs = [], settings = {} }) {
   const gridRef = useRef(null);
 
   const blogs = useMemo(() => initialBlogs.map(normalizeBlog), [initialBlogs]);
-  const featuredBlogs = useMemo(() => blogs.filter((b) => b.featured), [blogs]);
 
   // Category tabs derived from the categories actually present in the posts,
   // ordered by the shared enum config. Labels come from blog-config.
@@ -336,43 +339,6 @@ export default function BlogsClient({ initialBlogs = [], settings = {} }) {
                 : 'New Articles Coming Soon'}
             </motion.div>
 
-            {/* Stats row */}
-            <motion.div
-              variants={fadeUp}
-              className="border-t border-white/8 pt-6 sm:pt-8"
-            >
-              <div className="grid grid-cols-2 gap-y-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/8">
-                <div className="sm:pr-6 lg:pr-8">
-                  <StatTile
-                    value={blogs.length}
-                    label="Total Articles"
-                    mobileLabel="Total"
-                  />
-                </div>
-                <div className="sm:px-6 lg:px-8">
-                  <StatTile
-                    value={featuredBlogs.length}
-                    label="Featured"
-                    mobileLabel="Top"
-                    accent
-                  />
-                </div>
-                <div className="sm:px-6 lg:px-8">
-                  <StatTile
-                    value={counts['Tutorial'] ?? 0}
-                    label="Tutorials"
-                    mobileLabel="Tuts"
-                  />
-                </div>
-                <div className="sm:pl-6 lg:pl-8">
-                  <StatTile
-                    value={counts['CP'] ?? 0}
-                    label="CP Articles"
-                    mobileLabel="CP"
-                  />
-                </div>
-              </div>
-            </motion.div>
           </div>
         </motion.div>
 

@@ -51,6 +51,7 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
   const heroStats = stats.length > 0 ? stats.slice(0, 3) : DEFAULT_STATS;
   const [selectedNode, setSelectedNode] = useState(null);
   const [showCanvas, setShowCanvas] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const containerRef = useRef(null);
 
   // Mount the 3D canvas only on md+ viewports without reduced-motion —
@@ -66,19 +67,35 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  // Place the detail card beside the clicked node, clamped to the section.
+  // Scroll parallax is decorative; honour reduced-motion for it too.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduceMotion(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  // Place the detail card beside the clicked node, clamped to the section and
+  // kept out of the text column so it never covers the headline.
   const handleNodeClick = (node, pos) => {
     let cardPos = null;
     const rect = containerRef.current?.getBoundingClientRect();
     if (pos && rect) {
-      const CARD_W = 320;
+      // Card width tracks the responsive classes below (w-64 / md:w-72 / lg:w-80).
+      const cardW = rect.width >= 1024 ? 320 : rect.width >= 768 ? 288 : 256;
       const CARD_H = 200;
       const GAP = 40;
       const MARGIN = 16;
+      // The text column occupies the left ~max-w-xl of the section; start the
+      // card after it so the headline and CTAs stay readable.
+      const textSafeX = Math.min(rect.width * 0.52, 640);
+
       // Prefer the right side of the node; flip to the left if it overflows.
       let x = pos.x + GAP;
-      if (x + CARD_W > rect.width - MARGIN) x = pos.x - GAP - CARD_W;
-      x = Math.max(MARGIN, Math.min(x, rect.width - CARD_W - MARGIN));
+      if (x + cardW > rect.width - MARGIN) x = pos.x - GAP - cardW;
+      const minX = Math.min(textSafeX, rect.width - cardW - MARGIN);
+      x = Math.max(minX, Math.min(x, rect.width - cardW - MARGIN));
       const y = Math.max(
         MARGIN,
         Math.min(pos.y - CARD_H / 2, rect.height - CARD_H - MARGIN)
@@ -89,28 +106,63 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
   };
 
   const { scrollY } = useScroll();
-  const yBg = useTransform(scrollY, [0, 1000], [0, 400]);
-  const opacityBg = useTransform(scrollY, [0, 600], [1, 0]);
-  const yText = useTransform(scrollY, [0, 1000], [0, 200]);
+  const yBgRaw = useTransform(scrollY, [0, 1000], [0, 400]);
+  const opacityBgRaw = useTransform(scrollY, [0, 600], [1, 0]);
+  const yTextRaw = useTransform(scrollY, [0, 1000], [0, 200]);
+  const yBg = reduceMotion ? 0 : yBgRaw;
+  const opacityBg = reduceMotion ? 1 : opacityBgRaw;
+  const yText = reduceMotion ? 0 : yTextRaw;
 
+  // Auto-dismiss the detail card, but pause the timer while the pointer is
+  // over it so a reader never loses the description mid-sentence.
+  const [cardHovered, setCardHovered] = useState(false);
   useEffect(() => {
-    if (!selectedNode) return undefined;
+    if (!selectedNode || cardHovered) return undefined;
 
     const timerId = window.setTimeout(() => {
       setSelectedNode(null);
-    }, 5000);
+    }, 8000);
 
     return () => {
       window.clearTimeout(timerId);
     };
+  }, [selectedNode, cardHovered]);
+
+  useEffect(() => {
+    if (!selectedNode) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSelectedNode(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [selectedNode]);
 
   return (
     <section
       ref={containerRef}
       aria-label="Hero"
-      className="relative z-0 flex min-h-[100svh] items-center overflow-hidden pt-[calc(var(--header-h,69px)+1.5rem)] pb-16 sm:pt-[calc(var(--header-h,69px)+2rem)] md:min-h-screen"
+      className="relative z-0 flex min-h-[100svh] items-center overflow-hidden pt-[calc(var(--header-h,69px)+1.5rem)] pb-16 sm:pt-[calc(var(--header-h,69px)+2rem)]"
     >
+      {/* Background accent orbs — z-0 so they actually render on mobile,
+          where the 3D canvas layer above is not mounted. */}
+      <motion.div
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={{ y: yBg, opacity: opacityBg }}
+      >
+        <div className="grid-overlay absolute inset-0 opacity-30" />
+        <div className="bg-neon-violet/10 absolute -top-40 -left-40 h-125 w-125 rounded-full blur-[140px]" />
+        <div className="bg-neon-lime/10 absolute top-1/3 -right-40 h-125 w-125 rounded-full blur-[140px]" />
+      </motion.div>
+
+      {/* Mobile-only accent: arc + constellation standing in for the globe. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden md:hidden"
+      >
+        <div className="hero-arc absolute -right-28 top-1/2 h-80 w-80 -translate-y-1/2 rounded-full" />
+        <div className="hero-constellation absolute inset-0" />
+      </div>
+
       {/* ── Full-bleed 3D canvas (hidden on mobile) ─────────── */}
       <div className="absolute inset-0 z-0 hidden md:block">
         {showCanvas && (
@@ -119,20 +171,12 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
             nodeOverrides={settings?.hero_roadmap_nodes}
           />
         )}
-        {/* Left veil keeps text readable */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#05060B]/90 via-[#05060B]/50 to-transparent" />
+        {/* Left veil keeps text readable. Held opaque further right on
+            narrow (tablet) viewports, where the text column reaches past
+            the midpoint and would otherwise sit on the bright wireframe. */}
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#05060B]/95 from-40% via-[#05060B]/70 via-70% to-transparent lg:from-[#05060B]/90 lg:from-10% lg:via-[#05060B]/50 lg:via-55%" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-[#05060B] to-transparent" />
       </div>
-
-      {/* Background accent orbs */}
-      <motion.div
-        className="pointer-events-none absolute inset-0 z-[-1] overflow-hidden"
-        style={{ y: yBg, opacity: opacityBg }}
-      >
-        <div className="grid-overlay absolute inset-0 opacity-30" />
-        <div className="bg-neon-violet/10 absolute -top-40 -left-40 h-125 w-125 rounded-full blur-[140px]" />
-        <div className="bg-neon-lime/10 absolute top-1/3 -right-40 h-125 w-125 rounded-full blur-[140px]" />
-      </motion.div>
 
       {/* ── Text content — left-aligned overlay ─────────────── */}
       <motion.div
@@ -140,15 +184,17 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
         style={{ y: yText }}
       >
         <motion.div
-          className="pointer-events-auto flex max-w-xl flex-col items-start gap-8"
+          className="pointer-events-auto flex max-w-xl flex-col items-start gap-5 sm:gap-6 md:gap-8"
           variants={heroContainer}
           initial="hidden"
           animate="visible"
         >
           {/* Eyebrow */}
-          <motion.div variants={heroItem} className="flex items-center gap-4">
-            <span className="pulse-dot bg-neon-lime inline-block h-1.5 w-1.5 shrink-0 rounded-full" />
-            <span className="font-mono text-[9px] font-medium tracking-[0.24em] text-zinc-400 uppercase sm:text-[10px] sm:tracking-[0.3em] md:text-[11px] md:tracking-[0.35em]">
+          <motion.div variants={heroItem} className="flex items-center gap-3 sm:gap-4">
+            <span className="pulse-dot bg-neon-lime hidden h-1.5 w-1.5 shrink-0 rounded-full sm:inline-block" />
+            {/* Admin-supplied text can be long; cap it at two lines so it
+                never pushes the headline down on small screens. */}
+            <span className="line-clamp-2 font-mono text-[9px] leading-relaxed font-medium tracking-[0.18em] text-zinc-400 uppercase sm:text-[10px] sm:tracking-[0.3em] md:text-[11px] md:tracking-[0.35em]">
               {settings?.hero_welcome_text || `${department} · ${university}`}
             </span>
           </motion.div>
@@ -156,7 +202,7 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
           {/* Kinetic headline */}
           <motion.h1
             variants={heroItem}
-            className="kinetic-headline font-heading text-[clamp(2.6rem,12vw,4.5rem)] leading-none font-black text-white uppercase select-none md:text-[clamp(3.5rem,9vw,8rem)]"
+            className="kinetic-headline font-heading text-[clamp(2.15rem,10.5vw,4.5rem)] leading-none font-black wrap-break-word text-white uppercase select-none md:text-[clamp(3.5rem,9vw,8rem)]"
           >
             {settings?.hero_headline_line1 || 'CODE.'}
             <br />
@@ -181,12 +227,16 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
           {/* CTAs */}
           <motion.div
             variants={heroItem}
-            className="mt-2 flex flex-wrap items-center gap-4"
+            className="mt-1 flex w-full flex-col items-stretch gap-3 min-[400px]:flex-row min-[400px]:items-center sm:mt-2 sm:gap-4"
           >
-            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+            <motion.div
+              className="min-w-0 min-[400px]:flex-none"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+            >
               <Link
                 href="/join"
-                className="group bg-neon-lime font-heading inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-full px-8 py-3.5 text-[11px] font-bold tracking-widest text-black uppercase shadow-[0_0_40px_-10px_rgba(182,243,107,0.6)] transition-shadow hover:shadow-[0_0_60px_-5px_rgba(182,243,107,0.8)]"
+                className="group bg-neon-lime font-heading inline-flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[11px] font-bold tracking-widest whitespace-nowrap text-black uppercase shadow-[0_0_40px_-10px_rgba(182,243,107,0.6)] transition-shadow hover:shadow-[0_0_60px_-5px_rgba(182,243,107,0.8)] min-[400px]:w-auto sm:px-8"
               >
                 {settings?.hero_join_label || 'Join the Club'}
                 <span
@@ -197,10 +247,14 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
                 </span>
               </Link>
             </motion.div>
-            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+            <motion.div
+              className="min-w-0 min-[400px]:flex-none"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+            >
               <Link
                 href="/events"
-                className="font-heading hover:border-neon-lime/50 inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-full border border-white/20 px-8 py-3.5 text-[11px] font-bold tracking-widest text-zinc-200 uppercase backdrop-blur-sm transition-all hover:text-white"
+                className="font-heading hover:border-neon-lime/50 inline-flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-full border border-white/20 px-6 py-3.5 text-[11px] font-bold tracking-widest whitespace-nowrap text-zinc-200 uppercase backdrop-blur-sm transition-all hover:text-white min-[400px]:w-auto sm:px-8"
               >
                 {settings?.hero_learn_more_label || 'View Events'}
               </Link>
@@ -210,19 +264,19 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
           {/* Stats row */}
           <motion.div
             variants={heroItem}
-            className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8"
+            className="mt-3 flex w-full flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/10 pt-5 sm:mt-6 sm:gap-x-8 sm:pt-8"
           >
             {heroStats.map(({ value, label }, i) => (
               <motion.div
                 key={label}
                 variants={heroStat}
                 custom={i}
-                className="flex items-baseline gap-2"
+                className="flex items-baseline gap-1.5 sm:gap-2"
               >
-                <span className="font-heading text-xl font-bold text-white">
+                <span className="font-heading text-lg font-bold text-white sm:text-xl">
                   {value}
                 </span>
-                <span className="font-mono text-[10px] tracking-[0.3em] text-zinc-500 uppercase">
+                <span className="font-mono text-[9px] tracking-[0.2em] text-zinc-500 uppercase sm:text-[10px] sm:tracking-[0.3em]">
                   {label}
                 </span>
               </motion.div>
@@ -234,6 +288,10 @@ function Hero({ data = {}, settings = {}, stats = [] }) {
       {/* Node detail panel — bottom-right (only visible when canvas is shown) */}
       {selectedNode && (
         <div
+          role="dialog"
+          aria-label={`${selectedNode.label} track details`}
+          onMouseEnter={() => setCardHovered(true)}
+          onMouseLeave={() => setCardHovered(false)}
           className={`absolute z-20 hidden w-64 rounded-2xl border border-white/10 bg-zinc-950/80 p-4 backdrop-blur-md md:block md:w-72 lg:w-80 ${
             selectedNode.cardPos ? '' : 'right-4 bottom-16 md:right-6 lg:right-10'
           }`}

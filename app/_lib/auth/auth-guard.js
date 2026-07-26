@@ -5,23 +5,14 @@
 
 import { auth } from '@/app/_lib/auth/auth';
 import { redirect } from 'next/navigation';
-import { getUserRoles, getUserByEmail } from '@/app/_lib/services/data-service';
-import { cache } from 'react';
+import {
+  getUserRoles as getCachedUserRoles,
+  getCachedUserByEmail,
+} from '@/app/_lib/services/data-service';
 
-/**
- * Cached version of getUserByEmail — deduplicated within a single request.
- * When layout.js and page.js both call requireRole(), the DB query runs only once.
- */
-const getCachedUserByEmail = cache(async (email) => {
-  return getUserByEmail(email);
-});
-
-/**
- * Cached version of getUserRoles — deduplicated within a single request.
- */
-const getCachedUserRoles = cache(async (email) => {
-  return getUserRoles(email);
-});
+// Both getters are request-scoped caches in the data layer, so they share a
+// single cache identity with the auth() session callback. Wrapping them again
+// here would create a second identity and re-run the queries.
 
 /**
  * Centralized auth guard for role-based pages.

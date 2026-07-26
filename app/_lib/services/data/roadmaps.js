@@ -6,7 +6,7 @@ import { supabase, supabaseAdmin } from '@/app/_lib/integrations/supabase';
 
 // Get all roadmaps.
 export async function getAllRoadmaps() {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('roadmaps')
     .select('*')
     .order('created_at', { ascending: false });

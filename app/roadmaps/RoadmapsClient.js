@@ -11,12 +11,10 @@ import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import SafeImg from '@/app/_components/ui/SafeImg';
 import InlinePagination from '@/app/_components/ui/InlinePagination';
-import FeaturedCarousel from '@/app/_components/ui/FeaturedCarousel';
 import HeroAmbient from '@/app/_components/ui/HeroAmbient';
 import ScrollCue from '@/app/_components/ui/ScrollCue';
 import SectionEyebrow from '@/app/_components/ui/SectionEyebrow';
 import SortSelect from '@/app/_components/ui/SortSelect';
-import StatTile from '@/app/_components/ui/StatTile';
 import { cn, driveImageUrl } from '@/app/_lib/utils/utils';
 import {
   pageFadeUp as fadeUp,
@@ -85,17 +83,6 @@ function normalizeRoadmap(r) {
   };
 }
 
-function computeCategories(roadmaps) {
-  const counts = {};
-  roadmaps.forEach((r) => {
-    const c = r.category;
-    counts[c] = (counts[c] || 0) + 1;
-  });
-  return Object.entries(counts)
-    .map(([category, count]) => ({ category, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
 // ─── Difficulty badge ─────────────────────────────────────────────────────────
 
 const DIFF_CONFIG = {
@@ -136,107 +123,6 @@ function DifficultyBadge({ difficulty }) {
       <span className={cn('h-1.5 w-1.5 rounded-full', c.dot)} />
       {c.label}
     </span>
-  );
-}
-
-// ─── Featured banner — compact horizontal split ───────────────────────────────
-
-function FeaturedBanner({ roadmap }) {
-  const image = roadmap.thumbnail ? driveImageUrl(roadmap.thumbnail) : null;
-  const icon = getCategoryIcon(roadmap.category);
-
-  return (
-    <Link
-      href={`/roadmaps/${roadmap.slug}`}
-      className="group focus-visible:ring-neon-lime block focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060b] focus-visible:outline-none"
-    >
-      <article className="group-hover:border-neon-lime/20 relative overflow-hidden rounded-2xl border border-white/8 bg-[#08090f] transition-all duration-300 group-hover:shadow-[0_0_40px_-12px_rgba(182,243,107,0.25)]">
-        {/* Top accent line */}
-        <div className="via-neon-lime/50 absolute inset-x-0 top-0 z-10 h-px bg-linear-to-r from-transparent to-transparent" />
-
-        <div className="flex flex-col sm:flex-row">
-          {/* ── Image panel ── */}
-          <div className="relative w-full shrink-0 overflow-hidden sm:w-[42%]">
-            <div className="relative aspect-[4/3] w-full sm:aspect-auto sm:h-full sm:min-h-[220px]">
-              {image ? (
-                <>
-                  <SafeImg
-                    src={image}
-                    alt=""
-                    aria-hidden
-                    className="absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-2xl"
-                  />
-                  <SafeImg
-                    src={image}
-                    alt={roadmap.title}
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                </>
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-white/3 text-6xl text-zinc-700">
-                  {icon}
-                </div>
-              )}
-              <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-16 bg-linear-to-r from-transparent to-[#08090f] sm:block" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-[#08090f] to-transparent sm:hidden" />
-            </div>
-          </div>
-
-          {/* ── Content panel ── */}
-          <div className="flex flex-1 flex-col justify-center gap-4 px-5 py-5 sm:px-7 sm:py-6 lg:px-8 lg:py-7">
-            {/* Badges */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="border-neon-lime/30 bg-neon-lime/8 text-neon-lime inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.2em] uppercase">
-                <span className="bg-neon-lime h-1.5 w-1.5 rounded-full shadow-[0_0_5px_1px_rgba(182,243,107,0.7)]" />
-                Featured
-              </span>
-              {roadmap.category && (
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.2em] text-zinc-400 uppercase">
-                  {roadmap.category}
-                </span>
-              )}
-              {roadmap.difficulty && (
-                <DifficultyBadge difficulty={roadmap.difficulty} />
-              )}
-            </div>
-
-            {/* Title */}
-            <h3 className="font-heading group-hover:text-neon-lime text-xl leading-tight font-black text-white transition-colors duration-200 sm:text-2xl lg:text-3xl">
-              {roadmap.title}
-            </h3>
-
-            {/* Description */}
-            {roadmap.description && (
-              <p className="line-clamp-2 text-sm leading-relaxed text-zinc-500">
-                {roadmap.description}
-              </p>
-            )}
-
-            {/* Meta row */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/5 pt-3">
-              {roadmap.duration && (
-                <span className="font-mono text-[10px] tracking-wider text-zinc-600">
-                  ⏱ {roadmap.duration}
-                </span>
-              )}
-              {roadmap.views > 0 && (
-                <>
-                  {roadmap.duration && (
-                    <span className="h-3 w-px bg-white/10" />
-                  )}
-                  <span className="font-mono text-[10px] tracking-wider text-zinc-600">
-                    {roadmap.views} views
-                  </span>
-                </>
-              )}
-              <span className="text-neon-lime ml-auto font-mono text-[10px] font-bold tracking-widest uppercase transition-transform duration-200 group-hover:translate-x-0.5">
-                Explore →
-              </span>
-            </div>
-          </div>
-        </div>
-      </article>
-    </Link>
   );
 }
 
@@ -334,12 +220,6 @@ export default function RoadmapsClient({
     () => propRoadmaps.map(normalizeRoadmap),
     [propRoadmaps]
   );
-  const featuredRoadmaps = useMemo(
-    () => roadmaps.filter((r) => r.is_featured),
-    [roadmaps]
-  );
-  const categories = useMemo(() => computeCategories(roadmaps), [roadmaps]);
-
   const difficultyTabs = useMemo(() => {
     const levels = new Set(roadmaps.map((r) => r.difficulty));
     const sorted = Array.from(levels).sort(
@@ -356,12 +236,6 @@ export default function RoadmapsClient({
       })),
     ];
   }, [roadmaps]);
-
-  const featuredCount = featuredRoadmaps.length;
-  const beginnerCount = useMemo(
-    () => roadmaps.filter((r) => r.difficulty === 'beginner').length,
-    [roadmaps]
-  );
 
   const filtered = useMemo(() => {
     let list = roadmaps;
@@ -478,66 +352,11 @@ export default function RoadmapsClient({
                 : 'Roadmaps Coming Soon'}
             </motion.div>
 
-            {/* Stats row */}
-            <motion.div
-              variants={fadeUp}
-              className="border-t border-white/8 pt-6 sm:pt-8"
-            >
-              <div className="grid grid-cols-2 gap-y-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/8">
-                <div className="sm:pr-6 lg:pr-8">
-                  <StatTile
-                    value={roadmaps.length}
-                    label="Roadmaps"
-                    mobileLabel="Total"
-                  />
-                </div>
-                <div className="sm:px-6 lg:px-8">
-                  <StatTile value={categories.length} label="Domains" accent />
-                </div>
-                <div className="sm:px-6 lg:px-8">
-                  <StatTile
-                    value={featuredCount}
-                    label="Featured"
-                    mobileLabel="Picks"
-                  />
-                </div>
-                <div className="sm:pl-6 lg:pl-8">
-                  <StatTile
-                    value={beginnerCount}
-                    label="Beginner Friendly"
-                    mobileLabel="Beginner"
-                  />
-                </div>
-              </div>
-            </motion.div>
           </div>
         </motion.div>
 
         <ScrollCue />
       </section>
-
-      {/* ── Featured roadmap ──────────────────────────────────────────────── */}
-      {featuredRoadmaps.length > 0 && (
-        <section className="px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
-          <div className="mx-auto max-w-7xl space-y-7 sm:space-y-9">
-            <SectionEyebrow
-              tag={
-                featuredRoadmaps.length > 1
-                  ? 'Featured Roadmaps'
-                  : 'Featured Roadmap'
-              }
-              title="Don't Miss This"
-              onMount
-            />
-            <FeaturedCarousel
-              items={featuredRoadmaps}
-              ariaLabel="Featured roadmaps"
-              getKey={(r) => r.id ?? r.slug ?? r.title}
-              renderItem={(roadmap) => <FeaturedBanner roadmap={roadmap} />}
-            />
-          </div>
-        </section>
-      )}
 
       {/* ── All roadmaps grid ─────────────────────────────────────────────── */}
       <section

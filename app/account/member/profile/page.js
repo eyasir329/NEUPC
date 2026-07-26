@@ -14,6 +14,7 @@ import {
   getUserCertificates,
   getUserContestParticipations,
   getMemberProfileData,
+  getMemberProfileSections,
 } from '@/app/_lib/services/data-service';
 import MemberProfileClient from './_components/MemberProfileClient';
 
@@ -22,18 +23,31 @@ export const metadata = { title: 'Profile | Member | NEUPC' };
 export default async function MemberProfilePage() {
   const { user } = await requireRole('member');
 
-  const [profileData, memberAchievements, certificates, contestParticipations] =
-    await Promise.all([
-      getMemberProfileData(user.id).catch(() => ({
-        memberProfile: null,
-        handles: [],
-        userStats: null,
-        dailyActivity: [],
-      })),
-      getMemberAchievements(user.id).catch(() => []),
-      getUserCertificates(user.id).catch(() => []),
-      getUserContestParticipations(user.id).catch(() => []),
-    ]);
+  const [
+    profileData,
+    memberAchievements,
+    certificates,
+    contestParticipations,
+    sections,
+  ] = await Promise.all([
+    getMemberProfileData(user.id).catch(() => ({
+      memberProfile: null,
+      handles: [],
+      userStats: null,
+      dailyActivity: [],
+    })),
+    getMemberAchievements(user.id).catch(() => []),
+    getUserCertificates(user.id).catch(() => []),
+    getUserContestParticipations(user.id).catch(() => []),
+    getMemberProfileSections(user.id).catch(() => ({
+      projects: [],
+      experience: [],
+      research: [],
+      publications: [],
+      references: [],
+      participations: [],
+    })),
+  ]);
 
   const { memberProfile, handles, userStats, dailyActivity } = profileData;
 
@@ -53,6 +67,11 @@ export default async function MemberProfilePage() {
       }
     : null;
 
+  // NOTE: the redesigned MemberProfileClient currently renders demo data
+  // (see demoProfileData.js) and only consumes `user`. The real data fetched
+  // above (enrichedProfile, handles, userStats, sections, etc.) is kept
+  // and passed through so reconnecting each widget to the database is a
+  // prop-wiring change, not a re-fetch.
   return (
     <MemberProfileClient
       user={user}
@@ -63,6 +82,7 @@ export default async function MemberProfilePage() {
       memberAchievements={memberAchievements || []}
       certificates={certificates || []}
       contestParticipations={contestParticipations || []}
+      sections={sections}
     />
   );
 }

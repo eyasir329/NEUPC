@@ -84,6 +84,11 @@ const nextConfig = {
 
   reactStrictMode: false,
 
+  // Allow accessing the dev server from other devices on the LAN
+  ...(isDev && {
+    allowedDevOrigins: ['192.168.1.167', 'localhost'],
+  }),
+
   // ── Security Headers ──────────────────────────────────────────────────────
   async headers() {
     return [

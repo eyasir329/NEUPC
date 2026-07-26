@@ -100,6 +100,74 @@
   }
 }
 
+/* Mobile hero accent — stands in for the 3D globe below md, where the
+   Three.js canvas is intentionally not mounted. Pure CSS, no JS cost. */
+.hero-constellation {
+  background-image:
+    radial-gradient(
+      circle at 78% 18%,
+      rgba(182, 243, 107, 0.5) 0 1.5px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at 92% 34%,
+      rgba(124, 92, 255, 0.45) 0 2px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle at 66% 42%,
+      rgba(182, 243, 107, 0.35) 0 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(
+      circle at 86% 58%,
+      rgba(182, 243, 107, 0.4) 0 1.5px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at 71% 72%,
+      rgba(124, 92, 255, 0.4) 0 2px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle at 94% 82%,
+      rgba(182, 243, 107, 0.3) 0 1px,
+      transparent 1.5px
+    );
+  animation: hero-constellation-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes hero-constellation-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-6px, -10px, 0);
+  }
+}
+
+/* Faint arc suggesting the globe's silhouette on mobile. */
+.hero-arc {
+  border: 1px solid transparent;
+  border-top-color: rgba(182, 243, 107, 0.14);
+  border-right-color: rgba(124, 92, 255, 0.12);
+  animation: hero-arc-spin 32s linear infinite;
+}
+
+@keyframes hero-arc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-constellation,
+  .hero-arc,
+  .pulse-dot {
+    animation: none;
+  }
+}
+
 /* Placeholder pattern backgrounds */
 .ph {
   background:
@@ -146,10 +214,10 @@
   :root {
     --foreground-rgb: 226, 232, 240;
     --background-rgb: 5, 6, 11;
-    --accent: #B6F36B;
-    --accent-2: #7C5CFF;
+    --accent: #b6f36b;
+    --accent-2: #7c5cff;
     --card-bg: #0c0e16;
-    --card-border: rgba(238,241,250,0.05);
+    --card-border: rgba(238, 241, 250, 0.05);
     --muted: #71717a;
     --muted-2: #52525b;
     --heading: #ffffff;
@@ -321,8 +389,12 @@
     display: none; /* Chrome, Safari and Opera */
   }
 
-  /* Thin themed scrollbar for dark UI */
+  /* Thin themed scrollbar for dark UI. The WebKit rules below only apply to
+     Blink/WebKit; the standard properties cover Firefox, where an unstyled
+     scroller would otherwise render a full-width light-themed bar. */
   .scrollbar-themed {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
 
   .scrollbar-themed::-webkit-scrollbar {
@@ -886,11 +958,7 @@
   flex: 1;
 }
 
-.tiptap-editor-content
-  ul[data-type='taskList']
-  li[data-checked='true']
-  > div
-  p,
+.tiptap-editor-content ul[data-type='taskList'] li[data-checked='true'] > div p,
 .tiptap-viewer-content
   ul[data-type='taskList']
   li[data-checked='true']
@@ -1189,7 +1257,7 @@
 /* ─── Blockquote ──────────────────────────────────────────── */
 
 .blog-content blockquote:not(.md-bq) {
-  border-left: 4px solid #10B981;
+  border-left: 4px solid #10b981;
   margin: 2.5rem 0;
   padding: 0.8rem 1.5rem;
   background: rgba(16, 185, 129, 0.04);
@@ -1320,7 +1388,8 @@
 }
 
 /* ── Tab bar (legacy HTML pre only) ───────────────────── */
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)::before {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)::before {
   content: '';
   display: block;
   height: 2.75rem;
@@ -1330,7 +1399,9 @@
 }
 
 /* ── Traffic light dots (legacy HTML pre only) ───────── */
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code::before {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code::before {
   content: '';
   position: absolute;
   top: 1rem;
@@ -1369,20 +1440,28 @@
 }
 
 /* ── Scrollbar styling (legacy HTML pre only) ──────────── */
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code::-webkit-scrollbar {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code::-webkit-scrollbar {
   height: 6px;
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code::-webkit-scrollbar-track {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.03);
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code::-webkit-scrollbar-thumb {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
   border-radius: 3px;
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code::-webkit-scrollbar-thumb:hover {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code::-webkit-scrollbar-thumb:hover {
   background: rgba(139, 92, 246, 0.45);
 }
 
@@ -1544,7 +1623,9 @@
     border-radius: 0.5rem;
   }
 
-  .blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code {
+  .blog-content
+    pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+    > code {
     font-size: 0.8rem;
     padding: 0.875rem 0.75rem 0.875rem 0;
   }
@@ -1559,11 +1640,14 @@
     border-right: none;
   }
 
-  .blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)::before {
+  .blog-content
+    pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)::before {
     height: 2.25rem;
   }
 
-  .blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code::before {
+  .blog-content
+    pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+    > code::before {
     top: 0.7rem;
     left: 0.75rem;
     width: 0.45rem;
@@ -1573,7 +1657,9 @@
       1.6rem 0 0 #28c840;
   }
 
-  .blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code {
+  .blog-content
+    pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+    > code {
     font-size: 0.75rem;
     line-height: 1.65;
     padding: 0.75rem 0.5rem 0.75rem 0;
@@ -1582,7 +1668,9 @@
     overflow-wrap: break-word;
   }
 
-  .blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code[class*='language-']::after {
+  .blog-content
+    pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+    > code[class*='language-']::after {
     height: 2.25rem;
     line-height: 2.25rem;
     font-size: 0.55rem;
@@ -1592,7 +1680,9 @@
 
 /* Very small phones (legacy HTML pre only) */
 @media (max-width: 360px) {
-  .blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code {
+  .blog-content
+    pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+    > code {
     font-size: 0.7rem;
     line-height: 1.6;
   }
@@ -2044,7 +2134,9 @@
 
 /* ── Language label badge (right side of tab bar) ─────────── */
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code[class*='language-']::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code[class*='language-']::after {
   position: absolute;
   top: 0;
   right: 9rem;
@@ -2063,113 +2155,183 @@
   z-index: 2;
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-javascript::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-js::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-javascript::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-js::after {
   content: 'JavaScript';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-typescript::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-ts::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-typescript::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-ts::after {
   content: 'TypeScript';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-jsx::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-jsx::after {
   content: 'JSX';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-tsx::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-tsx::after {
   content: 'TSX';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-python::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-py::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-python::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-py::after {
   content: 'Python';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-cpp::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-cpp::after {
   content: 'C++';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-c::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-c::after {
   content: 'C';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-java::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-java::after {
   content: 'Java';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-csharp::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-cs::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-csharp::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-cs::after {
   content: 'C#';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-go::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-go::after {
   content: 'Go';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-rust::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-rust::after {
   content: 'Rust';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-php::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-php::after {
   content: 'PHP';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-ruby::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-rb::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-ruby::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-rb::after {
   content: 'Ruby';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-swift::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-swift::after {
   content: 'Swift';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-kotlin::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-kotlin::after {
   content: 'Kotlin';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-html::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-html::after {
   content: 'HTML';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-css::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-css::after {
   content: 'CSS';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-scss::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-scss::after {
   content: 'SCSS';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-sql::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-sql::after {
   content: 'SQL';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-json::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-json::after {
   content: 'JSON';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-yaml::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-yml::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-yaml::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-yml::after {
   content: 'YAML';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-bash::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-sh::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-shell::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-bash::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-sh::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-shell::after {
   content: 'Shell';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-dockerfile::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-dockerfile::after {
   content: 'Docker';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-markdown::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-md::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-markdown::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-md::after {
   content: 'Markdown';
 }
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-plaintext::after,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) > code.language-text::after {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-plaintext::after,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  > code.language-text::after {
   content: 'Text';
 }
 
@@ -2181,8 +2343,13 @@
 
 /* ── Text selection inside code blocks (legacy HTML pre only) ─── */
 
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) code::selection,
-.blog-content pre:not(.md-pre):not(.lesson-renderer-block-richtext pre) code *::selection {
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  code::selection,
+.blog-content
+  pre:not(.md-pre):not(.lesson-renderer-block-richtext pre)
+  code
+  *::selection {
   background: rgba(8, 131, 149, 0.28);
   color: inherit;
 }
@@ -2402,6 +2569,16 @@ html[data-hide-public-header] [data-public-header] {
   display: none;
 }
 
+/* Same, but only on small viewports. Full-screen overlays (e.g. the
+   achievement detail sheet) use this so the navbar stops competing with the
+   sheet for the little vertical space a phone has, while desktop — where the
+   modal is a centred dialog with page context around it — keeps its navbar. */
+@media (max-width: 767px) {
+  html[data-hide-public-header-mobile] [data-public-header] {
+    display: none;
+  }
+}
+
 /* Lock outer viewport coordinates for dashboard layouts to prevent scrolling/shifting */
 html[data-dashboard],
 html[data-dashboard] body {
@@ -2416,10 +2593,13 @@ html[data-dashboard] body {
   padding-bottom: env(safe-area-inset-bottom, 1rem);
 }
 
-
 /* Material Symbols base rendering */
 .material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
   vertical-align: middle;
   font-style: normal;
   line-height: 1;
@@ -2505,10 +2685,42 @@ html[data-dashboard] body {
   font-family: 'Inter', system-ui, sans-serif;
   letter-spacing: normal;
 }
-.blog-content .md-h1, .lesson-viewer .md-h1, .event-viewer .md-h1, .resource-viewer .md-h1, .roadmap-viewer .md-h1, .admin-preview .md-h1, .mentor-viewer .md-h1 { font-size: 1.375rem; }
-.blog-content .md-h2, .lesson-viewer .md-h2, .event-viewer .md-h2, .resource-viewer .md-h2, .roadmap-viewer .md-h2, .admin-preview .md-h2, .mentor-viewer .md-h2 { font-size: 1.125rem; }
-.blog-content .md-h3, .lesson-viewer .md-h3, .event-viewer .md-h3, .resource-viewer .md-h3, .roadmap-viewer .md-h3, .admin-preview .md-h3, .mentor-viewer .md-h3 { font-size: 1rem; }
-.blog-content .md-h4, .lesson-viewer .md-h4, .event-viewer .md-h4, .resource-viewer .md-h4, .roadmap-viewer .md-h4, .admin-preview .md-h4, .mentor-viewer .md-h4 { font-size: 0.9rem; }
+.blog-content .md-h1,
+.lesson-viewer .md-h1,
+.event-viewer .md-h1,
+.resource-viewer .md-h1,
+.roadmap-viewer .md-h1,
+.admin-preview .md-h1,
+.mentor-viewer .md-h1 {
+  font-size: 1.375rem;
+}
+.blog-content .md-h2,
+.lesson-viewer .md-h2,
+.event-viewer .md-h2,
+.resource-viewer .md-h2,
+.roadmap-viewer .md-h2,
+.admin-preview .md-h2,
+.mentor-viewer .md-h2 {
+  font-size: 1.125rem;
+}
+.blog-content .md-h3,
+.lesson-viewer .md-h3,
+.event-viewer .md-h3,
+.resource-viewer .md-h3,
+.roadmap-viewer .md-h3,
+.admin-preview .md-h3,
+.mentor-viewer .md-h3 {
+  font-size: 1rem;
+}
+.blog-content .md-h4,
+.lesson-viewer .md-h4,
+.event-viewer .md-h4,
+.resource-viewer .md-h4,
+.roadmap-viewer .md-h4,
+.admin-preview .md-h4,
+.mentor-viewer .md-h4 {
+  font-size: 0.9rem;
+}
 
 /* Paragraphs */
 .blog-content .md-p,
@@ -2533,7 +2745,10 @@ html[data-dashboard] body {
 .resource-viewer .md-strong,
 .roadmap-viewer .md-strong,
 .admin-preview .md-strong,
-.mentor-viewer .md-strong { color: #d4e4fa; font-weight: 600; }
+.mentor-viewer .md-strong {
+  color: #d4e4fa;
+  font-weight: 600;
+}
 
 .blog-content .md-em,
 .lesson-viewer .md-em,
@@ -2541,7 +2756,9 @@ html[data-dashboard] body {
 .resource-viewer .md-em,
 .roadmap-viewer .md-em,
 .admin-preview .md-em,
-.mentor-viewer .md-em { font-style: italic; }
+.mentor-viewer .md-em {
+  font-style: italic;
+}
 
 .blog-content .md-a,
 .lesson-viewer .md-a,
@@ -2549,14 +2766,19 @@ html[data-dashboard] body {
 .resource-viewer .md-a,
 .roadmap-viewer .md-a,
 .admin-preview .md-a,
-.mentor-viewer .md-a { color: #8083ff; text-decoration: none; }
+.mentor-viewer .md-a {
+  color: #8083ff;
+  text-decoration: none;
+}
 .blog-content .md-a:hover,
 .lesson-viewer .md-a:hover,
 .event-viewer .md-a:hover,
 .resource-viewer .md-a:hover,
 .roadmap-viewer .md-a:hover,
 .admin-preview .md-a:hover,
-.mentor-viewer .md-a:hover { text-decoration: underline; }
+.mentor-viewer .md-a:hover {
+  text-decoration: underline;
+}
 
 .blog-content .md-img,
 .lesson-viewer .md-img,
@@ -2600,13 +2822,20 @@ html[data-dashboard] body {
   margin: 0.75rem 0.375rem;
 }
 
-.blog-content .md-ul, .blog-content .md-ol,
-.lesson-viewer .md-ul, .lesson-viewer .md-ol,
-.event-viewer .md-ul, .event-viewer .md-ol,
-.resource-viewer .md-ul, .resource-viewer .md-ol,
-.roadmap-viewer .md-ul, .roadmap-viewer .md-ol,
-.admin-preview .md-ul, .admin-preview .md-ol,
-.mentor-viewer .md-ul, .mentor-viewer .md-ol {
+.blog-content .md-ul,
+.blog-content .md-ol,
+.lesson-viewer .md-ul,
+.lesson-viewer .md-ol,
+.event-viewer .md-ul,
+.event-viewer .md-ol,
+.resource-viewer .md-ul,
+.resource-viewer .md-ol,
+.roadmap-viewer .md-ul,
+.roadmap-viewer .md-ol,
+.admin-preview .md-ul,
+.admin-preview .md-ol,
+.mentor-viewer .md-ul,
+.mentor-viewer .md-ol {
   padding-left: 1.5rem;
   line-height: 1.7;
   display: flex;
@@ -2614,8 +2843,24 @@ html[data-dashboard] body {
   gap: 0.2rem;
   font-family: 'Inter', system-ui, sans-serif;
 }
-.blog-content .md-ul .md-li, .lesson-viewer .md-ul .md-li, .event-viewer .md-ul .md-li, .resource-viewer .md-ul .md-li, .roadmap-viewer .md-ul .md-li, .admin-preview .md-ul .md-li, .mentor-viewer .md-ul .md-li { list-style-type: disc; }
-.blog-content .md-ol .md-li, .lesson-viewer .md-ol .md-li, .event-viewer .md-ol .md-li, .resource-viewer .md-ol .md-li, .roadmap-viewer .md-ol .md-li, .admin-preview .md-ol .md-li, .mentor-viewer .md-ol .md-li { list-style-type: decimal; }
+.blog-content .md-ul .md-li,
+.lesson-viewer .md-ul .md-li,
+.event-viewer .md-ul .md-li,
+.resource-viewer .md-ul .md-li,
+.roadmap-viewer .md-ul .md-li,
+.admin-preview .md-ul .md-li,
+.mentor-viewer .md-ul .md-li {
+  list-style-type: disc;
+}
+.blog-content .md-ol .md-li,
+.lesson-viewer .md-ol .md-li,
+.event-viewer .md-ol .md-li,
+.resource-viewer .md-ol .md-li,
+.roadmap-viewer .md-ol .md-li,
+.admin-preview .md-ol .md-li,
+.mentor-viewer .md-ol .md-li {
+  list-style-type: decimal;
+}
 
 .blog-content .md-li,
 .lesson-viewer .md-li,
@@ -2623,7 +2868,10 @@ html[data-dashboard] body {
 .resource-viewer .md-li,
 .roadmap-viewer .md-li,
 .admin-preview .md-li,
-.mentor-viewer .md-li { padding-left: 0.25rem; min-width: 0; }
+.mentor-viewer .md-li {
+  padding-left: 0.25rem;
+  min-width: 0;
+}
 
 .blog-content .md-task input,
 .lesson-viewer .md-task input,
@@ -2631,7 +2879,10 @@ html[data-dashboard] body {
 .resource-viewer .md-task input,
 .roadmap-viewer .md-task input,
 .admin-preview .md-task input,
-.mentor-viewer .md-task input { margin-right: 0.4rem; accent-color: #8083ff; }
+.mentor-viewer .md-task input {
+  margin-right: 0.4rem;
+  accent-color: #8083ff;
+}
 
 .blog-content .md-inline-code,
 .lesson-viewer .md-inline-code,
@@ -2657,7 +2908,11 @@ html[data-dashboard] body {
 .resource-viewer .md-table-wrap,
 .roadmap-viewer .md-table-wrap,
 .admin-preview .md-table-wrap,
-.mentor-viewer .md-table-wrap { overflow-x: auto; width: 100%; margin: 0.5rem 0; }
+.mentor-viewer .md-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+  margin: 0.5rem 0;
+}
 
 .blog-content .md-table,
 .lesson-viewer .md-table,
@@ -2777,7 +3032,9 @@ html[data-dashboard] body {
 .resource-viewer .md-copy-btn:hover,
 .roadmap-viewer .md-copy-btn:hover,
 .admin-preview .md-copy-btn:hover,
-.mentor-viewer .md-copy-btn:hover { background: rgba(128, 131, 255, 0.15); }
+.mentor-viewer .md-copy-btn:hover {
+  background: rgba(128, 131, 255, 0.15);
+}
 
 .blog-content .md-copy-btn.copied,
 .lesson-viewer .md-copy-btn.copied,
@@ -2797,7 +3054,9 @@ html[data-dashboard] body {
 .resource-viewer .md-code-scroll,
 .roadmap-viewer .md-code-scroll,
 .admin-preview .md-code-scroll,
-.mentor-viewer .md-code-scroll { overflow-x: auto; }
+.mentor-viewer .md-code-scroll {
+  overflow-x: auto;
+}
 
 .blog-content .md-pre,
 .lesson-viewer .md-pre,
@@ -2830,93 +3089,220 @@ html[data-dashboard] body {
 }
 
 /* Highlight.js token colors (One Dark Pro palette) */
-.blog-content .hljs-comment, .blog-content .hljs-quote,
-.lesson-viewer .hljs-comment, .lesson-viewer .hljs-quote,
-.event-viewer .hljs-comment, .event-viewer .hljs-quote,
-.resource-viewer .hljs-comment, .resource-viewer .hljs-quote,
-.roadmap-viewer .hljs-comment, .roadmap-viewer .hljs-quote,
-.admin-preview .hljs-comment, .admin-preview .hljs-quote,
-.mentor-viewer .hljs-comment, .mentor-viewer .hljs-quote { color: #818898; font-style: italic; }
+.blog-content .hljs-comment,
+.blog-content .hljs-quote,
+.lesson-viewer .hljs-comment,
+.lesson-viewer .hljs-quote,
+.event-viewer .hljs-comment,
+.event-viewer .hljs-quote,
+.resource-viewer .hljs-comment,
+.resource-viewer .hljs-quote,
+.roadmap-viewer .hljs-comment,
+.roadmap-viewer .hljs-quote,
+.admin-preview .hljs-comment,
+.admin-preview .hljs-quote,
+.mentor-viewer .hljs-comment,
+.mentor-viewer .hljs-quote {
+  color: #818898;
+  font-style: italic;
+}
 
-.blog-content .hljs-keyword, .blog-content .hljs-selector-tag, .blog-content .hljs-subst,
-.lesson-viewer .hljs-keyword, .lesson-viewer .hljs-selector-tag, .lesson-viewer .hljs-subst,
-.event-viewer .hljs-keyword, .event-viewer .hljs-selector-tag, .event-viewer .hljs-subst,
-.resource-viewer .hljs-keyword, .resource-viewer .hljs-selector-tag, .resource-viewer .hljs-subst,
-.roadmap-viewer .hljs-keyword, .roadmap-viewer .hljs-selector-tag, .roadmap-viewer .hljs-subst,
-.admin-preview .hljs-keyword, .admin-preview .hljs-selector-tag, .admin-preview .hljs-subst,
-.mentor-viewer .hljs-keyword, .mentor-viewer .hljs-selector-tag, .mentor-viewer .hljs-subst {
+.blog-content .hljs-keyword,
+.blog-content .hljs-selector-tag,
+.blog-content .hljs-subst,
+.lesson-viewer .hljs-keyword,
+.lesson-viewer .hljs-selector-tag,
+.lesson-viewer .hljs-subst,
+.event-viewer .hljs-keyword,
+.event-viewer .hljs-selector-tag,
+.event-viewer .hljs-subst,
+.resource-viewer .hljs-keyword,
+.resource-viewer .hljs-selector-tag,
+.resource-viewer .hljs-subst,
+.roadmap-viewer .hljs-keyword,
+.roadmap-viewer .hljs-selector-tag,
+.roadmap-viewer .hljs-subst,
+.admin-preview .hljs-keyword,
+.admin-preview .hljs-selector-tag,
+.admin-preview .hljs-subst,
+.mentor-viewer .hljs-keyword,
+.mentor-viewer .hljs-selector-tag,
+.mentor-viewer .hljs-subst {
   color: #f47b85;
   font-weight: 600;
 }
 
-.blog-content .hljs-number, .blog-content .hljs-literal, .blog-content .hljs-variable, .blog-content .hljs-template-variable, .blog-content .hljs-tag .hljs-attr,
-.lesson-viewer .hljs-number, .lesson-viewer .hljs-literal, .lesson-viewer .hljs-variable, .lesson-viewer .hljs-template-variable, .lesson-viewer .hljs-tag .hljs-attr,
-.event-viewer .hljs-number, .event-viewer .hljs-literal, .event-viewer .hljs-variable, .event-viewer .hljs-template-variable, .event-viewer .hljs-tag .hljs-attr,
-.resource-viewer .hljs-number, .resource-viewer .hljs-literal, .resource-viewer .hljs-variable, .resource-viewer .hljs-template-variable, .resource-viewer .hljs-tag .hljs-attr,
-.roadmap-viewer .hljs-number, .roadmap-viewer .hljs-literal, .roadmap-viewer .hljs-variable, .roadmap-viewer .hljs-template-variable, .roadmap-viewer .hljs-tag .hljs-attr,
-.admin-preview .hljs-number, .admin-preview .hljs-literal, .admin-preview .hljs-variable, .admin-preview .hljs-template-variable, .admin-preview .hljs-tag .hljs-attr,
-.mentor-viewer .hljs-number, .mentor-viewer .hljs-literal, .mentor-viewer .hljs-variable, .mentor-viewer .hljs-template-variable, .mentor-viewer .hljs-tag .hljs-attr {
+.blog-content .hljs-number,
+.blog-content .hljs-literal,
+.blog-content .hljs-variable,
+.blog-content .hljs-template-variable,
+.blog-content .hljs-tag .hljs-attr,
+.lesson-viewer .hljs-number,
+.lesson-viewer .hljs-literal,
+.lesson-viewer .hljs-variable,
+.lesson-viewer .hljs-template-variable,
+.lesson-viewer .hljs-tag .hljs-attr,
+.event-viewer .hljs-number,
+.event-viewer .hljs-literal,
+.event-viewer .hljs-variable,
+.event-viewer .hljs-template-variable,
+.event-viewer .hljs-tag .hljs-attr,
+.resource-viewer .hljs-number,
+.resource-viewer .hljs-literal,
+.resource-viewer .hljs-variable,
+.resource-viewer .hljs-template-variable,
+.resource-viewer .hljs-tag .hljs-attr,
+.roadmap-viewer .hljs-number,
+.roadmap-viewer .hljs-literal,
+.roadmap-viewer .hljs-variable,
+.roadmap-viewer .hljs-template-variable,
+.roadmap-viewer .hljs-tag .hljs-attr,
+.admin-preview .hljs-number,
+.admin-preview .hljs-literal,
+.admin-preview .hljs-variable,
+.admin-preview .hljs-template-variable,
+.admin-preview .hljs-tag .hljs-attr,
+.mentor-viewer .hljs-number,
+.mentor-viewer .hljs-literal,
+.mentor-viewer .hljs-variable,
+.mentor-viewer .hljs-template-variable,
+.mentor-viewer .hljs-tag .hljs-attr {
   color: #5eedec;
 }
 
-.blog-content .hljs-string, .blog-content .hljs-doctag,
-.lesson-viewer .hljs-string, .lesson-viewer .hljs-doctag,
-.event-viewer .hljs-string, .event-viewer .hljs-doctag,
-.resource-viewer .hljs-string, .resource-viewer .hljs-doctag,
-.roadmap-viewer .hljs-string, .roadmap-viewer .hljs-doctag,
-.admin-preview .hljs-string, .admin-preview .hljs-doctag,
-.mentor-viewer .hljs-string, .mentor-viewer .hljs-doctag { color: #9be963; }
+.blog-content .hljs-string,
+.blog-content .hljs-doctag,
+.lesson-viewer .hljs-string,
+.lesson-viewer .hljs-doctag,
+.event-viewer .hljs-string,
+.event-viewer .hljs-doctag,
+.resource-viewer .hljs-string,
+.resource-viewer .hljs-doctag,
+.roadmap-viewer .hljs-string,
+.roadmap-viewer .hljs-doctag,
+.admin-preview .hljs-string,
+.admin-preview .hljs-doctag,
+.mentor-viewer .hljs-string,
+.mentor-viewer .hljs-doctag {
+  color: #9be963;
+}
 
-.blog-content .hljs-title, .blog-content .hljs-section, .blog-content .hljs-selector-id,
-.lesson-viewer .hljs-title, .lesson-viewer .hljs-section, .lesson-viewer .hljs-selector-id,
-.event-viewer .hljs-title, .event-viewer .hljs-section, .event-viewer .hljs-selector-id,
-.resource-viewer .hljs-title, .resource-viewer .hljs-section, .resource-viewer .hljs-selector-id,
-.roadmap-viewer .hljs-title, .roadmap-viewer .hljs-section, .roadmap-viewer .hljs-selector-id,
-.admin-preview .hljs-title, .admin-preview .hljs-section, .admin-preview .hljs-selector-id,
-.mentor-viewer .hljs-title, .mentor-viewer .hljs-section, .mentor-viewer .hljs-selector-id {
+.blog-content .hljs-title,
+.blog-content .hljs-section,
+.blog-content .hljs-selector-id,
+.lesson-viewer .hljs-title,
+.lesson-viewer .hljs-section,
+.lesson-viewer .hljs-selector-id,
+.event-viewer .hljs-title,
+.event-viewer .hljs-section,
+.event-viewer .hljs-selector-id,
+.resource-viewer .hljs-title,
+.resource-viewer .hljs-section,
+.resource-viewer .hljs-selector-id,
+.roadmap-viewer .hljs-title,
+.roadmap-viewer .hljs-section,
+.roadmap-viewer .hljs-selector-id,
+.admin-preview .hljs-title,
+.admin-preview .hljs-section,
+.admin-preview .hljs-selector-id,
+.mentor-viewer .hljs-title,
+.mentor-viewer .hljs-section,
+.mentor-viewer .hljs-selector-id {
   color: #70b8ff;
   font-weight: 600;
 }
 
-.blog-content .hljs-type, .blog-content .hljs-class .hljs-title,
-.lesson-viewer .hljs-type, .lesson-viewer .hljs-class .hljs-title,
-.event-viewer .hljs-type, .event-viewer .hljs-class .hljs-title,
-.resource-viewer .hljs-type, .resource-viewer .hljs-class .hljs-title,
-.roadmap-viewer .hljs-type, .roadmap-viewer .hljs-class .hljs-title,
-.admin-preview .hljs-type, .admin-preview .hljs-class .hljs-title,
-.mentor-viewer .hljs-type, .mentor-viewer .hljs-class .hljs-title { color: #5eedec; }
+.blog-content .hljs-type,
+.blog-content .hljs-class .hljs-title,
+.lesson-viewer .hljs-type,
+.lesson-viewer .hljs-class .hljs-title,
+.event-viewer .hljs-type,
+.event-viewer .hljs-class .hljs-title,
+.resource-viewer .hljs-type,
+.resource-viewer .hljs-class .hljs-title,
+.roadmap-viewer .hljs-type,
+.roadmap-viewer .hljs-class .hljs-title,
+.admin-preview .hljs-type,
+.admin-preview .hljs-class .hljs-title,
+.mentor-viewer .hljs-type,
+.mentor-viewer .hljs-class .hljs-title {
+  color: #5eedec;
+}
 
-.blog-content .hljs-tag, .blog-content .hljs-name, .blog-content .hljs-attribute,
-.lesson-viewer .hljs-tag, .lesson-viewer .hljs-name, .lesson-viewer .hljs-attribute,
-.event-viewer .hljs-tag, .event-viewer .hljs-name, .event-viewer .hljs-attribute,
-.resource-viewer .hljs-tag, .resource-viewer .hljs-name, .resource-viewer .hljs-attribute,
-.roadmap-viewer .hljs-tag, .roadmap-viewer .hljs-name, .roadmap-viewer .hljs-attribute,
-.admin-preview .hljs-tag, .admin-preview .hljs-name, .admin-preview .hljs-attribute,
-.mentor-viewer .hljs-tag, .mentor-viewer .hljs-name, .mentor-viewer .hljs-attribute { color: #f47b85; }
+.blog-content .hljs-tag,
+.blog-content .hljs-name,
+.blog-content .hljs-attribute,
+.lesson-viewer .hljs-tag,
+.lesson-viewer .hljs-name,
+.lesson-viewer .hljs-attribute,
+.event-viewer .hljs-tag,
+.event-viewer .hljs-name,
+.event-viewer .hljs-attribute,
+.resource-viewer .hljs-tag,
+.resource-viewer .hljs-name,
+.resource-viewer .hljs-attribute,
+.roadmap-viewer .hljs-tag,
+.roadmap-viewer .hljs-name,
+.roadmap-viewer .hljs-attribute,
+.admin-preview .hljs-tag,
+.admin-preview .hljs-name,
+.admin-preview .hljs-attribute,
+.mentor-viewer .hljs-tag,
+.mentor-viewer .hljs-name,
+.mentor-viewer .hljs-attribute {
+  color: #f47b85;
+}
 
-.blog-content .hljs-regexp, .blog-content .hljs-link,
-.lesson-viewer .hljs-regexp, .lesson-viewer .hljs-link,
-.event-viewer .hljs-regexp, .event-viewer .hljs-link,
-.resource-viewer .hljs-regexp, .resource-viewer .hljs-link,
-.roadmap-viewer .hljs-regexp, .roadmap-viewer .hljs-link,
-.admin-preview .hljs-regexp, .admin-preview .hljs-link,
-.mentor-viewer .hljs-regexp, .mentor-viewer .hljs-link { color: #9be963; }
+.blog-content .hljs-regexp,
+.blog-content .hljs-link,
+.lesson-viewer .hljs-regexp,
+.lesson-viewer .hljs-link,
+.event-viewer .hljs-regexp,
+.event-viewer .hljs-link,
+.resource-viewer .hljs-regexp,
+.resource-viewer .hljs-link,
+.roadmap-viewer .hljs-regexp,
+.roadmap-viewer .hljs-link,
+.admin-preview .hljs-regexp,
+.admin-preview .hljs-link,
+.mentor-viewer .hljs-regexp,
+.mentor-viewer .hljs-link {
+  color: #9be963;
+}
 
-.blog-content .hljs-symbol, .blog-content .hljs-bullet,
-.lesson-viewer .hljs-symbol, .lesson-viewer .hljs-bullet,
-.event-viewer .hljs-symbol, .event-viewer .hljs-bullet,
-.resource-viewer .hljs-symbol, .resource-viewer .hljs-bullet,
-.roadmap-viewer .hljs-symbol, .roadmap-viewer .hljs-bullet,
-.admin-preview .hljs-symbol, .admin-preview .hljs-bullet,
-.mentor-viewer .hljs-symbol, .mentor-viewer .hljs-bullet { color: #cc7bf4; }
+.blog-content .hljs-symbol,
+.blog-content .hljs-bullet,
+.lesson-viewer .hljs-symbol,
+.lesson-viewer .hljs-bullet,
+.event-viewer .hljs-symbol,
+.event-viewer .hljs-bullet,
+.resource-viewer .hljs-symbol,
+.resource-viewer .hljs-bullet,
+.roadmap-viewer .hljs-symbol,
+.roadmap-viewer .hljs-bullet,
+.admin-preview .hljs-symbol,
+.admin-preview .hljs-bullet,
+.mentor-viewer .hljs-symbol,
+.mentor-viewer .hljs-bullet {
+  color: #cc7bf4;
+}
 
-.blog-content .hljs-built_in, .blog-content .hljs-builtin-name,
-.lesson-viewer .hljs-built_in, .lesson-viewer .hljs-builtin-name,
-.event-viewer .hljs-built_in, .event-viewer .hljs-builtin-name,
-.resource-viewer .hljs-built_in, .resource-viewer .hljs-builtin-name,
-.roadmap-viewer .hljs-built_in, .roadmap-viewer .hljs-builtin-name,
-.admin-preview .hljs-built_in, .admin-preview .hljs-builtin-name,
-.mentor-viewer .hljs-built_in, .mentor-viewer .hljs-builtin-name { color: #70b8ff; }
+.blog-content .hljs-built_in,
+.blog-content .hljs-builtin-name,
+.lesson-viewer .hljs-built_in,
+.lesson-viewer .hljs-builtin-name,
+.event-viewer .hljs-built_in,
+.event-viewer .hljs-builtin-name,
+.resource-viewer .hljs-built_in,
+.resource-viewer .hljs-builtin-name,
+.roadmap-viewer .hljs-built_in,
+.roadmap-viewer .hljs-builtin-name,
+.admin-preview .hljs-built_in,
+.admin-preview .hljs-builtin-name,
+.mentor-viewer .hljs-built_in,
+.mentor-viewer .hljs-builtin-name {
+  color: #70b8ff;
+}
 
 .blog-content .hljs-meta,
 .lesson-viewer .hljs-meta,
@@ -2924,7 +3310,9 @@ html[data-dashboard] body {
 .resource-viewer .hljs-meta,
 .roadmap-viewer .hljs-meta,
 .admin-preview .hljs-meta,
-.mentor-viewer .hljs-meta { color: #818898; }
+.mentor-viewer .hljs-meta {
+  color: #818898;
+}
 
 .blog-content .hljs-deletion,
 .lesson-viewer .hljs-deletion,
@@ -2932,7 +3320,9 @@ html[data-dashboard] body {
 .resource-viewer .hljs-deletion,
 .roadmap-viewer .hljs-deletion,
 .admin-preview .hljs-deletion,
-.mentor-viewer .hljs-deletion { color: #f47b85; }
+.mentor-viewer .hljs-deletion {
+  color: #f47b85;
+}
 
 .blog-content .hljs-addition,
 .lesson-viewer .hljs-addition,
@@ -2940,7 +3330,9 @@ html[data-dashboard] body {
 .resource-viewer .hljs-addition,
 .roadmap-viewer .hljs-addition,
 .admin-preview .hljs-addition,
-.mentor-viewer .hljs-addition { color: #9be963; }
+.mentor-viewer .hljs-addition {
+  color: #9be963;
+}
 
 .blog-content .hljs-emphasis,
 .lesson-viewer .hljs-emphasis,
@@ -2948,7 +3340,9 @@ html[data-dashboard] body {
 .resource-viewer .hljs-emphasis,
 .roadmap-viewer .hljs-emphasis,
 .admin-preview .hljs-emphasis,
-.mentor-viewer .hljs-emphasis { font-style: italic; }
+.mentor-viewer .hljs-emphasis {
+  font-style: italic;
+}
 
 .blog-content .hljs-strong,
 .lesson-viewer .hljs-strong,
@@ -2956,7 +3350,9 @@ html[data-dashboard] body {
 .resource-viewer .hljs-strong,
 .roadmap-viewer .hljs-strong,
 .admin-preview .hljs-strong,
-.mentor-viewer .hljs-strong { font-weight: 700; }
+.mentor-viewer .hljs-strong {
+  font-weight: 700;
+}
 
 .blog-content .hljs-params,
 .lesson-viewer .hljs-params,
@@ -2964,20 +3360,326 @@ html[data-dashboard] body {
 .resource-viewer .hljs-params,
 .roadmap-viewer .hljs-params,
 .admin-preview .hljs-params,
-.mentor-viewer .hljs-params { color: #d4e4fa; }
+.mentor-viewer .hljs-params {
+  color: #d4e4fa;
+}
 
-.blog-content .hljs-variable, .blog-content .hljs-template-variable,
-.lesson-viewer .hljs-variable, .lesson-viewer .hljs-template-variable,
-.event-viewer .hljs-variable, .event-viewer .hljs-template-variable,
-.resource-viewer .hljs-variable, .resource-viewer .hljs-template-variable,
-.roadmap-viewer .hljs-variable, .roadmap-viewer .hljs-template-variable,
-.admin-preview .hljs-variable, .admin-preview .hljs-template-variable,
-.mentor-viewer .hljs-variable, .mentor-viewer .hljs-template-variable { color: #fbad60; }
+.blog-content .hljs-variable,
+.blog-content .hljs-template-variable,
+.lesson-viewer .hljs-variable,
+.lesson-viewer .hljs-template-variable,
+.event-viewer .hljs-variable,
+.event-viewer .hljs-template-variable,
+.resource-viewer .hljs-variable,
+.resource-viewer .hljs-template-variable,
+.roadmap-viewer .hljs-variable,
+.roadmap-viewer .hljs-template-variable,
+.admin-preview .hljs-variable,
+.admin-preview .hljs-template-variable,
+.mentor-viewer .hljs-variable,
+.mentor-viewer .hljs-template-variable {
+  color: #fbad60;
+}
 
-.blog-content .hljs-operator, .blog-content .hljs-punctuation,
-.lesson-viewer .hljs-operator, .lesson-viewer .hljs-punctuation,
-.event-viewer .hljs-operator, .event-viewer .hljs-punctuation,
-.resource-viewer .hljs-operator, .resource-viewer .hljs-punctuation,
-.roadmap-viewer .hljs-operator, .roadmap-viewer .hljs-punctuation,
-.admin-preview .hljs-operator, .admin-preview .hljs-punctuation,
-.mentor-viewer .hljs-operator, .mentor-viewer .hljs-punctuation { color: #d3d7de; }
+.blog-content .hljs-operator,
+.blog-content .hljs-punctuation,
+.lesson-viewer .hljs-operator,
+.lesson-viewer .hljs-punctuation,
+.event-viewer .hljs-operator,
+.event-viewer .hljs-punctuation,
+.resource-viewer .hljs-operator,
+.resource-viewer .hljs-punctuation,
+.roadmap-viewer .hljs-operator,
+.roadmap-viewer .hljs-punctuation,
+.admin-preview .hljs-operator,
+.admin-preview .hljs-punctuation,
+.mentor-viewer .hljs-operator,
+.mentor-viewer .hljs-punctuation {
+  color: #d3d7de;
+}
+
+/* ── Gallery mosaic ──────────────────────────────────────────────────────────
+   Dense-packed masonry grid. Spans are assigned deterministically in JS
+   (see GalleryClient spanFor) so the layout is stable across renders. */
+
+/* Fluid sizing. Column minimum and row height both scale with the viewport via
+   clamp(), so tiles grow on large displays instead of the grid just adding more
+   small columns. The vw terms are what make it track the device; the min/max
+   bounds stop tiles collapsing on phones or ballooning on ultrawides.
+
+   Row height is kept at ~half the column minimum so the 1x2 base tile lands
+   near square — see the span rules below. */
+.mosaic {
+  --mosaic-col: clamp(140px, 21vw, 300px);
+  --mosaic-row: clamp(78px, 11.5vw, 165px);
+
+  display: grid;
+  /* Edge-to-edge: the grid spans the full viewport width with no side padding,
+     so tiles meet the left and right display edges exactly. Columns are sized
+     from vw units and auto-fill decides the count, which keeps the fill exact
+     at every width instead of relying on breakpoints. */
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(var(--mosaic-col), 1fr));
+  grid-auto-rows: var(--mosaic-row);
+  grid-auto-flow: dense;
+  gap: clamp(8px, 0.9vw, 18px);
+}
+
+/* Square off the outer corners — rounded tiles against a screen edge read as a
+   rendering glitch rather than a deliberate edge-to-edge layout. */
+.mosaic .mosaic-tile > button {
+  border-radius: 0;
+}
+
+/* Phones: two solid columns beat three cramped ones. */
+@media (max-width: 520px) {
+  .mosaic {
+    --mosaic-col: min(46vw, 200px);
+    --mosaic-row: min(25vw, 110px);
+  }
+}
+
+/* Tablet and up gets a slightly larger floor so tiles stay substantial. */
+@media (min-width: 768px) {
+  .mosaic {
+    --mosaic-col: clamp(180px, 19vw, 320px);
+    --mosaic-row: clamp(100px, 10.5vw, 175px);
+  }
+}
+
+/* Spans. Row spans are tuned so each tile lands near square — a 2-col tile is
+   ~2x the width of a 1-col tile, so it needs ~2x the rows to match. Keeping
+   tiles close to square is what lets `dense` backfill holes cleanly. */
+.mosaic-tile {
+  grid-column: span 1;
+  grid-row: span 2;
+}
+.mosaic-tile.span-2 {
+  grid-column: span 2;
+  grid-row: span 4;
+}
+.mosaic-tile.span-3 {
+  grid-column: span 2;
+  grid-row: span 4;
+}
+
+@media (min-width: 1024px) {
+  .mosaic-tile.span-3 {
+    grid-column: span 3;
+    grid-row: span 6;
+  }
+}
+
+/* Never let a wide tile overflow a narrow grid. On phones the grid is only two
+   columns wide, so every large tile caps at 2. */
+@media (max-width: 520px) {
+  .mosaic-tile.span-2,
+  .mosaic-tile.span-3 {
+    grid-column: span 2;
+    grid-row: span 4;
+  }
+}
+
+/* Skip rendering work for offscreen tiles. contain-intrinsic-size keeps the
+   scrollbar stable while they're skipped. */
+.mosaic-tile {
+  content-visibility: auto;
+  /* Tracks the fluid row height (base tile spans 2 rows) so the scrollbar
+     stays accurate while offscreen tiles are skipped. */
+  contain-intrinsic-size: calc(var(--mosaic-row, 90px) * 2);
+}
+
+/* Caption + scrim reveal.
+   Scoped to (hover: hover) on purpose: touch devices have no hover state, so
+   hiding the caption there would make it permanently unreachable. Phones and
+   tablets keep captions visible; only real pointer devices hide-then-reveal. */
+@media (hover: hover) and (pointer: fine) {
+  .mosaic-caption,
+  .mosaic-scrim,
+  .mosaic-badge {
+    opacity: 0;
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+
+  .mosaic-caption {
+    transform: translateY(6px);
+  }
+
+  /* focus-within keeps the caption reachable for keyboard tab navigation. */
+  .mosaic-tile:hover .mosaic-caption,
+  .mosaic-tile:focus-within .mosaic-caption,
+  .mosaic-tile:hover .mosaic-scrim,
+  .mosaic-tile:focus-within .mosaic-scrim,
+  .mosaic-tile:hover .mosaic-badge,
+  .mosaic-tile:focus-within .mosaic-badge {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-tile,
+  .mosaic-tile * {
+    transition: none !important;
+  }
+}
+
+/* ── Fluid content grids (member profile) ────────────────────────────────────
+   Same principle as the gallery mosaic: the grid decides its own column count
+   from the width actually available, via auto-fit + minmax, instead of guessing
+   at breakpoints. This matters on the profile because the main column's width
+   depends on whether the sidebar is present — a `xl:grid-cols-2` would go
+   two-up based on *viewport* width even when the container is half that.
+
+   `auto-fit` collapses surplus tracks to zero width, but those tracks still
+   consume gap and let the survivors stretch unevenly — measured at 1920px it
+   produced `449/449/449/449/0/0/0`, i.e. three phantom columns of dead gap.
+   `auto-fill` keeps every track the same size, so N items land in N equal
+   columns and the row simply ends. The trade is that a short list no longer
+   stretches edge-to-edge; `--fluid-max` caps how wide a card may grow so the
+   leftover space reads as deliberate margin instead of a stretched card. */
+.fluid-grid {
+  --fluid-min: 17rem;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--fluid-min), 100%), 1fr));
+  gap: clamp(0.75rem, 1.2vw, 1.25rem);
+}
+
+/* `auto-fit` (not auto-fill): surplus tracks collapse to zero width and the
+   real items stretch to fill the row. auto-fill keeps those tracks at full
+   size, which left a dead strip of empty columns on wide screens — visible as
+   the rating cards ending at ~45% of an ultrawide viewport. */
+
+/* Denser variant — for compact rows (repo cards, achievement tiles) that read
+   fine at a narrower measure, so wide containers get more columns. */
+.fluid-grid-sm {
+  --fluid-min: 15rem;
+}
+
+/* Roomier variant — for entries with prose or bullet lists (experience,
+   research) that need a longer line before a second column earns its place. */
+.fluid-grid-lg {
+  --fluid-min: 22rem;
+}
+
+/* Where a container context exists, scale the track minimum with the space the
+   grid actually has, so cards grow on wide layouts instead of the grid just
+   adding ever-more columns. Plain rem floors above remain the fallback. */
+@supports (container-type: inline-size) {
+  .profile-main .fluid-grid,
+  .profile-sidebar .fluid-grid {
+    --fluid-min: clamp(15rem, 30cqi, 26rem);
+  }
+
+  .profile-main .fluid-grid-sm,
+  .profile-sidebar .fluid-grid-sm {
+    --fluid-min: clamp(13rem, 24cqi, 21rem);
+  }
+
+  .profile-main .fluid-grid-lg,
+  .profile-sidebar .fluid-grid-lg {
+    --fluid-min: clamp(19rem, 46cqi, 34rem);
+  }
+}
+
+/* Asymmetric pairing: side-by-side only when there's genuinely room for both,
+   otherwise a single column. Replaces fixed `lg:col-span-7 / lg:col-span-5`
+   splits, which stayed side-by-side at widths where neither panel fit. */
+/* Exactly two children, so the track list is stated explicitly rather than
+   generated: auto-fit was emitting five tracks (917/917/0/0/0) for two panels
+   at 2560px, padding the row with dead gap. */
+.fluid-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(0.75rem, 1.2vw, 1.25rem);
+}
+
+@container (min-width: 46rem) {
+  .fluid-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Outside any container context (no ancestor declares container-type), fall
+   back to the viewport so the pair still splits on wide screens. */
+@supports not (container-type: inline-size) {
+  @media (min-width: 60rem) {
+    .fluid-pair {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
+
+/* Once both panels comfortably fit, restore the 7/5 emphasis. Keyed to the
+   *container's* width, not the viewport's — this pair sits inside the main
+   column, which is narrower than the screen whenever the sidebar is present,
+   so a viewport media query would go two-up while the container was still too
+   narrow for either panel. */
+@container (min-width: 56rem) {
+  .fluid-pair-weighted {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+
+/* ── Profile dashboard shell ─────────────────────────────────────────────────
+   Sidebar + main. The sidebar takes a fluid share of the row rather than a
+   fixed column count, and the whole thing collapses to one column as soon as
+   the pair no longer fits — driven by available width, not a breakpoint. */
+.profile-dashboard {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+}
+
+@media (min-width: 60rem) {
+  .profile-dashboard.has-sidebar {
+    grid-template-columns: minmax(18rem, 0.85fr) minmax(0, 2fr);
+  }
+}
+
+@media (min-width: 100rem) {
+  .profile-dashboard.has-sidebar {
+    grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 2.4fr);
+  }
+}
+
+/* Past the old 1600px content cap the profile page now runs near-full-width, so
+   the split needs a third step — otherwise the main column absorbs every extra
+   pixel and the sidebar reads as a thin sliver on ultrawide displays. */
+@media (min-width: 130rem) {
+  .profile-dashboard.has-sidebar {
+    grid-template-columns: minmax(22rem, 0.7fr) minmax(0, 3fr);
+  }
+}
+
+/* The main column is a named container so the widgets inside it can respond to
+   the width they actually get, rather than to the viewport. `inline-size` only
+   — a `size` container would need a fixed height, which is exactly what we're
+   avoiding here. */
+.profile-main {
+  container: profile-main / inline-size;
+  min-width: 0;
+}
+
+.profile-sidebar {
+  container: profile-sidebar / inline-size;
+  min-width: 0;
+}
+
+/* Sticky sidebar only where there's vertical room for it to be useful; on
+   short viewports it scrolls with the page instead of trapping content in a
+   cramped scroller. */
+@media (min-width: 60rem) and (min-height: 45rem) {
+  .profile-sidebar {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 0.5rem;
+  }
+}

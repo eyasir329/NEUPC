@@ -2,6 +2,7 @@
  * @file users data-access — split from the data-service module.
  */
 
+import { cache } from 'react';
 import {
   supabase,
   supabaseAdmin,
@@ -100,10 +101,11 @@ export async function getUserByEmail(email) {
   }
 }
 
-// Compatibility alias for older routes.
-export async function getCachedUserByEmail(email) {
+// Request-scoped dedupe. Several components call auth()/guards independently
+// during one render; without this the same email lookup runs once per caller.
+export const getCachedUserByEmail = cache(async (email) => {
   return getUserByEmail(email);
-}
+});
 
 // Get user by ID with role info.
 export async function getUserById(id) {
@@ -771,33 +773,19 @@ export async function updateAdminUser(userId, updates, adminId) {
   return { success: true };
 }
 
-// Get role names for a user by email.
-export async function getUserRoles(email) {
+// Get role names for a user by id. Prefer this when the caller already has
+// the user record — it skips the redundant email→id lookup.
+export const getUserRolesById = cache(async (userId) => {
   if (!isSupabaseConfigured) {
     console.warn('⚠️ Supabase not configured — returning empty roles');
     return [];
   }
+  if (!userId) return [];
 
-  // Add AbortController for timeout
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
 
   try {
-    const { data: userData, error: userError } = await supabaseAdmin
-      .from('users')
-      .select('id')
-      .eq('email', email)
-      .maybeSingle()
-      .abortSignal(controller.signal);
-
-    if (userError || !userData) {
-      clearTimeout(timeoutId);
-      console.warn('⚠️ User not found for email:', email);
-      return [];
-    }
-
-    const userId = userData.id;
-
     const { data: rolesData, error: rolesError } = await supabaseAdmin
       .from('user_roles')
       .select('id, role_id, roles(name, id, priority)')
@@ -816,23 +804,46 @@ export async function getUserRoles(email) {
       return [];
     }
 
-    const roleNames =
+    return (
       rolesData
         ?.filter((r) => r.roles?.name)
         .sort((a, b) => (b.roles?.priority ?? 0) - (a.roles?.priority ?? 0))
-        .map((r) => r.roles?.name) || [];
-
-    return roleNames.length > 0 ? roleNames : [];
+        .map((r) => r.roles?.name) || []
+    );
   } catch (error) {
     clearTimeout(timeoutId);
     if (error.name === 'AbortError') {
-      console.error('getUserRoles timed out for:', email);
+      console.error('getUserRolesById timed out for:', userId);
       return [];
     }
+    console.error('❌ Exception in getUserRolesById:', error);
+    return [];
+  }
+});
+
+// Get role names for a user by email. Resolves the id via the request-scoped
+// user cache, so this shares its lookup with any getCachedUserByEmail call.
+export const getUserRoles = cache(async (email) => {
+  if (!isSupabaseConfigured) {
+    console.warn('⚠️ Supabase not configured — returning empty roles');
+    return [];
+  }
+
+  let user;
+  try {
+    user = await getCachedUserByEmail(email);
+  } catch (error) {
     console.error('❌ Exception in getUserRoles:', error);
     return [];
   }
-}
+
+  if (!user) {
+    console.warn('⚠️ User not found for email:', email);
+    return [];
+  }
+
+  return getUserRolesById(user.id);
+});
 
 // Get users with basic role/status fields.
 export async function getUsersBasic() {

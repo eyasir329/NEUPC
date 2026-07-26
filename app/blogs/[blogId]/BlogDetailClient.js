@@ -266,6 +266,9 @@ export default function BlogDetailClient({
       blog.image ||
       blog.banner ||
       null;
+    const coAuthors = (blog.member_blogs ?? [])
+      .map((m) => m.users)
+      .filter(Boolean);
 
     return {
       title: blog.title || blog.name || 'Untitled',
@@ -292,6 +295,7 @@ export default function BlogDetailClient({
       thumbnail,
       content: contentSource,
       featured: blog.is_featured ?? false,
+      coAuthors,
     };
   }, [blog]);
 
@@ -759,26 +763,52 @@ export default function BlogDetailClient({
             {/* Author + meta chips */}
             <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-white/8 pt-6 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3 sm:pt-8">
               <div className="col-span-2 flex items-center gap-3 rounded-xl border border-white/8 bg-white/3 px-3 py-2.5 backdrop-blur-sm sm:col-span-1 sm:px-4">
-                <div className="h-8 w-8 shrink-0 rounded-full border border-white/10 p-0.5">
-                  {meta.authorAvatar ? (
-                    <SafeImg
-                      src={driveImageUrl(meta.authorAvatar)}
-                      alt={meta.authorName}
-                      className="h-full w-full rounded-full object-cover"
-                      fallback=""
-                    />
-                  ) : (
-                    <div className="font-heading flex h-full w-full items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-zinc-300">
-                      {meta.authorInitials}
+                <div className="flex shrink-0 items-center">
+                  <div className="h-8 w-8 rounded-full border border-white/10 p-0.5">
+                    {meta.authorAvatar ? (
+                      <SafeImg
+                        src={driveImageUrl(meta.authorAvatar)}
+                        alt={meta.authorName}
+                        className="h-full w-full rounded-full object-cover"
+                        fallback=""
+                      />
+                    ) : (
+                      <div className="font-heading flex h-full w-full items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-zinc-300">
+                        {meta.authorInitials}
+                      </div>
+                    )}
+                  </div>
+                  {meta.coAuthors.slice(0, 3).map((u) => (
+                    <div
+                      key={u.id}
+                      className="-ml-2.5 h-8 w-8 rounded-full border border-white/10 bg-[#05060b] p-0.5"
+                      title={u.full_name}
+                    >
+                      {u.avatar_url ? (
+                        <SafeImg
+                          src={driveImageUrl(u.avatar_url)}
+                          alt={u.full_name ?? ''}
+                          className="h-full w-full rounded-full object-cover"
+                          fallback=""
+                        />
+                      ) : (
+                        <div className="font-heading flex h-full w-full items-center justify-center rounded-full bg-white/10 text-[10px] font-black text-zinc-300">
+                          {getInitials(u.full_name)}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  ))}
                 </div>
                 <div>
                   <span className="block font-mono text-[9px] tracking-[0.2em] text-zinc-500 uppercase sm:text-[10px]">
-                    Author
+                    {meta.coAuthors.length > 0 ? 'Authors' : 'Author'}
                   </span>
                   <span className="font-heading mt-0.5 block text-[13px] font-bold text-white sm:text-sm">
-                    {meta.authorName}
+                    {meta.coAuthors.length > 0
+                      ? [meta.authorName, ...meta.coAuthors.map((u) => u.full_name)]
+                          .filter(Boolean)
+                          .join(', ')
+                      : meta.authorName}
                   </span>
                 </div>
               </div>

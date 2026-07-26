@@ -28,10 +28,12 @@ import {
   Plus,
   X,
   ExternalLink,
+  Users,
 } from 'lucide-react';
 import BlogCard from './BlogCard';
 import BlogFormPanel from './BlogFormPanel';
 import CommentsModal from './CommentsModal';
+import CoAuthorsModal from './CoAuthorsModal';
 import {
   getStatusConfig,
   getCategoryConfig,
@@ -68,6 +70,7 @@ function BlogTableRow({
   post,
   onEdit,
   onViewComments,
+  onManageCoAuthors,
   onPostChange,
   onPostDelete,
 }) {
@@ -143,6 +146,15 @@ function BlogTableRow({
               <span className="text-[10px] text-gray-500">
                 @{(author?.full_name ?? 'unknown').split(' ')[0].toLowerCase()}
               </span>
+              {post.member_blogs?.length > 0 && (
+                <>
+                  <span className="text-gray-700 select-none">•</span>
+                  <span className="text-[10px] text-gray-500">
+                    +{post.member_blogs.length} co-author
+                    {post.member_blogs.length !== 1 ? 's' : ''}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -240,6 +252,18 @@ function BlogTableRow({
           </button>
 
           <button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onManageCoAuthors(post);
+            }}
+            className="rounded-lg border border-transparent p-1.5 text-gray-500 transition-all hover:border-violet-500/20 hover:bg-violet-500/10 hover:text-violet-400"
+            title="Manage co-authors"
+          >
+            <Users className="h-3.5 w-3.5" />
+          </button>
+
+          <button
             onClick={handleToggleFeatured}
             disabled={featuredPending}
             className={`rounded-lg border border-transparent p-1.5 transition-all ${
@@ -313,7 +337,7 @@ function BlogTableRow({
   );
 }
 
-export default function BlogManagementClient({ initialPosts }) {
+export default function BlogManagementClient({ initialPosts, users = [] }) {
   const router = useRouter();
   const [posts, setPosts] = useState(initialPosts ?? []);
   const [search, setSearch] = useState('');
@@ -323,6 +347,7 @@ export default function BlogManagementClient({ initialPosts }) {
   const [viewMode, setViewMode] = useState('grid');
   const [formModal, setFormModal] = useState(null); // null | { mode, post? }
   const [commentsModal, setCommentsModal] = useState(null); // post | null
+  const [coAuthorsModal, setCoAuthorsModal] = useState(null); // post | null
   const [page, setPage] = useState(1);
 
   // Sync server changes to local state
@@ -609,6 +634,7 @@ export default function BlogManagementClient({ initialPosts }) {
                   post={post}
                   onEdit={(p) => setFormModal({ mode: 'edit', post: p })}
                   onViewComments={(p) => setCommentsModal(p)}
+                  onManageCoAuthors={(p) => setCoAuthorsModal(p)}
                   onPostChange={handlePostChange}
                   onPostDelete={handlePostDelete}
                 />
@@ -663,6 +689,7 @@ export default function BlogManagementClient({ initialPosts }) {
                       post={post}
                       onEdit={(p) => setFormModal({ mode: 'edit', post: p })}
                       onViewComments={(p) => setCommentsModal(p)}
+                      onManageCoAuthors={(p) => setCoAuthorsModal(p)}
                       onPostChange={handlePostChange}
                       onPostDelete={handlePostDelete}
                     />
@@ -698,6 +725,13 @@ export default function BlogManagementClient({ initialPosts }) {
         <CommentsModal
           post={commentsModal}
           onClose={() => setCommentsModal(null)}
+        />
+      )}
+      {coAuthorsModal && (
+        <CoAuthorsModal
+          post={coAuthorsModal}
+          users={users}
+          onClose={() => setCoAuthorsModal(null)}
         />
       )}
     </>
