@@ -1,17 +1,45 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { GlassCard, WidgetHeader, WidgetCount } from './WidgetKit';
 
 export function SubmissionHeatmap({ activity, username, handles, activePlatform, setActivePlatform }) {
-  const [timeRange, setTimeRange] = useState('12');
   const [hoveredDay, setHoveredDay] = useState(null);
 
+  // Years available in the activity data, newest first. Falls back to the
+  // current year if the data is empty so the dropdown still has a usable
+  // starting value.
+  const availableYears = useMemo(() => {
+    const years = new Set();
+    Object.values(activity || {}).forEach((bucket) => {
+      if (!bucket || typeof bucket !== 'object') return;
+      Object.keys(bucket).forEach((dateStr) => {
+        const year = Number.parseInt(dateStr.slice(0, 4), 10);
+        if (Number.isFinite(year)) years.add(year);
+      });
+    });
+    const sorted = Array.from(years).sort((a, b) => b - a);
+    if (sorted.length === 0) sorted.push(new Date().getFullYear());
+    return sorted;
+  }, [activity]);
+
+  // Range selection — either a specific year (2025, 2024, ...) or a rolling
+  // window of the past 12 months anchored to today. Stored as a tagged
+  // string so the <select> can serialize it cleanly.
+  const [range, setRange] = useState('last12');
+  const defaultRange = `year:${availableYears[0]}`;
+  const effectiveRange = range === 'last12' || (range.startsWith('year:') && availableYears.includes(Number.parseInt(range.slice(5), 10)))
+    ? range
+    : defaultRange;
+
   const daysToShow = useMemo(() => {
-    if (timeRange === '12') return 364;
-    if (timeRange === '6') return 182;
-    return 30;
-  }, [timeRange]);
+    if (effectiveRange === 'last12') return 364;
+    // One full calendar year — Jan 1 through Dec 31 — anchored to the
+    // selected year so every cell is a real entry in that year.
+    const year = Number.parseInt(effectiveRange.slice(5), 10);
+    const start = new Date(year, 0, 1);
+    const end = new Date(year, 11, 31);
+    return Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
+  }, [effectiveRange]);
 
   const gridCells = useMemo(() => {
     const cells = [];
@@ -20,8 +48,17 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
     const weeksNeeded = Math.ceil(daysToShow / 7);
     const totalCellsNum = weeksNeeded * 7;
 
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - (totalCellsNum - 1));
+    // For specific years, anchor the grid to Dec 31 of the selected year so
+    // the calendar reads naturally left-to-right (Jan -> Dec). For the
+    // rolling 12-month window, anchor to today and walk back.
+    const startDate = new Date(
+      effectiveRange === 'last12' ? today : new Date(Number.parseInt(effectiveRange.slice(5), 10), 11, 31)
+    );
+    if (effectiveRange === 'last12') {
+      startDate.setDate(today.getDate() - (totalCellsNum - 1));
+    } else {
+      startDate.setDate(startDate.getDate() - (totalCellsNum - 1));
+    }
 
     for (let i = 0; i < totalCellsNum; i++) {
       const currentDate = new Date(startDate);
@@ -69,7 +106,7 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
     }
 
     return cells;
-  }, [daysToShow, activity, activePlatform]);
+  }, [daysToShow, effectiveRange, activity, activePlatform]);
 
   const columns = useMemo(() => {
     const cols = [];
@@ -154,35 +191,32 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
   };
 
   return (
-    <GlassCard
-      padding=""
+    <div
       id="heatmap-card"
-      className="relative overflow-visible p-5 sm:p-6"
+      className="relative overflow-visible"
     >
       <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[#B6F36B]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-12 -left-12 h-32 w-32 rounded-full bg-emerald-500/8 blur-3xl" />
 
-      <div className="relative mb-6 flex flex-wrap items-center justify-between gap-4">
-        <WidgetHeader
-          icon={null}
-          title="Activity Heatmap"
-          right={
-            <span className="shrink-0 rounded-full border border-[#B6F36B]/20 bg-[#B6F36B]/10 px-2.5 py-1 font-mono text-[11px] font-bold text-[#B6F36B]">
-              {stats.totalSubmissions} {activePlatform === 'course_watch_time' ? 'minutes' : 'tasks'}
-            </span>
-          }
-        />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <span className="shrink-0 rounded-full border border-[#B6F36B]/20 bg-[#B6F36B]/10 px-2.5 py-1 font-mono text-[11px] font-bold text-[#B6F36B]">
+          {stats.totalSubmissions} {activePlatform === 'course_watch_time' ? 'minutes' : 'tasks'}
+        </span>
 
         <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
           <select
-            value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value)}
+            value={effectiveRange}
+            onChange={(e) => setRange(e.target.value)}
             className="flex-1 cursor-pointer rounded-lg border border-white/[0.06] bg-[#110f15]/80 px-3 py-1.5 font-mono text-xs font-bold text-neutral-300 backdrop-blur-sm hover:border-[#B6F36B]/30 focus:border-[#B6F36B]/50 focus:outline-none sm:flex-none"
-            id="heatmap-time-filter"
+            id="heatmap-range-filter"
+            aria-label="Filter activity heatmap by year or rolling window"
           >
-            <option value="12">last 12 months</option>
-            <option value="6">last 6 months</option>
-            <option value="1">last 30 days</option>
+            <option value="last12">last 12 months</option>
+            {availableYears.map((year) => (
+              <option key={year} value={`year:${year}`}>
+                {year}
+              </option>
+            ))}
           </select>
           <select
             value={activePlatform}
@@ -322,6 +356,6 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
           <div className="text-[10px] text-neutral-500 mt-1 font-mono">{hoveredDay.date}</div>
         </div>
       )}
-    </GlassCard>
+    </div>
   );
 }

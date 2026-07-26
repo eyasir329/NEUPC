@@ -1,32 +1,15 @@
 'use client';
 
 import { Trophy } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetCount,
-  WidgetEmpty,
-  ItemCard,
-  Meta,
-} from './WidgetKit';
+import { WidgetEmpty, ItemCard, Meta } from './WidgetKit';
 
 export function AchievementsWidget({ achievements }) {
   const list = achievements || [];
 
   return (
-    <GlassCard
-      padding=""
-      className="relative flex h-full flex-col overflow-hidden p-5 text-left sm:p-6"
-      id="achievements-widget"
-    >
+    <div className="relative" id="achievements-widget">
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-violet-500/8 blur-3xl" />
       <div className="relative">
-        <WidgetHeader
-          icon={Trophy}
-          title="Achievements"
-          right={list.length > 0 ? <WidgetCount>{list.length}</WidgetCount> : null}
-        />
-
         {list.length > 0 ? (
           <div className="fluid-grid fluid-grid-sm">
             {list.map((ach) => (
@@ -62,6 +45,6 @@ export function AchievementsWidget({ achievements }) {
           />
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }

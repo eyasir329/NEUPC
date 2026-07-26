@@ -1,14 +1,7 @@
 'use client';
 
 import { Shield, Trophy, Activity, Globe, MapPin } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetCount,
-  WidgetEmpty,
-  ItemCard,
-  Meta,
-} from './WidgetKit';
+import { WidgetEmpty, ItemCard, Meta } from './WidgetKit';
 
 function getTypeIcon(itemType) {
   switch (itemType) {
@@ -44,19 +37,9 @@ export function OfflineParticipationWidget({ items }) {
   const list = items || [];
 
   return (
-    <GlassCard
-      padding=""
-      className="relative flex flex-col overflow-hidden p-5 text-left sm:p-6"
-      id="offline-participation-widget"
-    >
+    <div className="relative" id="offline-participation-widget">
       <div className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-amber-500/8 blur-3xl" />
       <div className="relative">
-        <WidgetHeader
-          icon={Trophy}
-          title="Offline Contest Participation"
-          right={list.length > 0 ? <WidgetCount>{list.length}</WidgetCount> : null}
-        />
-
         {list.length > 0 ? (
           <div className="fluid-grid fluid-grid-lg">
             {list.map((item) => (
@@ -108,6 +91,6 @@ export function OfflineParticipationWidget({ items }) {
           />
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }

@@ -389,8 +389,12 @@
     display: none; /* Chrome, Safari and Opera */
   }
 
-  /* Thin themed scrollbar for dark UI */
+  /* Thin themed scrollbar for dark UI. The WebKit rules below only apply to
+     Blink/WebKit; the standard properties cover Firefox, where an unstyled
+     scroller would otherwise render a full-width light-themed bar. */
   .scrollbar-themed {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
 
   .scrollbar-themed::-webkit-scrollbar {
@@ -3640,6 +3644,15 @@ html[data-dashboard] body {
 @media (min-width: 100rem) {
   .profile-dashboard.has-sidebar {
     grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 2.4fr);
+  }
+}
+
+/* Past the old 1600px content cap the profile page now runs near-full-width, so
+   the split needs a third step — otherwise the main column absorbs every extra
+   pixel and the sidebar reads as a thin sliver on ultrawide displays. */
+@media (min-width: 130rem) {
+  .profile-dashboard.has-sidebar {
+    grid-template-columns: minmax(22rem, 0.7fr) minmax(0, 3fr);
   }
 }
 

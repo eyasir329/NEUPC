@@ -1,7 +1,7 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
-import { GlassCard, WidgetHeader, WidgetCount, WidgetEmpty } from './WidgetKit';
+import { WidgetEmpty } from './WidgetKit';
 
 function getSubjectColorBlock(color) {
   switch (color) {
@@ -45,21 +45,7 @@ export function SubjectMasteryWidget({ subjectProgress }) {
   const subjects = subjectProgress || [];
 
   return (
-    <GlassCard
-      padding=""
-      className="flex h-full flex-col p-5 text-left sm:p-6"
-      id="subject-mastery-widget"
-    >
-      <WidgetHeader
-        icon={BookOpen}
-        title="Subject Mastery"
-        right={
-          subjects.length > 0 ? (
-            <WidgetCount>{subjects.length} subjects</WidgetCount>
-          ) : null
-        }
-      />
-
+    <div className="flex h-full flex-col" id="subject-mastery-widget">
       {subjects.length > 0 ? (
         // Now a full-width row, so the bars flow into as many columns as fit
         // rather than running as one long single-column list.
@@ -98,6 +84,6 @@ export function SubjectMasteryWidget({ subjectProgress }) {
           hint="Course progress will appear here."
         />
       )}
-    </GlassCard>
+    </div>
   );
 }

@@ -16,8 +16,8 @@ import {
   driveImageUrl,
 } from '@/app/_lib/utils/utils';
 
-/** @param {{ session: Object, userId: string, size?: 'sm' | 'md' | 'lg' }} props */
-export default function UserAvatar({ session, userId, size = 'lg' }) {
+/** @param {{ session: Object, userId: string, size?: 'sm' | 'md' | 'lg' | 'xl', className?: string }} props */
+export default function UserAvatar({ session, userId: _userId, size = 'lg', className = '' }) {
   const [imgError, setImgError] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
 
@@ -45,28 +45,31 @@ export default function UserAvatar({ session, userId, size = 'lg' }) {
     sm: 'h-10 w-10',
     md: 'h-16 w-16 sm:h-20 sm:w-20',
     lg: 'h-20 w-20 sm:h-24 sm:w-24',
+    xl: 'h-24 w-24 sm:h-28 sm:w-28',
   };
 
   const ringSize = {
     sm: '-inset-1',
     md: '-inset-1',
     lg: '-inset-1.5',
+    xl: '-inset-2',
   };
 
   const initialsSize = {
     sm: 'text-sm',
     md: 'text-xl sm:text-2xl',
     lg: 'text-2xl sm:text-3xl',
+    xl: 'text-3xl sm:text-4xl',
   };
 
   return (
-    <div className="relative inline-block">
+    <div className={cn('relative inline-block', className)}>
       {/* Outer glowing border ring */}
       <div className={cn(
         "absolute rounded-full bg-gradient-to-r from-indigo-500/30 via-purple-500/25 to-pink-500/30 opacity-70 blur-[3px]",
         ringSize[size]
       )} />
-      
+
       <div
         className={cn(
           "relative z-10 overflow-hidden rounded-full border-2 border-[#0d1226]/80 bg-[#0d1226] shadow-xl ring-1 ring-white/10 transition-all duration-300",

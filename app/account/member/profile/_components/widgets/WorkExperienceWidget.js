@@ -1,14 +1,7 @@
 'use client';
 
 import { Briefcase, Calendar, MapPin } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetCount,
-  WidgetEmpty,
-  ItemCard,
-  Meta,
-} from './WidgetKit';
+import { WidgetEmpty, ItemCard, Meta } from './WidgetKit';
 
 function getJobTypeClass(type) {
   switch ((type || '').toLowerCase()) {
@@ -27,19 +20,9 @@ export function WorkExperienceWidget({ items }) {
   const list = items || [];
 
   return (
-    <GlassCard
-      padding=""
-      className="relative flex flex-col overflow-hidden p-5 text-left sm:p-6"
-      id="work-experience-widget"
-    >
+    <div className="relative" id="work-experience-widget">
       <div className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-sky-500/8 blur-3xl" />
       <div className="relative">
-        <WidgetHeader
-          icon={Briefcase}
-          title="Professional Experience"
-          right={list.length > 0 ? <WidgetCount>{list.length}</WidgetCount> : null}
-        />
-
         {list.length > 0 ? (
           <div className="fluid-grid fluid-grid-lg">
             {list.map((item) => (
@@ -108,6 +91,6 @@ export function WorkExperienceWidget({ items }) {
           />
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }

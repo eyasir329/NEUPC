@@ -1,31 +1,15 @@
 'use client';
 
 import { Award, Sparkles } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetCount,
-  WidgetEmpty,
-  ItemCard,
-} from './WidgetKit';
+import { WidgetEmpty, ItemCard } from './WidgetKit';
 
 export function ExtracurricularAndHobbiesWidget({ extracurriculars }) {
   const list = extracurriculars || [];
 
   return (
-    <GlassCard
-      padding=""
-      className="relative flex flex-col overflow-hidden p-5 text-left sm:p-6"
-      id="extracurriculars-card"
-    >
+    <div className="relative" id="extracurriculars-card">
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-pink-500/8 blur-3xl" />
       <div className="relative">
-        <WidgetHeader
-          icon={Award}
-          title="Co-Curricular & Extracurricular"
-          right={list.length > 0 ? <WidgetCount>{list.length}</WidgetCount> : null}
-        />
-
         {list.length > 0 ? (
           <div className="fluid-grid fluid-grid-lg">
             {list.map((activity, index) => (
@@ -49,6 +33,6 @@ export function ExtracurricularAndHobbiesWidget({ extracurriculars }) {
           />
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }

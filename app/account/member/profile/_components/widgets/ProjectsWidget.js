@@ -1,31 +1,15 @@
 'use client';
 
 import { FolderGit2, ExternalLink } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetCount,
-  WidgetEmpty,
-  ItemCard,
-} from './WidgetKit';
+import { WidgetEmpty, ItemCard } from './WidgetKit';
 
 export function ProjectsWidget({ projects }) {
   const list = projects || [];
 
   return (
-    <GlassCard
-      padding=""
-      className="relative overflow-hidden p-5 text-left sm:p-6"
-      id="open-source-projects-widget"
-    >
+    <div className="relative" id="open-source-projects-widget">
       <div className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#B6F36B]/8 blur-3xl" />
       <div className="relative">
-        <WidgetHeader
-          icon={FolderGit2}
-          title="Open-Source Repositories"
-          right={list.length > 0 ? <WidgetCount>{list.length}</WidgetCount> : null}
-        />
-
         {list.length > 0 ? (
           <div className="fluid-grid fluid-grid-sm">
             {list.map((p) => (
@@ -89,6 +73,6 @@ export function ProjectsWidget({ projects }) {
           />
         )}
       </div>
-    </GlassCard>
+    </div>
   );
 }
