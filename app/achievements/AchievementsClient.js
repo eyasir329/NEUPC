@@ -8,6 +8,8 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { cn } from '@/app/_lib/utils/utils';
+import { blocksToPlainText } from '@/app/_lib/utils/content-blocks';
+import { useHidePublicHeaderOnMobile } from '@/app/_hooks/useUiEffects';
 import InlinePagination from '@/app/_components/ui/InlinePagination';
 import StatTile from '@/app/_components/ui/StatTile';
 import HeroAmbient from '@/app/_components/ui/HeroAmbient';
@@ -25,6 +27,13 @@ import {
 const ScrollToTop = dynamic(() => import('@/app/_components/ui/ScrollToTop'), {
   ssr: false,
 });
+
+// Only the detail modal renders the experience writeup, so keep the markdown /
+// video machinery out of the initial grid bundle.
+const ContentBlocksRenderer = dynamic(
+  () => import('@/app/account/_components/events/EventContentRenderer'),
+  { ssr: false }
+);
 
 function EmptyState({ icon, title, description, onClear }) {
   return (
@@ -77,7 +86,12 @@ function AnimatedCounter({ value, suffix = '' }) {
     };
     requestAnimationFrame(step);
   }, [num, reducedMotion]);
-  return <>{reducedMotion ? num : display}{suffix}</>;
+  return (
+    <>
+      {reducedMotion ? num : display}
+      {suffix}
+    </>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -85,8 +99,18 @@ function AnimatedCounter({ value, suffix = '' }) {
 // ---------------------------------------------------------------------------
 function SearchIcon({ className }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+      />
     </svg>
   );
 }
@@ -141,7 +165,11 @@ function FilterSelect({ value, onChange, options, label }) {
           stroke="currentColor"
           strokeWidth={2.5}
         >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
 
@@ -171,8 +199,18 @@ function FilterSelect({ value, onChange, options, label }) {
               >
                 {opt}
                 {active && (
-                  <svg className="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  <svg
+                    className="h-3 w-3 shrink-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M5 13l4 4L19 7"
+                    />
                   </svg>
                 )}
               </button>
@@ -310,13 +348,54 @@ const PARTICIPATION_CATEGORY_EMOJI = {
 // ---------------------------------------------------------------------------
 
 function getRankPercentileColor(topPercentage) {
-  if (topPercentage <= 1) return { bar: 'bg-red-500', text: 'text-red-400', border: 'border-red-500/30', bg: 'bg-red-500/10' };
-  if (topPercentage <= 5) return { bar: 'bg-orange-500', text: 'text-orange-400', border: 'border-orange-500/30', bg: 'bg-orange-500/10' };
-  if (topPercentage <= 10) return { bar: 'bg-amber-500', text: 'text-amber-400', border: 'border-amber-500/30', bg: 'bg-amber-500/10' };
-  if (topPercentage <= 25) return { bar: 'bg-yellow-500', text: 'text-yellow-400', border: 'border-yellow-500/30', bg: 'bg-yellow-500/10' };
-  if (topPercentage <= 50) return { bar: 'bg-emerald-500', text: 'text-emerald-400', border: 'border-emerald-500/30', bg: 'bg-emerald-500/10' };
-  if (topPercentage <= 75) return { bar: 'bg-cyan-500', text: 'text-cyan-400', border: 'border-cyan-500/30', bg: 'bg-cyan-500/10' };
-  return { bar: 'bg-blue-500', text: 'text-blue-400', border: 'border-blue-500/30', bg: 'bg-blue-500/10' };
+  if (topPercentage <= 1)
+    return {
+      bar: 'bg-red-500',
+      text: 'text-red-400',
+      border: 'border-red-500/30',
+      bg: 'bg-red-500/10',
+    };
+  if (topPercentage <= 5)
+    return {
+      bar: 'bg-orange-500',
+      text: 'text-orange-400',
+      border: 'border-orange-500/30',
+      bg: 'bg-orange-500/10',
+    };
+  if (topPercentage <= 10)
+    return {
+      bar: 'bg-amber-500',
+      text: 'text-amber-400',
+      border: 'border-amber-500/30',
+      bg: 'bg-amber-500/10',
+    };
+  if (topPercentage <= 25)
+    return {
+      bar: 'bg-yellow-500',
+      text: 'text-yellow-400',
+      border: 'border-yellow-500/30',
+      bg: 'bg-yellow-500/10',
+    };
+  if (topPercentage <= 50)
+    return {
+      bar: 'bg-emerald-500',
+      text: 'text-emerald-400',
+      border: 'border-emerald-500/30',
+      bg: 'bg-emerald-500/10',
+    };
+  if (topPercentage <= 75)
+    return {
+      bar: 'bg-cyan-500',
+      text: 'text-cyan-400',
+      border: 'border-cyan-500/30',
+      bg: 'bg-cyan-500/10',
+    };
+  return {
+    bar: 'bg-blue-500',
+    text: 'text-blue-400',
+    border: 'border-blue-500/30',
+    bg: 'bg-blue-500/10',
+  };
 }
 
 function parseResultRankTotal(result, contestName, contestTotals) {
@@ -346,7 +425,12 @@ function parseResultRankTotal(result, contestName, contestTotals) {
   // 2. Standalone awards
   const lowercase = cleaned.toLowerCase();
   let rank = null;
-  if (lowercase.includes('1st') || lowercase.includes('champion') || lowercase.includes('winner') || lowercase.includes('first')) {
+  if (
+    lowercase.includes('1st') ||
+    lowercase.includes('champion') ||
+    lowercase.includes('winner') ||
+    lowercase.includes('first')
+  ) {
     rank = 1;
   } else if (lowercase.includes('2nd') || lowercase.includes('second')) {
     rank = 2;
@@ -364,7 +448,13 @@ function parseResultRankTotal(result, contestName, contestTotals) {
       const percentile = ((total - rank + 1) / total) * 100;
       return { rank, total, topPercentage, percentile, hasRealTotal: true };
     }
-    return { rank, total: null, topPercentage: null, percentile: null, hasRealTotal: false };
+    return {
+      rank,
+      total: null,
+      topPercentage: null,
+      percentile: null,
+      hasRealTotal: false,
+    };
   }
 
   return fallback;
@@ -377,14 +467,17 @@ function LeaderboardRankProgressBar({ topPercentage, className = '' }) {
 
   return (
     <div
-      className={cn("group/progress relative shrink-0", className)}
+      className={cn('group/progress relative shrink-0', className)}
       title={label}
       role="img"
       aria-label={label}
     >
       <div className="relative h-10 w-2 rounded-full bg-white/10">
         <div
-          className={cn("absolute right-0 bottom-0 left-0 transition-all duration-300 rounded-full", colors.bar)}
+          className={cn(
+            'absolute right-0 bottom-0 left-0 rounded-full transition-all duration-300',
+            colors.bar
+          )}
           style={{ height: `${percentile}%` }}
         />
       </div>
@@ -403,171 +496,121 @@ function LeaderboardRankProgressBar({ topPercentage, className = '' }) {
 
 function FeaturedAchievementBanner({ achievement, onSelect }) {
   const rs = getResultStyle(achievement.result);
-  const cats = achievement.category
-    ? achievement.category
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
-  const participants = Array.isArray(achievement.participants)
-    ? achievement.participants
-    : [];
-  const memberNames = (achievement.member_achievements ?? [])
-    .map((m) => m.users?.full_name)
-    .filter(Boolean);
-  const displayNames = memberNames.length > 0 ? memberNames : participants;
+  const variants = achievement.featured_photo?.variants ?? {};
   const image = achievement.featured_photo?.url;
 
-  return (
-    <div className="group border-neon-lime/10 relative flex h-full flex-col overflow-hidden rounded-2xl border bg-[#08090f]">
-      {/* On mobile the content sits below the image in its own panel; from
-          sm: up it overlays the photo (classic hero treatment). */}
-      <div className="relative aspect-[16/10] w-full shrink-0 sm:aspect-[16/9] lg:aspect-[21/9]">
-        {/* Backdrop fill */}
-        {image && (
-          <Image
-            src={image}
-            alt=""
-            aria-hidden
-            fill
-            loading="lazy"
-            className="scale-110 object-cover opacity-25 blur-xl"
-            sizes="100vw"
-            unoptimized
-          />
-        )}
+  // Admin-set per-device crops, each matching its breakpoint's frame exactly.
+  const mobileCrop = variants.banner_mobile?.url;
+  const tabletCrop = variants.banner_tablet?.url;
+  const desktopCrop = variants.banner_desktop?.url;
+  // A crop only fills its frame edge-to-edge if one exists for that device.
+  // Where none is set we fall back to showing the whole photo uncropped over
+  // a blurred copy of itself, so nothing is ever cut off by default. The
+  // backdrop is only pointless once every breakpoint is covered.
+  const allCropped = Boolean(mobileCrop && tabletCrop && desktopCrop);
 
-        {/* Foreground image */}
+  // Photo-first: the whole banner is one button, and only result + title +
+  // year sit on top of the image.
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect?.(achievement)}
+      aria-label={`Read the story of ${achievement.title}`}
+      className="group focus-visible:ring-neon-lime relative block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/8 bg-[#08090f] text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060b] focus-visible:outline-none sm:aspect-[16/9] lg:aspect-[2/1]"
+    >
+      {/* Blurred backdrop — fills the letterbox left by object-contain, so it
+          is only needed at breakpoints that have no crop of their own. */}
+      {image && !allCropped && (
         <Image
-          src={image ?? '/placeholder-event.png'}
-          alt={achievement.title || 'Featured achievement'}
+          src={image}
+          alt=""
+          aria-hidden
           fill
-          loading="lazy"
-          className="object-contain object-center"
-          sizes="100vw"
+          className={cn(
+            'scale-110 object-cover opacity-40 blur-2xl',
+            mobileCrop && 'hidden',
+            tabletCrop ? 'sm:hidden' : 'sm:block',
+            desktopCrop ? 'lg:hidden' : 'lg:block'
+          )}
+          sizes="(max-width: 1280px) 100vw, 1280px"
           unoptimized
         />
+      )}
 
-        {/* Bottom scrim — only needed when content overlays the photo */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-3/5 bg-linear-to-t from-[#05060b] via-[#05060b]/85 to-transparent sm:block" />
+      {/* The photo. `picture` swaps in the crop cut for this breakpoint; the
+          media queries mirror the frame's sm:/lg: aspect changes above.
+          `display: contents` keeps the wrapper from adding an inline box of
+          its own — only the absolutely-positioned img should lay out. */}
+      <picture className="contents">
+        {mobileCrop && (
+          <source media="(max-width: 639px)" srcSet={mobileCrop} />
+        )}
+        {tabletCrop && (
+          <source
+            media="(min-width: 640px) and (max-width: 1023px)"
+            srcSet={tabletCrop}
+          />
+        )}
+        {desktopCrop && (
+          <source media="(min-width: 1024px)" srcSet={desktopCrop} />
+        )}
+        <img
+          src={image ?? '/placeholder-event.png'}
+          alt={achievement.title || 'Featured achievement'}
+          loading="lazy"
+          decoding="async"
+          className={cn(
+            'absolute inset-0 h-full w-full object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]',
+            // Cover only where a crop actually exists for that breakpoint —
+            // otherwise contain, so an uncropped photo is never cut off.
+            mobileCrop ? 'object-cover' : 'object-contain',
+            tabletCrop ? 'sm:object-cover' : 'sm:object-contain',
+            desktopCrop ? 'lg:object-cover' : 'lg:object-contain'
+          )}
+        />
+      </picture>
 
-        {/* Top-left meta */}
-        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 sm:top-5 sm:left-5">
-          <span className="border-neon-lime/30 text-neon-lime inline-flex items-center gap-1.5 rounded-full border bg-black/50 px-3 py-1 font-mono text-[9px] font-bold tracking-widest uppercase backdrop-blur-md sm:text-[10px]">
-            <span className="bg-neon-lime h-1.5 w-1.5 rounded-full" />
-            Featured Victory
-          </span>
-          {achievement.year && (
-            <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 font-mono text-[9px] font-bold tracking-widest text-zinc-200 uppercase backdrop-blur-md sm:text-[10px]">
-              {achievement.year}
+      {/* Scrim — keeps the text legible over any photo without hiding it */}
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-transparent" />
+
+      {/* Year — quiet, top-right, out of the photo's focal centre */}
+      {achievement.year && (
+        <span className="absolute top-3 right-3 rounded-full bg-black/45 px-2.5 py-1 font-mono text-[10px] font-bold tracking-widest text-white/80 backdrop-blur-md sm:top-5 sm:right-5">
+          {achievement.year}
+        </span>
+      )}
+
+      {/* Caption — result + title only */}
+      <div className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-6 lg:inset-x-8 lg:bottom-8">
+        <div className="max-w-3xl space-y-2.5 sm:space-y-3">
+          {achievement.result && rs && (
+            <span
+              className={cn(
+                'inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-widest uppercase backdrop-blur-md sm:text-[11px]',
+                rs.badge
+              )}
+            >
+              <span aria-hidden>{rs.emoji}</span>
+              <ResultText text={achievement.result} />
             </span>
           )}
-        </div>
 
-      </div>
-
-      {/* Content — normal-flow panel below the image on mobile, overlay on
-          the photo from sm: up */}
-      <div className="p-4 sm:absolute sm:inset-x-5 sm:bottom-5 sm:p-0 lg:inset-x-8 lg:bottom-8">
-        <div className="max-w-2xl space-y-3 sm:space-y-4">
-          {/* Result chip + categories (categories hidden on phones to reduce noise) */}
-          <div className="flex flex-wrap items-center gap-2">
-            {achievement.result && rs && (
-              <span
-                className={cn(
-                  'inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-widest uppercase backdrop-blur-md sm:text-[11px]',
-                  rs.badge
-                )}
-              >
-                <span aria-hidden>{rs.emoji}</span>
-                <ResultText text={achievement.result} />
-              </span>
-            )}
-            {cats.slice(0, 2).map((c) => (
-              <span
-                key={c}
-                className="hidden rounded-full border border-white/15 bg-black/50 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-widest text-zinc-200 uppercase backdrop-blur-md sm:inline-block sm:text-[10px]"
-              >
-                {c}
-              </span>
-            ))}
-          </div>
-
-          {/* Title */}
-          <h3 className="kinetic-headline font-heading line-clamp-2 text-xl leading-[1.1] font-black text-white uppercase sm:text-3xl sm:leading-[1.05] sm:drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] lg:text-5xl">
+          <h3 className="font-heading line-clamp-2 text-2xl leading-[1.1] font-black text-white uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-4xl sm:leading-[1.05] lg:text-5xl">
             {achievement.title}
           </h3>
 
-          {/* Contest name */}
-          {achievement.contest_name && (
-            <p className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-zinc-300 uppercase sm:text-[11px]">
-              <svg
-                className="text-neon-lime h-3 w-3 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-                />
-              </svg>
-              {achievement.contest_url ? (
-                <a
-                  href={achievement.contest_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-neon-lime truncate"
-                >
-                  {achievement.contest_name}
-                </a>
-              ) : (
-                <span className="truncate">{achievement.contest_name}</span>
-              )}
-            </p>
-          )}
-
-          {/* Description — large screens only, where the taller banner has room */}
-          {achievement.description && (
-            <p className="hidden max-w-xl text-sm leading-relaxed text-zinc-300 lg:block">
-              {achievement.description.length > 160
-                ? `${achievement.description.slice(0, 160).trim()}…`
-                : achievement.description}
-            </p>
-          )}
-
-          {/* CTA + team row */}
-          <div className="flex flex-wrap items-center gap-3 pt-1 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => onSelect?.(achievement)}
-              className="group/cta bg-neon-lime font-heading focus-visible:ring-neon-lime inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-[10px] font-bold tracking-widest text-black uppercase shadow-[0_0_30px_-8px_rgba(182,243,107,0.6)] transition-shadow hover:shadow-[0_0_50px_-4px_rgba(182,243,107,0.8)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060b] focus-visible:outline-none sm:w-auto sm:px-7 sm:text-[11px]"
+          <span className="group-hover:text-neon-lime inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-widest text-white/70 uppercase transition-colors sm:text-[11px]">
+            Read Story
+            <span
+              aria-hidden
+              className="transition-transform group-hover:translate-x-1"
             >
-              Read Story
-              <span className="transition-transform group-hover/cta:translate-x-1">
-                →
-              </span>
-            </button>
-            {(achievement.team_name || displayNames.length > 0) && (
-              <p className="flex min-w-0 items-center gap-1.5 font-mono text-[10px] tracking-wider text-zinc-400 sm:text-[11px]">
-                <span aria-hidden>{achievement.is_team ? '👥' : '👤'}</span>
-                <span className="max-w-[18rem] truncate">
-                  {achievement.team_name ||
-                    displayNames
-                      .slice(0, 3)
-                      .map((p) => p.name || p)
-                      .filter(Boolean)
-                      .join(', ')}
-                  {displayNames.length > 3 && ` +${displayNames.length - 3}`}
-                </span>
-              </p>
-            )}
-          </div>
+              →
+            </span>
+          </span>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -587,6 +630,35 @@ function FeaturedAchievementsCarousel({ items, onSelect }) {
 // ---------------------------------------------------------------------------
 // Achievement Detail Modal
 // ---------------------------------------------------------------------------
+
+/** Section heading with a consistent rhythm across the detail sheet. */
+function SheetSection({ title, count, children, className }) {
+  return (
+    <section className={cn('border-t border-white/6 pt-7', className)}>
+      <h3 className="mb-4 flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-zinc-500 uppercase">
+        {title}
+        {count != null && (
+          <span className="rounded-full bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-400 tabular-nums">
+            {count}
+          </span>
+        )}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** One labelled fact in the at-a-glance grid. */
+function FactCell({ label, children }) {
+  return (
+    <div className="min-w-0 px-4 py-3">
+      <dt className="mb-1 text-[10px] font-bold tracking-[0.12em] text-zinc-600 uppercase">
+        {label}
+      </dt>
+      <dd className="truncate text-sm font-medium text-zinc-200">{children}</dd>
+    </div>
+  );
+}
 
 function AchievementDetailModal({ achievement, onClose }) {
   const rs = getResultStyle(achievement.result);
@@ -608,7 +680,39 @@ function AchievementDetailModal({ achievement, onClose }) {
   }));
   const galleryImages = achievement.gallery_images ?? [];
   const [activePhoto, setActivePhoto] = useState(null);
+  const [showAllPhotos, setShowAllPhotos] = useState(false);
+  // 7 fills the widest layout exactly: the 2x2 lead tile leaves 2 cells in its
+  // own two rows on a 4-col grid, then a full row of 4, and the +N tile takes
+  // the 8th cell. Anything beyond that hides behind "+N more".
+  const GALLERY_PREVIEW_COUNT = 7;
+  const showOverflow =
+    !showAllPhotos && galleryImages.length > GALLERY_PREVIEW_COUNT + 1;
+  const visibleGallery = showOverflow
+    ? galleryImages.slice(0, GALLERY_PREVIEW_COUNT)
+    : galleryImages;
+  const hiddenGalleryCount = galleryImages.length - visibleGallery.length;
   const closeButtonRef = useRef(null);
+  const scrollRef = useRef(null);
+  // Drives the sticky header: it only materialises once the hero has scrolled
+  // away, so the title is never shown twice at once.
+  const [headerSolid, setHeaderSolid] = useState(false);
+
+  const variants = achievement.featured_photo?.variants ?? {};
+  const heroImage = achievement.featured_photo?.url;
+  const mobileCrop = variants.banner_mobile?.url;
+  const tabletCrop = variants.banner_tablet?.url;
+  const desktopCrop = variants.banner_desktop?.url;
+  // Admin crops fill the frame edge-to-edge; without one for a breakpoint we
+  // show the whole photo over a blurred copy so nothing is ever cut off.
+  const allCropped = Boolean(mobileCrop && tabletCrop && desktopCrop);
+
+  const dateLabel = achievement.achievement_date
+    ? new Date(achievement.achievement_date).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
+    : null;
 
   useEffect(() => {
     const handler = (e) => {
@@ -632,6 +736,20 @@ function AchievementDetailModal({ achievement, onClose }) {
   useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
+
+  // Swap the sticky header in once the hero has mostly scrolled away.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => setHeaderSolid(el.scrollTop > 180);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // On a phone the sheet is full-bleed, so the site navbar would sit on top of
+  // it and eat scarce vertical space. Restored automatically on close, since
+  // this component unmounts with the modal.
+  useHidePublicHeaderOnMobile();
 
   // Portal to <body> so `fixed inset-0` anchors to the viewport — any
   // transformed ancestor (framer-motion sections) would otherwise become
@@ -659,16 +777,40 @@ function AchievementDetailModal({ achievement, onClose }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-gray-950 shadow-[0_-8px_80px_rgba(0,0,0,0.8)] [scrollbar-width:none] sm:max-h-[calc(90vh-6rem)] sm:max-w-2xl sm:rounded-3xl [&::-webkit-scrollbar]:hidden"
+        className="relative z-10 flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#08090f] shadow-[0_-8px_80px_rgba(0,0,0,0.8)] sm:max-h-[calc(92vh-6rem)] sm:max-w-3xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close button — sticky so it stays visible while the sheet scrolls */}
-        <div className="sticky top-0 z-20 h-0">
+        {/* ── Sticky header — appears only after the hero scrolls away, so the
+            title stays on screen for context without ever duplicating it. ── */}
+        <div
+          className={cn(
+            'absolute inset-x-0 top-0 z-30 flex items-center gap-3 px-4 transition-all duration-300 sm:px-6',
+            headerSolid
+              ? 'border-b border-white/8 bg-[#08090f]/95 py-3 backdrop-blur-xl'
+              : 'pointer-events-none py-4'
+          )}
+        >
+          {/* Drag affordance for the mobile bottom sheet */}
+          <div
+            aria-hidden
+            className={cn(
+              'absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/25 transition-opacity sm:hidden',
+              headerSolid ? 'opacity-0' : 'opacity-100'
+            )}
+          />
+          <p
+            className={cn(
+              'min-w-0 flex-1 truncate text-sm font-bold text-white transition-opacity duration-200',
+              headerSolid ? 'opacity-100' : 'opacity-0'
+            )}
+          >
+            {achievement.title}
+          </p>
           <button
             ref={closeButtonRef}
             onClick={onClose}
             aria-label="Close dialog"
-            className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-black/80"
+            className="focus-visible:ring-neon-lime pointer-events-auto ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:outline-none"
           >
             <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
               <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
@@ -676,256 +818,384 @@ function AchievementDetailModal({ achievement, onClose }) {
           </button>
         </div>
 
-        {/* ── Cover image — full & uncropped ── */}
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-t-3xl bg-black">
-          {/* Blurred backdrop fill so the full image can show uncropped */}
-          <Image
-            src={achievement.featured_photo?.url ?? '/placeholder-event.png'}
-            alt=""
-            aria-hidden
-            fill
-            className="scale-110 object-cover opacity-25 blur-2xl"
-            unoptimized
-          />
-          {/* Full image, uncropped */}
-          <Image
-            src={achievement.featured_photo?.url ?? '/placeholder-event.png'}
-            alt={achievement.title}
-            fill
-            className="object-contain"
-            unoptimized
-          />
-
-          {/* Featured badge — top-left over image */}
-          {achievement.is_featured && (
-            <span className="absolute top-4 left-4 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/20 px-2.5 py-1 text-[10px] font-bold text-amber-300 backdrop-blur-sm">
-              ⭐ Featured
-            </span>
-          )}
-        </div>
-
-        {/* ── Body ── */}
-        <div className="px-5 pt-5 pb-10 sm:px-7">
-          {/* Header — chips, title, single meta row */}
-          <div className="mb-6 border-b border-white/8 pb-6">
-            <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              {achievement.year && (
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-zinc-300">
-                  {achievement.year}
-                </span>
-              )}
-              {categories.map((cat) => (
-                <span
-                  key={cat}
-                  className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-300"
-                >
-                  {cat}
-                </span>
-              ))}
-            </div>
-            <h2 className="text-2xl leading-tight font-bold text-white sm:text-3xl">
-              {achievement.title}
-            </h2>
-
-            {/* Result · date · contest — one compact meta row */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-              {rs && (
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
-                    rs.badge
+        {/* ── Scroll region ── */}
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {/* ── Hero — the crop for this breakpoint fills the frame; the title
+              sits on the image so the most important text is above the fold.
+              With no photo the frame collapses to a compact header rather than
+              reserving 16:9 of empty space. ── */}
+          <div
+            className={cn(
+              'relative w-full shrink-0 overflow-hidden bg-black',
+              heroImage
+                ? 'aspect-[4/3] sm:aspect-[16/9]'
+                : 'bg-gradient-to-b from-white/6 to-transparent pt-14'
+            )}
+          >
+            {heroImage && (
+              <>
+                {/* Blurred fill behind any breakpoint that has no crop of its own */}
+                {!allCropped && (
+                  <Image
+                    src={heroImage}
+                    alt=""
+                    aria-hidden
+                    fill
+                    className={cn(
+                      'scale-110 object-cover opacity-40 blur-2xl',
+                      mobileCrop && 'hidden',
+                      tabletCrop ? 'sm:hidden' : 'sm:block',
+                      desktopCrop ? 'lg:hidden' : 'lg:block'
+                    )}
+                    unoptimized
+                  />
+                )}
+                <picture className="contents">
+                  {mobileCrop && (
+                    <source media="(max-width: 639px)" srcSet={mobileCrop} />
                   )}
-                >
-                  {rs.emoji} <ResultText text={achievement.result} />
-                </span>
-              )}
-              {achievement.achievement_date && (
-                <span className="text-xs text-zinc-400">
-                  {new Date(achievement.achievement_date).toLocaleDateString(
-                    'en-US',
-                    { year: 'numeric', month: 'short', day: 'numeric' }
+                  {tabletCrop && (
+                    <source
+                      media="(min-width: 640px) and (max-width: 1023px)"
+                      srcSet={tabletCrop}
+                    />
                   )}
-                </span>
-              )}
-              {achievement.contest_name && (
-                <span className="flex min-w-0 items-center gap-1 text-xs text-zinc-400">
-                  <span className="text-zinc-600" aria-hidden>·</span>
-                  {achievement.contest_url ? (
-                    <a
-                      href={achievement.contest_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-neon-lime truncate underline underline-offset-2 transition-colors"
-                    >
-                      {achievement.contest_name} ↗
-                    </a>
-                  ) : (
-                    <span className="truncate">{achievement.contest_name}</span>
+                  {desktopCrop && (
+                    <source media="(min-width: 1024px)" srcSet={desktopCrop} />
                   )}
-                </span>
+                  <img
+                    src={heroImage}
+                    alt={achievement.title}
+                    className={cn(
+                      'absolute inset-0 h-full w-full',
+                      // A crop is cut to this frame, so it can fill it. An
+                      // uncropped source is contained so nothing is lost.
+                      mobileCrop ? 'object-cover' : 'object-contain',
+                      tabletCrop ? 'sm:object-cover' : 'sm:object-contain',
+                      desktopCrop ? 'lg:object-cover' : 'lg:object-contain'
+                    )}
+                  />
+                </picture>
+              </>
+            )}
+
+            {/* Scrim — anchors the overlaid text and keeps it legible on any photo */}
+            {heroImage && (
+              <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#08090f] via-[#08090f]/85 to-transparent" />
+            )}
+
+            {achievement.is_featured && heroImage && (
+              <span className="absolute top-16 left-4 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/20 px-2.5 py-1 text-[10px] font-bold text-amber-300 backdrop-blur-sm sm:top-4 sm:left-6">
+                ⭐ Featured
+              </span>
+            )}
+
+            {/* Title block — overlaid on the photo, or in normal flow without one */}
+            <div
+              className={cn(
+                'px-5 pb-5 sm:px-7 sm:pb-6',
+                heroImage ? 'absolute inset-x-0 bottom-0' : 'relative pt-1'
               )}
+            >
+              <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                {rs && (
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold',
+                      rs.badge
+                    )}
+                  >
+                    {rs.emoji} <ResultText text={achievement.result} />
+                  </span>
+                )}
+                {/* With a photo this badge overlays the image instead */}
+                {achievement.is_featured && !heroImage && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/20 px-2.5 py-1 text-[10px] font-bold text-amber-300">
+                    ⭐ Featured
+                  </span>
+                )}
+                {categories.map((cat) => (
+                  <span
+                    key={cat}
+                    className="rounded-full border border-white/12 bg-black/40 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 backdrop-blur-sm"
+                  >
+                    {cat}
+                  </span>
+                ))}
+              </div>
+              <h2
+                className={cn(
+                  'font-heading text-2xl leading-[1.1] font-black tracking-tight text-balance text-white sm:text-4xl',
+                  heroImage && 'drop-shadow-lg'
+                )}
+              >
+                {achievement.title}
+              </h2>
             </div>
           </div>
 
-          {/* Description */}
-          {achievement.description && (
-            <p className="mb-6 text-sm leading-relaxed text-zinc-400">
-              {achievement.description}
-            </p>
-          )}
-
-          {/* Members / Team */}
-          {(members.length > 0 ||
-            participants.length > 0 ||
-            achievement.team_name) && (
-            <div className="mb-6">
-              <p className="mb-2.5 text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
-                {achievement.is_team ? 'Team' : 'Participants'}
-                {achievement.team_name && (
-                  <span className="ml-2 normal-case tracking-normal text-sky-300">
-                    {achievement.team_name}
-                  </span>
+          {/* ── Body ── */}
+          <div className="space-y-7 px-5 pt-6 pb-10 sm:px-7">
+            {/* At a glance — every key fact in one scannable grid, replacing
+                the meta scattered across three regions before. */}
+            <dl className="grid grid-cols-2 divide-x divide-y divide-white/6 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.02] sm:grid-cols-4 sm:divide-y-0">
+              <FactCell label="Event">
+                {achievement.contest_url ? (
+                  <a
+                    href={achievement.contest_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-neon-lime underline decoration-white/20 underline-offset-2 transition-colors"
+                  >
+                    {achievement.contest_name}
+                  </a>
+                ) : (
+                  (achievement.contest_name ?? '—')
                 )}
-              </p>
-              {members.length > 0 ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {members.map((m) => {
-                    const inner = (
-                      <>
-                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/10 bg-white/5">
-                          {m.avatarUrl ? (
-                            <Image
-                              src={m.avatarUrl}
-                              alt={m.name}
-                              width={36}
-                              height={36}
-                              className="h-full w-full object-cover"
-                              unoptimized
-                            />
-                          ) : (
-                            <span className="flex h-full w-full items-center justify-center text-xs font-bold text-gray-500">
-                              {m.name[0]?.toUpperCase()}
+              </FactCell>
+              <FactCell label="Result">
+                <ResultText text={achievement.result ?? '—'} />
+              </FactCell>
+              <FactCell label={dateLabel ? 'Date' : 'Year'}>
+                {dateLabel ?? achievement.year ?? '—'}
+              </FactCell>
+              <FactCell label="Platform">
+                {achievement.platform ?? '—'}
+              </FactCell>
+            </dl>
+
+            {/* Primary actions — real buttons at a proper touch size, replacing
+                the 10px uppercase pills that were easy to miss. */}
+            {(achievement.contest_url || achievement.profile_url) && (
+              <div className="flex flex-wrap gap-2.5">
+                {achievement.contest_url && (
+                  <a
+                    href={achievement.contest_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:bg-neon-lime/90 bg-neon-lime inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-black transition-colors sm:flex-none"
+                  >
+                    Contest page
+                    <span aria-hidden>↗</span>
+                  </a>
+                )}
+                {achievement.profile_url && (
+                  <a
+                    href={achievement.profile_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/5 px-4 text-sm font-semibold text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/10 sm:flex-none"
+                  >
+                    Profile
+                    <span aria-hidden>↗</span>
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Experience — rich content blocks, falling back to the legacy
+                plain-text description for rows written before the blocks field. */}
+            {achievement.experience_blocks?.length ? (
+              <SheetSection title="The story">
+                <div className="event-viewer text-sm leading-relaxed text-zinc-300">
+                  <ContentBlocksRenderer
+                    content={achievement.experience_blocks}
+                  />
+                </div>
+              </SheetSection>
+            ) : (
+              achievement.description && (
+                <SheetSection title="The story">
+                  <p className="text-sm leading-relaxed text-zinc-400">
+                    {achievement.description}
+                  </p>
+                </SheetSection>
+              )
+            )}
+
+            {/* Members / Team */}
+            {(members.length > 0 ||
+              participants.length > 0 ||
+              achievement.team_name) && (
+              <SheetSection
+                title={achievement.is_team ? 'Team' : 'Participants'}
+                count={members.length || participants.length || null}
+              >
+                {achievement.team_name && (
+                  <p className="-mt-1 mb-3 text-sm font-semibold text-sky-300">
+                    {achievement.team_name}
+                  </p>
+                )}
+                {members.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {members.map((m) => {
+                      const inner = (
+                        <>
+                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/10 bg-white/5">
+                            {m.avatarUrl ? (
+                              <Image
+                                src={m.avatarUrl}
+                                alt={m.name}
+                                width={40}
+                                height={40}
+                                className="h-full w-full object-cover"
+                                unoptimized
+                              />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center text-xs font-bold text-gray-500">
+                                {m.name[0]?.toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="group-hover/member:text-neon-lime truncate text-sm font-semibold text-gray-100 transition-colors">
+                              {m.name}
+                            </p>
+                            {(m.username || m.position) && (
+                              <p className="truncate font-mono text-[10px] text-gray-500">
+                                {m.username ? `@${m.username}` : ''}
+                                {m.username && m.position ? ' · ' : ''}
+                                {m.position ?? ''}
+                              </p>
+                            )}
+                          </div>
+                          {m.username && (
+                            <span className="group-hover/member:text-neon-lime shrink-0 text-xs text-gray-600 transition-colors">
+                              ↗
                             </span>
                           )}
+                        </>
+                      );
+                      return m.username ? (
+                        <Link
+                          key={m.id}
+                          href={`/user/${m.username}`}
+                          className="group/member hover:border-neon-lime/40 flex min-h-14 items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 transition-colors hover:bg-white/[0.07]"
+                        >
+                          {inner}
+                        </Link>
+                      ) : (
+                        <div
+                          key={m.id}
+                          className="flex min-h-14 items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2"
+                        >
+                          {inner}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-semibold text-gray-200 group-hover/member:text-neon-lime">
-                            {m.name}
-                          </p>
-                          <p className="truncate font-mono text-[10px] text-gray-500">
-                            {m.username ? `@${m.username}` : ''}
-                            {m.username && m.position ? ' · ' : ''}
-                            {m.position ?? ''}
-                          </p>
-                        </div>
-                        {m.username && (
-                          <span className="shrink-0 text-[10px] text-gray-600 transition-colors group-hover/member:text-neon-lime">
-                            ↗
-                          </span>
-                        )}
-                      </>
-                    );
-                    return m.username ? (
-                      <Link
-                        key={m.id}
-                        href={`/user/${m.username}`}
-                        className="group/member flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 transition-colors hover:border-neon-lime/40 hover:bg-white/[0.06]"
-                      >
-                        {inner}
-                      </Link>
-                    ) : (
-                      <div
-                        key={m.id}
-                        className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2"
-                      >
-                        {inner}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                participants.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {participants.map((p, i) => (
-                      <span
-                        key={i}
-                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-gray-300"
-                      >
-                        {p}
-                      </span>
-                    ))}
+                      );
+                    })}
                   </div>
-                )
-              )}
-            </div>
-          )}
-
-          {/* Platform / Profile */}
-          {(achievement.platform || achievement.profile_url) && (
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-              {achievement.platform && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-zinc-300 uppercase">
-                  <span className="bg-neon-lime h-1.5 w-1.5 rounded-full" />
-                  {achievement.platform}
-                </span>
-              )}
-              {achievement.profile_url && (
-                <a
-                  href={achievement.profile_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:border-neon-lime/40 hover:text-neon-lime inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-zinc-300 uppercase transition-colors"
-                >
-                  Submission ↗
-                </a>
-              )}
-            </div>
-          )}
-
-          {/* Gallery grid */}
-          {galleryImages.length > 0 && (
-            <div>
-              <p className="mb-3 text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
-                Gallery
-                <span className="ml-1.5 text-zinc-600 tabular-nums">
-                  {galleryImages.length}
-                </span>
-              </p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {galleryImages.map((img, i) => (
-                  <button
-                    key={img.id ?? i}
-                    onClick={() => setActivePhoto(img)}
-                    className="group relative aspect-square overflow-hidden rounded-xl border border-white/10 transition-all duration-300 hover:scale-[1.04] hover:border-white/30"
-                  >
-                    <Image
-                      src={img.url}
-                      alt={img.name ?? `Photo ${i + 1}`}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="120px"
-                      unoptimized
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/40 group-hover:opacity-100">
-                      <svg
-                        className="h-6 w-6 text-white drop-shadow"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
-                        />
-                      </svg>
+                ) : (
+                  participants.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {participants.map((p, i) => (
+                        <span
+                          key={i}
+                          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300"
+                        >
+                          {p}
+                        </span>
+                      ))}
                     </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+                  )
+                )}
+              </SheetSection>
+            )}
+
+            {/* Gallery grid */}
+            {galleryImages.length > 0 && (
+              <SheetSection title="Gallery" count={galleryImages.length}>
+                {/* Column count rises with the space actually available inside
+                    the sheet (it caps at max-w-3xl), so a phone gets two large
+                    tappable thumbs rather than three cramped ~110px ones.
+                    The first photo spans 2×2 to give the set a focal point.
+                    Steps are deliberately late: because the lead tile occupies
+                    two columns, adding a column too early makes the remaining
+                    thumbs *smaller* than they were on a narrower screen. */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 md:grid-cols-4">
+                  {visibleGallery.map((img, i) => (
+                    <button
+                      key={img.id ?? i}
+                      onClick={() => setActivePhoto(img)}
+                      aria-label={`View photo ${i + 1} of ${galleryImages.length}`}
+                      className={cn(
+                        'group focus-visible:ring-neon-lime relative aspect-square overflow-hidden rounded-xl border border-white/10 transition-all duration-300 hover:border-white/30 focus-visible:ring-2 focus-visible:outline-none',
+                        // A lead image large enough to actually read the photo,
+                        // but only where there are enough columns to spare one.
+                        i === 0 &&
+                          galleryImages.length > 2 &&
+                          'col-span-2 row-span-2'
+                      )}
+                    >
+                      <Image
+                        src={img.url}
+                        alt={img.name ?? `Photo ${i + 1}`}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        // Mirrors the column counts above so the browser can
+                        // pick a sensibly-sized source at each breakpoint.
+                        sizes={
+                          i === 0 && galleryImages.length > 2
+                            ? '(min-width: 768px) 356px, (min-width: 640px) 50vw, 100vw'
+                            : '(min-width: 768px) 178px, (min-width: 640px) 33vw, 50vw'
+                        }
+                        unoptimized
+                      />
+                      {/* Persistent bottom scrim + icon so the thumbnail reads
+                          as an interactive control, not a static image. */}
+                      <span className="absolute inset-x-0 bottom-0 flex h-8 items-end justify-end bg-gradient-to-t from-black/70 to-transparent p-1.5 opacity-70 transition-opacity group-hover:opacity-100">
+                        <svg
+                          className="h-3.5 w-3.5 text-white drop-shadow"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
+                          />
+                        </svg>
+                      </span>
+                    </button>
+                  ))}
+
+                  {/* Overflow tile — keeps a long gallery from pushing the rest
+                      of the sheet off-screen, and opens the lightbox at the
+                      first hidden photo so nothing becomes unreachable. */}
+                  {hiddenGalleryCount > 0 && (
+                    <button
+                      onClick={() => setShowAllPhotos(true)}
+                      aria-label={`Show all ${galleryImages.length} photos`}
+                      className="group focus-visible:ring-neon-lime relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition-colors hover:border-white/30 hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      <Image
+                        src={galleryImages[visibleGallery.length].url}
+                        alt=""
+                        aria-hidden
+                        fill
+                        className="object-cover opacity-25 transition-opacity group-hover:opacity-40"
+                        sizes="(min-width: 768px) 178px, (min-width: 640px) 33vw, 50vw"
+                        unoptimized
+                      />
+                      <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+                        <span className="text-lg font-black text-white tabular-nums">
+                          +{hiddenGalleryCount}
+                        </span>
+                        <span className="text-[10px] font-semibold tracking-wider text-zinc-300 uppercase">
+                          More
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </SheetSection>
+            )}
+          </div>
         </div>
       </motion.div>
 
@@ -956,6 +1226,20 @@ function ParticipationDetailModal({ record, onClose }) {
   const photos = record.photos ?? [];
   const [activePhoto, setActivePhoto] = useState(null);
   const closeButtonRef = useRef(null);
+  const scrollRef = useRef(null);
+  // Drives the sticky header: it only materialises once the hero has scrolled
+  // away, so the title is never shown twice at once.
+  const [headerSolid, setHeaderSolid] = useState(false);
+
+  const heroImage = record.featured_photo?.url;
+
+  const dateLabel = record.participation_date
+    ? new Date(record.participation_date).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
+    : null;
 
   useEffect(() => {
     const handler = (e) => {
@@ -979,6 +1263,20 @@ function ParticipationDetailModal({ record, onClose }) {
   useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
+
+  // Swap the sticky header in once the hero has mostly scrolled away.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => setHeaderSolid(el.scrollTop > 180);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // On a phone the sheet is full-bleed, so the site navbar would sit on top of
+  // it and eat scarce vertical space. Restored automatically on close, since
+  // this component unmounts with the modal.
+  useHidePublicHeaderOnMobile();
 
   // Portal to <body> so `fixed inset-0` anchors to the viewport — any
   // transformed ancestor (framer-motion sections) would otherwise become
@@ -1006,16 +1304,40 @@ function ParticipationDetailModal({ record, onClose }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-gray-950 shadow-[0_-8px_80px_rgba(0,0,0,0.8)] [scrollbar-width:none] sm:max-h-[calc(90vh-6rem)] sm:max-w-2xl sm:rounded-3xl [&::-webkit-scrollbar]:hidden"
+        className="relative z-10 flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#08090f] shadow-[0_-8px_80px_rgba(0,0,0,0.8)] sm:max-h-[calc(92vh-6rem)] sm:max-w-3xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close button — sticky so it stays visible while the sheet scrolls */}
-        <div className="sticky top-0 z-20 h-0">
+        {/* ── Sticky header — appears only after the hero scrolls away, so the
+            title stays on screen for context without ever duplicating it. ── */}
+        <div
+          className={cn(
+            'absolute inset-x-0 top-0 z-30 flex items-center gap-3 px-4 transition-all duration-300 sm:px-6',
+            headerSolid
+              ? 'border-b border-white/8 bg-[#08090f]/95 py-3 backdrop-blur-xl'
+              : 'pointer-events-none py-4'
+          )}
+        >
+          {/* Drag affordance for the mobile bottom sheet */}
+          <div
+            aria-hidden
+            className={cn(
+              'absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/25 transition-opacity sm:hidden',
+              headerSolid ? 'opacity-0' : 'opacity-100'
+            )}
+          />
+          <p
+            className={cn(
+              'min-w-0 flex-1 truncate text-sm font-bold text-white transition-opacity duration-200',
+              headerSolid ? 'opacity-100' : 'opacity-0'
+            )}
+          >
+            {record.contest_name}
+          </p>
           <button
             ref={closeButtonRef}
             onClick={onClose}
             aria-label="Close dialog"
-            className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-all hover:scale-110 hover:bg-black/80"
+            className="focus-visible:ring-neon-lime pointer-events-auto ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:outline-none"
           >
             <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
               <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
@@ -1023,217 +1345,255 @@ function ParticipationDetailModal({ record, onClose }) {
           </button>
         </div>
 
-        {/* ── Cover image — full & uncropped ── */}
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-t-3xl bg-black">
-          {/* Blurred backdrop fill so the full image can show uncropped */}
-          <Image
-            src={record.featured_photo?.url ?? '/placeholder-event.png'}
-            alt=""
-            aria-hidden
-            fill
-            className="scale-110 object-cover opacity-25 blur-2xl"
-            unoptimized
-          />
-          {/* Full image, uncropped */}
-          <Image
-            src={record.featured_photo?.url ?? '/placeholder-event.png'}
-            alt={record.contest_name}
-            fill
-            className="object-contain"
-            unoptimized
-          />
-        </div>
+        {/* ── Scroll region ── */}
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {/* ── Hero — full photo, contained over a blurred backdrop so nothing
+              is ever cut off. With no photo the frame collapses to a compact
+              header rather than reserving 16:9 of empty space. ── */}
+          <div
+            className={cn(
+              'relative w-full shrink-0 overflow-hidden bg-black',
+              heroImage
+                ? 'aspect-[4/3] sm:aspect-[16/9]'
+                : 'bg-gradient-to-b from-white/6 to-transparent pt-14'
+            )}
+          >
+            {heroImage && (
+              <>
+                <Image
+                  src={heroImage}
+                  alt=""
+                  aria-hidden
+                  fill
+                  className="scale-110 object-cover opacity-40 blur-2xl"
+                  unoptimized
+                />
+                <Image
+                  src={heroImage}
+                  alt={record.contest_name}
+                  fill
+                  className="absolute inset-0 h-full w-full object-contain"
+                  unoptimized
+                />
+              </>
+            )}
 
-        {/* ── Body ── */}
-        <div className="px-5 pt-5 pb-10 sm:px-7">
-          {/* Header — chips, title, single meta row */}
-          <div className="mb-6 border-b border-white/8 pb-6">
-            <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              {record.year && (
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-zinc-300">
-                  {record.year}
-                </span>
-              )}
-              {record.category && (
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                    catColor
-                  )}
-                >
-                  {record.category}
-                </span>
-              )}
-            </div>
-            <h2 className="text-2xl leading-tight font-bold text-white sm:text-3xl">
-              {record.contest_name}
-            </h2>
+            {/* Scrim — anchors the overlaid text and keeps it legible on any photo */}
+            {heroImage && (
+              <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#08090f] via-[#08090f]/85 to-transparent" />
+            )}
 
-            {/* Result · date · contest link — one compact meta row */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-              {rs && (
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
-                    rs.badge
-                  )}
-                >
-                  {rs.emoji} <ResultText text={record.result} />
-                </span>
+            {/* Title block — overlaid on the photo, or in normal flow without one */}
+            <div
+              className={cn(
+                'px-5 pb-5 sm:px-7 sm:pb-6',
+                heroImage ? 'absolute inset-x-0 bottom-0' : 'relative pt-1'
               )}
-              {record.participation_date && (
-                <span className="text-xs text-zinc-400">
-                  {new Date(record.participation_date).toLocaleDateString(
-                    'en-US',
-                    { year: 'numeric', month: 'short', day: 'numeric' }
-                  )}
-                </span>
-              )}
-              {record.contest_url && (
-                <span className="flex items-center gap-1 text-xs text-zinc-400">
-                  <span className="text-zinc-600" aria-hidden>·</span>
-                  <a
-                    href={record.contest_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-neon-lime underline underline-offset-2 transition-colors"
+            >
+              <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                {rs && (
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold',
+                      rs.badge
+                    )}
                   >
-                    Contest page ↗
-                  </a>
-                </span>
-              )}
+                    {rs.emoji} <ResultText text={record.result} />
+                  </span>
+                )}
+                {record.category && (
+                  <span
+                    className={cn(
+                      'rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-sm',
+                      catColor
+                    )}
+                  >
+                    {record.category}
+                  </span>
+                )}
+              </div>
+              <h2
+                className={cn(
+                  'font-heading text-2xl leading-[1.1] font-black tracking-tight text-balance text-white sm:text-4xl',
+                  heroImage && 'drop-shadow-lg'
+                )}
+              >
+                {record.contest_name}
+              </h2>
             </div>
           </div>
 
-          {/* Linked achievement */}
-          {record.achievements && (
-            <div className="mb-6 rounded-xl border border-violet-500/20 bg-violet-500/8 px-4 py-3">
-              <p className="mb-0.5 text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
-                Related achievement
-              </p>
-              <p className="text-sm font-semibold text-violet-200">
-                {record.achievements.title}
-              </p>
-            </div>
-          )}
+          {/* ── Body ── */}
+          <div className="space-y-7 px-5 pt-6 pb-10 sm:px-7">
+            {/* At a glance — every key fact in one scannable grid, mirroring
+                the achievement sheet's layout. */}
+            <dl className="grid grid-cols-2 divide-x divide-y divide-white/6 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.02] sm:grid-cols-4 sm:divide-y-0">
+              <FactCell label="Result">
+                <ResultText text={record.result ?? '—'} />
+              </FactCell>
+              <FactCell label={dateLabel ? 'Date' : 'Year'}>
+                {dateLabel ?? record.year ?? '—'}
+              </FactCell>
+              <FactCell label="Category">{record.category ?? '—'}</FactCell>
+              <FactCell label="Type">
+                {record.is_team ? 'Team' : 'Individual'}
+              </FactCell>
+            </dl>
 
-          {/* Notes */}
-          {record.notes && (
-            <p className="mb-6 text-sm leading-relaxed text-zinc-400">
-              {record.notes}
-            </p>
-          )}
+            {/* Primary actions — real buttons at a proper touch size */}
+            {record.contest_url && (
+              <div className="flex flex-wrap gap-2.5">
+                <a
+                  href={record.contest_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:bg-neon-lime/90 bg-neon-lime inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-black transition-colors sm:flex-none"
+                >
+                  Contest page
+                  <span aria-hidden>↗</span>
+                </a>
+              </div>
+            )}
 
-          {/* Lead member + team */}
-          {(record.users || members.length > 0) && (
-            <div className="mb-6">
-              <p className="mb-2.5 text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
-                {record.is_team ? 'Team' : 'Participant'}
+            {/* Linked achievement */}
+            {record.achievements && (
+              <div className="rounded-xl border border-violet-500/20 bg-violet-500/8 px-4 py-3">
+                <p className="mb-0.5 text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
+                  Related achievement
+                </p>
+                <p className="text-sm font-semibold text-violet-200">
+                  {record.achievements.title}
+                </p>
+              </div>
+            )}
+
+            {/* Notes */}
+            {record.notes && (
+              <SheetSection title="Notes">
+                <p className="text-sm leading-relaxed text-zinc-400">
+                  {record.notes}
+                </p>
+              </SheetSection>
+            )}
+
+            {/* Lead member + team */}
+            {(record.users || members.length > 0) && (
+              <SheetSection
+                title={record.is_team ? 'Team' : 'Participant'}
+                count={members.length || null}
+              >
                 {record.team_name && (
-                  <span className="ml-2 normal-case tracking-normal text-sky-300">
+                  <p className="-mt-1 mb-3 text-sm font-semibold text-sky-300">
                     {record.team_name}
-                  </span>
-                )}
-              </p>
-              {record.users && (
-                <div className="mb-3 flex items-center gap-3">
-                  <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white/10 ring-2 ring-white/10">
-                    {record.users.avatar_url ? (
-                      <Image
-                        src={record.users.avatar_url}
-                        alt={record.users.full_name ?? ''}
-                        width={36}
-                        height={36}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-sm font-bold text-white/50">
-                        {(record.users.full_name?.[0] ?? '?').toUpperCase()}
-                      </div>
-                    )}
-                  </div>
-                  <p className="flex-1 text-sm font-semibold text-white/85">
-                    {record.users.full_name}
                   </p>
-                </div>
-              )}
-              {members.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {members.map((m, i) => (
-                    <span
-                      key={i}
+                )}
+                {record.users && (
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-white/10 ring-2 ring-white/10">
+                      {record.users.avatar_url ? (
+                        <Image
+                          src={record.users.avatar_url}
+                          alt={record.users.full_name ?? ''}
+                          width={36}
+                          height={36}
+                          className="h-full w-full object-cover"
+                          unoptimized
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-sm font-bold text-white/50">
+                          {(record.users.full_name?.[0] ?? '?').toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <p className="flex-1 text-sm font-semibold text-white/85">
+                      {record.users.full_name}
+                    </p>
+                  </div>
+                )}
+                {members.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {members.map((m, i) => (
+                      <span
+                        key={i}
+                        className={cn(
+                          'inline-flex items-center rounded-full px-3 py-1 text-xs',
+                          m.type === 'club'
+                            ? 'bg-emerald-500/10 text-emerald-300/80'
+                            : m.type === 'guest'
+                              ? 'bg-sky-500/10 text-sky-300/80'
+                              : 'bg-white/5 text-white/50'
+                        )}
+                      >
+                        {m.profile_url ? (
+                          <a
+                            href={m.profile_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline underline-offset-2 hover:text-white"
+                          >
+                            {m.name}
+                          </a>
+                        ) : (
+                          m.name
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </SheetSection>
+            )}
+
+            {/* Photos grid — matches the achievement sheet's gallery grid */}
+            {photos.length > 0 && (
+              <SheetSection title="Photos" count={photos.length}>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 md:grid-cols-4">
+                  {photos.map((img, i) => (
+                    <button
+                      key={img.id ?? i}
+                      onClick={() => setActivePhoto(img)}
+                      aria-label={`View photo ${i + 1} of ${photos.length}`}
                       className={cn(
-                        'inline-flex items-center rounded-full px-3 py-1 text-xs',
-                        m.type === 'club'
-                          ? 'bg-emerald-500/10 text-emerald-300/80'
-                          : m.type === 'guest'
-                            ? 'bg-sky-500/10 text-sky-300/80'
-                            : 'bg-white/5 text-white/50'
+                        'group focus-visible:ring-neon-lime relative aspect-square overflow-hidden rounded-xl border border-white/10 transition-all duration-300 hover:border-white/30 focus-visible:ring-2 focus-visible:outline-none',
+                        i === 0 && photos.length > 2 && 'col-span-2 row-span-2'
                       )}
                     >
-                      {m.profile_url ? (
-                        <a
-                          href={m.profile_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline underline-offset-2 hover:text-white"
+                      <Image
+                        src={img.url}
+                        alt={img.name ?? `Photo ${i + 1}`}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        sizes={
+                          i === 0 && photos.length > 2
+                            ? '(min-width: 768px) 356px, (min-width: 640px) 50vw, 100vw'
+                            : '(min-width: 768px) 178px, (min-width: 640px) 33vw, 50vw'
+                        }
+                        unoptimized
+                      />
+                      <span className="absolute inset-x-0 bottom-0 flex h-8 items-end justify-end bg-gradient-to-t from-black/70 to-transparent p-1.5 opacity-70 transition-opacity group-hover:opacity-100">
+                        <svg
+                          className="h-3.5 w-3.5 text-white drop-shadow"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden
                         >
-                          {m.name}
-                        </a>
-                      ) : (
-                        m.name
-                      )}
-                    </span>
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
+                          />
+                        </svg>
+                      </span>
+                    </button>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* Photos grid */}
-          {photos.length > 0 && (
-            <div>
-              <p className="mb-3 text-[10px] font-bold tracking-widest text-zinc-500 uppercase">
-                Photos
-                <span className="ml-1.5 text-zinc-600 tabular-nums">
-                  {photos.length}
-                </span>
-              </p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {photos.map((img, i) => (
-                  <button
-                    key={img.id ?? i}
-                    onClick={() => setActivePhoto(img)}
-                    className="group relative aspect-square overflow-hidden rounded-xl border border-white/10 transition-all duration-300 hover:scale-[1.04] hover:border-white/30"
-                  >
-                    <Image
-                      src={img.url}
-                      alt={img.name ?? `Photo ${i + 1}`}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="120px"
-                      unoptimized
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/40 group-hover:opacity-100">
-                      <svg
-                        className="h-6 w-6 text-white drop-shadow"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
-                        />
-                      </svg>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+              </SheetSection>
+            )}
+          </div>
         </div>
       </motion.div>
 
@@ -1284,10 +1644,10 @@ function AchievementCard({ achievement, onClick }) {
         }
       }}
       aria-label={`View details for ${achievement.title}`}
-      className="group focus-visible:ring-neon-lime/50 relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/8 bg-[#08090f] transition-all duration-500 hover:-translate-y-1 hover:border-neon-lime/40 hover:shadow-[0_24px_60px_-20px_rgba(182,243,107,0.35)] focus-visible:ring-2 focus-visible:outline-none"
+      className="group focus-visible:ring-neon-lime/50 hover:border-neon-lime/40 relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/8 bg-[#08090f] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_24px_60px_-20px_rgba(182,243,107,0.35)] focus-visible:ring-2 focus-visible:outline-none"
     >
       {/* Accent glow line on hover */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-linear-to-r from-transparent via-neon-lime/70 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+      <div className="via-neon-lime/70 pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-linear-to-r from-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
       {/* Cover image */}
       <div className="relative h-48 w-full shrink-0 overflow-hidden rounded-t-2xl">
@@ -1304,11 +1664,16 @@ function AchievementCard({ achievement, onClick }) {
           unoptimized
         />
         <div className="absolute inset-0 bg-linear-to-t from-[#08090f] via-[#08090f]/40 to-transparent" />
-        <div className="absolute inset-0 bg-neon-lime/0 transition-colors duration-500 group-hover:bg-neon-lime/[0.04]" />
+        <div className="bg-neon-lime/0 group-hover:bg-neon-lime/[0.04] absolute inset-0 transition-colors duration-500" />
         {/* Top badges row */}
         <div className="absolute top-3 right-3 left-3 flex items-center justify-end gap-1.5">
           {rs && (
-            <span className={cn('inline-flex max-w-[65%] items-center gap-1 truncate rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold backdrop-blur-md', rs.badge)}>
+            <span
+              className={cn(
+                'inline-flex max-w-[65%] items-center gap-1 truncate rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold backdrop-blur-md',
+                rs.badge
+              )}
+            >
               {rs.emoji} <ResultText text={achievement.result} />
             </span>
           )}
@@ -1319,7 +1684,7 @@ function AchievementCard({ achievement, onClick }) {
           )}
         </div>
         {achievement.is_featured && (
-          <div className="border-amber-500/30 bg-amber-500/15 text-amber-300 absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold backdrop-blur-md">
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-300 backdrop-blur-md">
             ⭐ Featured
           </div>
         )}
@@ -1422,9 +1787,21 @@ function AchievementCard({ achievement, onClick }) {
               </>
             ) : null}
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neon-lime/20 bg-neon-lime/5 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-neon-lime transition-all duration-300 group-hover:border-neon-lime/50 group-hover:bg-neon-lime group-hover:text-black">
+          <span className="border-neon-lime/20 bg-neon-lime/5 text-neon-lime group-hover:border-neon-lime/50 group-hover:bg-neon-lime inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider uppercase transition-all duration-300 group-hover:text-black">
             Read Story
-            <svg className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+            <svg
+              className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
           </span>
         </div>
       </div>
@@ -1453,36 +1830,43 @@ function ParticipationRecordCard({ record, onClick }) {
         }
       }}
       aria-label={`View details for ${record.contest_name}`}
-      className="group focus-visible:ring-neon-lime/50 relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/8 bg-[#08090f] transition-all duration-500 hover:-translate-y-1 hover:border-neon-lime/40 hover:shadow-[0_24px_60px_-20px_rgba(182,243,107,0.35)] focus-visible:ring-2 focus-visible:outline-none"
+      className="group focus-visible:ring-neon-lime/50 hover:border-neon-lime/40 relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/8 bg-[#08090f] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_24px_60px_-20px_rgba(182,243,107,0.35)] focus-visible:ring-2 focus-visible:outline-none"
     >
       {/* Accent glow line on hover */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-linear-to-r from-transparent via-neon-lime/70 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+      <div className="via-neon-lime/70 pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-linear-to-r from-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
-      {/* Cover */}
-      <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-t-2xl">
+      {/* Cover image */}
+      <div className="relative h-48 w-full shrink-0 overflow-hidden rounded-t-2xl">
         <Image
           src={record.featured_photo?.url ?? '/placeholder-event.png'}
           alt={record.featured_photo?.name ?? record.contest_name}
           fill
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           unoptimized
         />
         <div className="absolute inset-0 bg-linear-to-t from-[#08090f] via-[#08090f]/40 to-transparent" />
-        <div className="absolute inset-0 bg-neon-lime/0 transition-colors duration-500 group-hover:bg-neon-lime/[0.04]" />
-        {/* Top badges */}
+        <div className="bg-neon-lime/0 group-hover:bg-neon-lime/[0.04] absolute inset-0 transition-colors duration-500" />
+        {/* Top badges row */}
         <div className="absolute top-3 right-3 left-3 flex items-center justify-end gap-1.5">
           {rs && (
-            <span className={cn('inline-flex max-w-[65%] items-center gap-1 truncate rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold backdrop-blur-md', rs.badge)}>
+            <span
+              className={cn(
+                'inline-flex max-w-[65%] items-center gap-1 truncate rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold backdrop-blur-md',
+                rs.badge
+              )}
+            >
               {rs.emoji} <ResultText text={record.result} />
             </span>
           )}
-          <span className="shrink-0 rounded-lg bg-black/60 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-sm">
-            {record.year}
-          </span>
+          {record.year && (
+            <span className="shrink-0 rounded-lg bg-black/60 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-sm">
+              {record.year}
+            </span>
+          )}
         </div>
         {record.is_team && (
-          <div className="border-sky-500/30 bg-sky-500/15 text-sky-300 absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold backdrop-blur-md">
+          <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 font-mono text-[9px] font-bold text-sky-300 backdrop-blur-md">
             👥 Team
           </div>
         )}
@@ -1490,90 +1874,106 @@ function ParticipationRecordCard({ record, onClick }) {
 
       {/* Body */}
       <div className="flex flex-1 flex-col p-5">
-        <div className="mb-2 font-mono text-[10px] font-bold tracking-[0.2em] text-zinc-500 uppercase">
-          {catEmoji} {record.category ?? 'Contest'}
-        </div>
-        <h4 className="font-heading group-hover:text-neon-lime mb-2 line-clamp-2 text-lg font-black tracking-tight text-white uppercase transition-colors">
-          {record.contest_name}
-        </h4>
-
-        {record.achievements && (
-          <div className="mb-3">
-            <span className="border-violet-500/20 bg-violet-500/8 text-violet-300 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase">
-              🏆 {record.achievements.title}
-            </span>
+        {/* Category + achievement tags */}
+        {(record.category || record.achievements) && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {record.category && (
+              <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-0.5 font-mono text-[9px] font-bold text-zinc-400 uppercase">
+                {catEmoji} {record.category}
+              </span>
+            )}
+            {record.achievements && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/20 bg-violet-500/8 px-2.5 py-0.5 font-mono text-[9px] font-bold text-violet-300 uppercase">
+                🏆 {record.achievements.title}
+              </span>
+            )}
           </div>
+        )}
+
+        <h3 className="font-heading group-hover:text-neon-lime mb-2 line-clamp-2 text-lg font-black tracking-tight text-white uppercase transition-colors">
+          {record.contest_name}
+        </h3>
+
+        {record.notes && (
+          <p className="mb-3 line-clamp-2 text-sm leading-relaxed font-light text-zinc-500">
+            {record.notes}
+          </p>
         )}
 
         <div className="mt-auto" />
 
         {/* Footer */}
-        <div className="border-t border-white/6 pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {record.is_team ? (
-                <>
-                  <div className="bg-sky-500/15 ring-sky-500/20 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-1">
-                    <span className="text-xs">👥</span>
-                  </div>
-                  <p className="max-w-[120px] truncate font-mono text-[10px] font-semibold text-zinc-400">
-                    {record.team_name || 'Team'}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="bg-neon-lime/15 ring-neon-lime/20 relative h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1">
-                    {record.users?.avatar_url ? (
-                      <Image
-                        src={record.users.avatar_url}
-                        alt={record.users.full_name ?? ''}
-                        width={28}
-                        height={28}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-neon-lime flex h-full w-full items-center justify-center font-mono text-xs font-bold">
-                        {(
-                          record.users?.full_name?.[0] ??
-                          members[0]?.name?.[0] ??
-                          '?'
-                        ).toUpperCase()}
-                      </div>
-                    )}
-                  </div>
-                  <p className="max-w-[120px] truncate font-mono text-[10px] text-zinc-400">
-                    {record.users?.full_name ?? members[0]?.name ?? 'Unknown'}
-                  </p>
-                </>
-              )}
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neon-lime/20 bg-neon-lime/5 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-neon-lime transition-all duration-300 group-hover:border-neon-lime/50 group-hover:bg-neon-lime group-hover:text-black">
-              Details
-              <svg className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-            </span>
-          </div>
-
-          {/* Team member avatar stack */}
-          {record.is_team && members.length > 0 && (
-            <div className="mt-2.5 flex items-center">
-              <div className="flex -space-x-1.5">
-                {members.slice(0, 4).map((m, i) => (
-                  <div
-                    key={i}
-                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#08090f] bg-white/8 font-mono text-[8px] font-bold text-zinc-400"
-                    title={m.name}
-                  >
-                    {(m.name?.[0] ?? '?').toUpperCase()}
-                  </div>
-                ))}
-              </div>
-              {members.length > 4 && (
-                <span className="ml-1.5 font-mono text-[9px] text-zinc-600">
-                  +{members.length - 4} more
+        <div className="flex items-center justify-between gap-3 border-t border-white/6 pt-3.5">
+          <div className="flex min-w-0 items-center gap-2 font-mono text-[10px] text-zinc-500">
+            {record.is_team && members.length > 0 ? (
+              <>
+                <span className="flex -space-x-2">
+                  {members.slice(0, 3).map((m, i) => (
+                    <span
+                      key={i}
+                      title={m.name}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#08090f] bg-white/10 text-[9px] font-bold text-zinc-400"
+                    >
+                      {(m.name?.[0] ?? '?').toUpperCase()}
+                    </span>
+                  ))}
+                  {members.length > 3 && (
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#08090f] bg-white/10 text-[8px] font-bold text-zinc-300">
+                      +{members.length - 3}
+                    </span>
+                  )}
                 </span>
-              )}
-            </div>
-          )}
+                <span className="max-w-[110px] truncate">
+                  {record.team_name || 'Team'}
+                </span>
+              </>
+            ) : record.is_team ? (
+              <>
+                <span>👥</span>
+                <span className="max-w-[130px] truncate">
+                  {record.team_name ?? 'Team'}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="bg-neon-lime/15 ring-neon-lime/20 relative h-6 w-6 shrink-0 overflow-hidden rounded-full ring-1">
+                  {record.users?.avatar_url ? (
+                    <Image
+                      src={record.users.avatar_url}
+                      alt={record.users.full_name ?? ''}
+                      width={24}
+                      height={24}
+                      className="h-full w-full object-cover"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="text-neon-lime flex h-full w-full items-center justify-center text-[9px] font-bold">
+                      {(record.users?.full_name?.[0] ?? '?').toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-[130px] truncate">
+                  {record.users?.full_name ?? 'Unknown'}
+                </span>
+              </>
+            )}
+          </div>
+          <span className="border-neon-lime/20 bg-neon-lime/5 text-neon-lime group-hover:border-neon-lime/50 group-hover:bg-neon-lime inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider uppercase transition-all duration-300 group-hover:text-black">
+            Read Story
+            <svg
+              className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </span>
         </div>
       </div>
     </div>
@@ -1636,7 +2036,9 @@ export default function AchievementsClient({
     const params = new URLSearchParams(searchParams);
     params.delete('achievement');
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1651,19 +2053,28 @@ export default function AchievementsClient({
   const changeLeaderboardPage = useCallback((p) => {
     setLeaderboardPage(p);
     setTimeout(() => {
-      leaderboardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      leaderboardRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     }, 50);
   }, []);
 
-  const changeAchPage = useCallback((p) => {
-    setAchPage(p);
-    setTimeout(() => scrollToGrid(), 50);
-  }, [scrollToGrid]);
+  const changeAchPage = useCallback(
+    (p) => {
+      setAchPage(p);
+      setTimeout(() => scrollToGrid(), 50);
+    },
+    [scrollToGrid]
+  );
 
-  const changeParticipPage = useCallback((p) => {
-    setParticipatPage(p);
-    setTimeout(() => scrollToGrid(), 50);
-  }, [scrollToGrid]);
+  const changeParticipPage = useCallback(
+    (p) => {
+      setParticipatPage(p);
+      setTimeout(() => scrollToGrid(), 50);
+    },
+    [scrollToGrid]
+  );
 
   // ── Data ─────────────────────────────────────────────────────────────────
   const achievements = propAchievements;
@@ -1677,7 +2088,10 @@ export default function AchievementsClient({
         const outOfMatch = cleaned.match(/(\d+)\s+out\s+of\s+(\d+)/i);
         if (outOfMatch) {
           const total = parseInt(outOfMatch[2], 10);
-          if (total && (!totals[p.contest_name] || total > totals[p.contest_name])) {
+          if (
+            total &&
+            (!totals[p.contest_name] || total > totals[p.contest_name])
+          ) {
             totals[p.contest_name] = total;
           }
         }
@@ -1708,17 +2122,31 @@ export default function AchievementsClient({
     const entries = [];
     propParticipations.forEach((p) => {
       if (!p.is_team || !p.team_name) return;
-      
-      const parsed = parseResultRankTotal(p.result, p.contest_name, contestTotals);
+
+      const parsed = parseResultRankTotal(
+        p.result,
+        p.contest_name,
+        contestTotals
+      );
       if (!parsed) return;
-      
+
       // Only show entries that have a parsed numerical rank (e.g. 1st, 2nd, 3rd, or X out of Y) and exclude those marked as "Participated"
-      if (parsed.rank === null || !p.result || p.result.toLowerCase().includes('participat')) return;
-      
+      if (
+        parsed.rank === null ||
+        !p.result ||
+        p.result.toLowerCase().includes('participat')
+      )
+        return;
+
       // Filter by Year and Category
-      if (leaderboardYearFilter !== 'All' && String(p.year) !== leaderboardYearFilter) return;
-      if (leaderboardCatFilter !== 'All' && p.category !== leaderboardCatFilter) return;
-      
+      if (
+        leaderboardYearFilter !== 'All' &&
+        String(p.year) !== leaderboardYearFilter
+      )
+        return;
+      if (leaderboardCatFilter !== 'All' && p.category !== leaderboardCatFilter)
+        return;
+
       entries.push({
         ...p,
         rank: parsed.rank,
@@ -1729,36 +2157,43 @@ export default function AchievementsClient({
       });
     });
 
-    return entries
-      .sort((a, b) => {
-        // Entries with a real percentile always outrank rank-only entries,
-        // since we can't compare a computed percentile to an unknown one.
-        if (a.hasRealTotal !== b.hasRealTotal) {
-          return a.hasRealTotal ? -1 : 1;
+    return entries.sort((a, b) => {
+      // Entries with a real percentile always outrank rank-only entries,
+      // since we can't compare a computed percentile to an unknown one.
+      if (a.hasRealTotal !== b.hasRealTotal) {
+        return a.hasRealTotal ? -1 : 1;
+      }
+      if (a.hasRealTotal && b.hasRealTotal && b.percentile !== a.percentile) {
+        return b.percentile - a.percentile;
+      }
+      if (a.rank !== null && b.rank !== null) {
+        if (a.rank !== b.rank) {
+          return a.rank - b.rank;
         }
-        if (a.hasRealTotal && b.hasRealTotal && b.percentile !== a.percentile) {
-          return b.percentile - a.percentile;
-        }
-        if (a.rank !== null && b.rank !== null) {
-          if (a.rank !== b.rank) {
-            return a.rank - b.rank;
-          }
-        } else if (a.rank !== null) {
-          return -1;
-        } else if (b.rank !== null) {
-          return 1;
-        }
-        return b.year - a.year;
-      });
-  }, [propParticipations, contestTotals, leaderboardYearFilter, leaderboardCatFilter]);
+      } else if (a.rank !== null) {
+        return -1;
+      } else if (b.rank !== null) {
+        return 1;
+      }
+      return b.year - a.year;
+    });
+  }, [
+    propParticipations,
+    contestTotals,
+    leaderboardYearFilter,
+    leaderboardCatFilter,
+  ]);
 
   const LEADERBOARD_PAGE_SIZE = 10;
-  
+
   const leaderboardTotalPages = Math.ceil(
     leaderboardEntries.length / LEADERBOARD_PAGE_SIZE
   );
-  const leaderboardCurrentPage = Math.min(leaderboardPage, leaderboardTotalPages || 1);
-  
+  const leaderboardCurrentPage = Math.min(
+    leaderboardPage,
+    leaderboardTotalPages || 1
+  );
+
   const paginatedLeaderboardEntries = useMemo(() => {
     return leaderboardEntries.slice(
       (leaderboardCurrentPage - 1) * LEADERBOARD_PAGE_SIZE,
@@ -1814,7 +2249,13 @@ export default function AchievementsClient({
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       rows = rows.filter((a) =>
-        [a.title, a.contest_name, a.team_name, a.description, ...(Array.isArray(a.participants) ? a.participants : [])]
+        [
+          a.title,
+          a.contest_name,
+          a.team_name,
+          blocksToPlainText(a.experience_blocks) || a.description,
+          ...(Array.isArray(a.participants) ? a.participants : []),
+        ]
           .filter(Boolean)
           .some((s) => String(s).toLowerCase().includes(q))
       );
@@ -1874,7 +2315,13 @@ export default function AchievementsClient({
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       rows = rows.filter((r) =>
-        [r.contest_name, r.team_name, r.category, r.notes, ...(r.team_members ?? []).map((m) => m.name)]
+        [
+          r.contest_name,
+          r.team_name,
+          r.category,
+          r.notes,
+          ...(r.team_members ?? []).map((m) => m.name),
+        ]
           .filter(Boolean)
           .some((s) => String(s).toLowerCase().includes(q))
       );
@@ -2000,14 +2447,22 @@ export default function AchievementsClient({
               <div className="grid grid-cols-2 gap-y-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/8">
                 <div className="sm:pr-6 lg:pr-8">
                   <StatTile
-                    value={<><AnimatedCounter value={propAchievements.length} />+</>}
+                    value={
+                      <>
+                        <AnimatedCounter value={propAchievements.length} />+
+                      </>
+                    }
                     label="Achievements"
                     mobileLabel="Total"
                   />
                 </div>
                 <div className="sm:px-6 lg:px-8">
                   <StatTile
-                    value={<><AnimatedCounter value={medalistCount} />+</>}
+                    value={
+                      <>
+                        <AnimatedCounter value={medalistCount} />+
+                      </>
+                    }
                     label="Medalists"
                     mobileLabel="Medals"
                     accent
@@ -2015,14 +2470,22 @@ export default function AchievementsClient({
                 </div>
                 <div className="sm:px-6 lg:px-8">
                   <StatTile
-                    value={<><AnimatedCounter value={propParticipations.length} />+</>}
+                    value={
+                      <>
+                        <AnimatedCounter value={propParticipations.length} />+
+                      </>
+                    }
                     label="Participations"
                     mobileLabel="Events"
                   />
                 </div>
                 <div className="sm:pl-6 lg:pl-8">
                   <StatTile
-                    value={<><AnimatedCounter value={yearsActive} />+</>}
+                    value={
+                      <>
+                        <AnimatedCounter value={yearsActive} />+
+                      </>
+                    }
                     label="Years Active"
                     mobileLabel="Years"
                   />
@@ -2088,8 +2551,12 @@ export default function AchievementsClient({
                     setAchPage(1);
                     setParticipatPage(1);
                   }}
-                  placeholder={activeTab === 'achievements' ? 'Search achievements, contests, teams...' : 'Search contests, teams, categories...'}
-                  className="w-full rounded-xl border border-white/8 bg-white/3 py-2 pr-3 pl-9 font-mono text-[11px] text-zinc-300 placeholder:text-zinc-600 transition-all focus:border-neon-lime/30 focus:outline-none"
+                  placeholder={
+                    activeTab === 'achievements'
+                      ? 'Search achievements, contests, teams...'
+                      : 'Search contests, teams, categories...'
+                  }
+                  className="focus:border-neon-lime/30 w-full rounded-xl border border-white/8 bg-white/3 py-2 pr-3 pl-9 font-mono text-[11px] text-zinc-300 transition-all placeholder:text-zinc-600 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -2097,8 +2564,18 @@ export default function AchievementsClient({
                     aria-label="Clear search"
                     className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-zinc-500 transition-colors hover:text-zinc-300"
                   >
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2.5}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18L18 6M6 6l12 12"
+                      />
                     </svg>
                   </button>
                 )}
@@ -2108,24 +2585,36 @@ export default function AchievementsClient({
               {propParticipations.length > 0 && (
                 <div className="flex items-center gap-0.5 rounded-xl border border-white/8 bg-white/2 p-0.5 sm:w-auto sm:shrink-0">
                   {[
-                    { key: 'achievements', label: '🏆 Achievements', count: propAchievements.length },
-                    { key: 'participations', label: '📋 Participations', count: propParticipations.length },
+                    {
+                      key: 'achievements',
+                      label: '🏆 Achievements',
+                      count: propAchievements.length,
+                    },
+                    {
+                      key: 'participations',
+                      label: '📋 Participations',
+                      count: propParticipations.length,
+                    },
                   ].map(({ key, label, count }) => (
                     <button
                       key={key}
                       onClick={() => setActiveTab(key)}
                       className={cn(
-                        'inline-flex flex-1 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-all sm:flex-none sm:px-3 sm:text-[10px]',
+                        'inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-mono text-[9px] font-bold tracking-wider uppercase transition-all sm:flex-none sm:px-3 sm:text-[10px]',
                         activeTab === key
                           ? 'bg-neon-lime/15 text-neon-lime shadow-sm'
                           : 'text-zinc-500 hover:text-zinc-300'
                       )}
                     >
                       <span className="truncate">{label}</span>
-                      <span className={cn(
-                        'shrink-0 rounded-full px-1.5 py-0.5 text-[8px] tabular-nums',
-                        activeTab === key ? 'bg-neon-lime/20 text-neon-lime' : 'bg-white/5 text-zinc-600'
-                      )}>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded-full px-1.5 py-0.5 text-[8px] tabular-nums',
+                          activeTab === key
+                            ? 'bg-neon-lime/20 text-neon-lime'
+                            : 'bg-white/5 text-zinc-600'
+                        )}
+                      >
                         {count}
                       </span>
                     </button>
@@ -2144,7 +2633,10 @@ export default function AchievementsClient({
                     return (
                       <button
                         key={category.name}
-                        onClick={() => { setActiveFilter(category.name); setAchPage(1); }}
+                        onClick={() => {
+                          setActiveFilter(category.name);
+                          setAchPage(1);
+                        }}
                         className={cn(
                           'inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider uppercase transition-all',
                           isActive
@@ -2161,17 +2653,67 @@ export default function AchievementsClient({
                 {/* Compact dropdowns */}
                 <div className="flex items-center gap-2">
                   {achievementYears.length > 2 && (
-                    <FilterSelect value={achYearFilter} onChange={(v) => { setAchYearFilter(v); setAchPage(1); }} options={achievementYears} label="Year" />
+                    <FilterSelect
+                      value={achYearFilter}
+                      onChange={(v) => {
+                        setAchYearFilter(v);
+                        setAchPage(1);
+                      }}
+                      options={achievementYears}
+                      label="Year"
+                    />
                   )}
-                  <FilterSelect value={achTypeFilter} onChange={(v) => { setAchTypeFilter(v); setAchPage(1); }} options={['All', 'Team', 'Individual']} label="Type" />
-                  <FilterSelect value={achResultFilter} onChange={(v) => { setAchResultFilter(v); setAchPage(1); }} options={['All', 'Medalist', 'Finalist', 'Qualified', 'Participant']} label="Result" />
+                  <FilterSelect
+                    value={achTypeFilter}
+                    onChange={(v) => {
+                      setAchTypeFilter(v);
+                      setAchPage(1);
+                    }}
+                    options={['All', 'Team', 'Individual']}
+                    label="Type"
+                  />
+                  <FilterSelect
+                    value={achResultFilter}
+                    onChange={(v) => {
+                      setAchResultFilter(v);
+                      setAchPage(1);
+                    }}
+                    options={[
+                      'All',
+                      'Medalist',
+                      'Finalist',
+                      'Qualified',
+                      'Participant',
+                    ]}
+                    label="Result"
+                  />
                   {hasActiveAchievementFilters && (
-                    <button onClick={resetAchievementFilters} aria-label="Clear filters" title="Clear filters" className="text-neon-lime hover:bg-neon-lime/10 flex h-11 w-11 items-center justify-center rounded-lg transition-colors">
-                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <button
+                      onClick={resetAchievementFilters}
+                      aria-label="Clear filters"
+                      title="Clear filters"
+                      className="text-neon-lime hover:bg-neon-lime/10 flex h-11 w-11 items-center justify-center rounded-lg transition-colors"
+                    >
+                      <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.5}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
                     </button>
                   )}
                   <span className="font-mono text-[10px] text-zinc-600 tabular-nums">
-                    <span className="text-neon-lime font-bold">{filteredAchievements.length}</span> result{filteredAchievements.length !== 1 ? 's' : ''}
+                    <span className="text-neon-lime font-bold">
+                      {filteredAchievements.length}
+                    </span>{' '}
+                    result{filteredAchievements.length !== 1 ? 's' : ''}
                   </span>
                 </div>
               </div>
@@ -2181,11 +2723,17 @@ export default function AchievementsClient({
                 <div className="-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {participationCategories.map((cat) => {
                     const isActive = participCatFilter === cat;
-                    const emoji = cat !== 'All' ? (PARTICIPATION_CATEGORY_EMOJI[cat] ?? '🎯') : '✦';
+                    const emoji =
+                      cat !== 'All'
+                        ? (PARTICIPATION_CATEGORY_EMOJI[cat] ?? '🎯')
+                        : '✦';
                     return (
                       <button
                         key={cat}
-                        onClick={() => { setParticipatCatFilter(cat); setParticipatPage(1); }}
+                        onClick={() => {
+                          setParticipatCatFilter(cat);
+                          setParticipatPage(1);
+                        }}
                         className={cn(
                           'inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider uppercase transition-all',
                           isActive
@@ -2201,15 +2749,43 @@ export default function AchievementsClient({
                 </div>
                 <div className="flex items-center gap-2">
                   {participationYears.length > 2 && (
-                    <FilterSelect value={participYearFilter} onChange={(v) => { setParticipatYearFilter(v); setParticipatPage(1); }} options={participationYears} label="Year" />
+                    <FilterSelect
+                      value={participYearFilter}
+                      onChange={(v) => {
+                        setParticipatYearFilter(v);
+                        setParticipatPage(1);
+                      }}
+                      options={participationYears}
+                      label="Year"
+                    />
                   )}
                   {hasActiveParticipationFilters && (
-                    <button onClick={resetParticipationFilters} aria-label="Clear filters" title="Clear filters" className="text-neon-lime hover:bg-neon-lime/10 flex h-11 w-11 items-center justify-center rounded-lg transition-colors">
-                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <button
+                      onClick={resetParticipationFilters}
+                      aria-label="Clear filters"
+                      title="Clear filters"
+                      className="text-neon-lime hover:bg-neon-lime/10 flex h-11 w-11 items-center justify-center rounded-lg transition-colors"
+                    >
+                      <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.5}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
                     </button>
                   )}
                   <span className="font-mono text-[10px] text-zinc-600 tabular-nums">
-                    <span className="text-neon-lime font-bold">{filteredParticipations.length}</span> record{filteredParticipations.length !== 1 ? 's' : ''}
+                    <span className="text-neon-lime font-bold">
+                      {filteredParticipations.length}
+                    </span>{' '}
+                    record{filteredParticipations.length !== 1 ? 's' : ''}
                   </span>
                 </div>
               </div>
@@ -2223,7 +2799,11 @@ export default function AchievementsClient({
                 icon="🔍"
                 title="No Achievements Found"
                 description="Try different filters or clear your selection"
-                onClear={hasActiveAchievementFilters ? resetAchievementFilters : undefined}
+                onClear={
+                  hasActiveAchievementFilters
+                    ? resetAchievementFilters
+                    : undefined
+                }
               />
             ) : (
               <>
@@ -2235,8 +2815,15 @@ export default function AchievementsClient({
                   className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3"
                 >
                   {paginatedAchievements.map((achievement) => (
-                    <motion.div key={achievement.id} variants={cardReveal} className="h-full">
-                      <AchievementCard achievement={achievement} onClick={() => setSelectedAchievement(achievement)} />
+                    <motion.div
+                      key={achievement.id}
+                      variants={cardReveal}
+                      className="h-full"
+                    >
+                      <AchievementCard
+                        achievement={achievement}
+                        onClick={() => setSelectedAchievement(achievement)}
+                      />
                     </motion.div>
                   ))}
                 </motion.div>
@@ -2250,45 +2837,58 @@ export default function AchievementsClient({
                 />
               </>
             )
+          ) : filteredParticipations.length === 0 ? (
+            <EmptyState
+              icon="🔍"
+              title="No Records Found"
+              description="Try different filters or clear your selection"
+              onClear={
+                hasActiveParticipationFilters
+                  ? resetParticipationFilters
+                  : undefined
+              }
+            />
           ) : (
-            filteredParticipations.length === 0 ? (
-              <EmptyState
-                icon="🔍"
-                title="No Records Found"
-                description="Try different filters or clear your selection"
-                onClear={hasActiveParticipationFilters ? resetParticipationFilters : undefined}
+            <>
+              <motion.div
+                key={`part-${participCatFilter}-${participYearFilter}-${participCurrentPage}-${searchQuery}`}
+                variants={stagger}
+                initial="hidden"
+                animate="visible"
+                className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3"
+              >
+                {paginatedParticipations.map((record) => (
+                  <motion.div
+                    key={record.id}
+                    variants={cardReveal}
+                    className="h-full"
+                  >
+                    <ParticipationRecordCard
+                      record={record}
+                      onClick={() => setSelectedParticipation(record)}
+                    />
+                  </motion.div>
+                ))}
+              </motion.div>
+              <InlinePagination
+                currentPage={participCurrentPage}
+                totalPages={participTotalPages}
+                total={filteredParticipations.length}
+                perPage={PARTICIPATION_PAGE_SIZE}
+                onPageChange={changeParticipPage}
+                itemLabel="record"
               />
-            ) : (
-              <>
-                <motion.div
-                  key={`part-${participCatFilter}-${participYearFilter}-${participCurrentPage}-${searchQuery}`}
-                  variants={stagger}
-                  initial="hidden"
-                  animate="visible"
-                  className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3"
-                >
-                  {paginatedParticipations.map((record) => (
-                    <motion.div key={record.id} variants={cardReveal} className="h-full">
-                      <ParticipationRecordCard record={record} onClick={() => setSelectedParticipation(record)} />
-                    </motion.div>
-                  ))}
-                </motion.div>
-                <InlinePagination
-                  currentPage={participCurrentPage}
-                  totalPages={participTotalPages}
-                  total={filteredParticipations.length}
-                  perPage={PARTICIPATION_PAGE_SIZE}
-                  onPageChange={changeParticipPage}
-                  itemLabel="record"
-                />
-              </>
-            )
+            </>
           )}
         </div>
       </section>
 
-        {/* ══════════════════════ TEAM LEADERBOARD ══════════════════════ */}
-      <section ref={leaderboardRef} className="bg-[#05060B] px-4 py-16 sm:px-6 sm:py-20 lg:px-8" style={{ scrollMarginTop: '80px' }}>
+      {/* ══════════════════════ TEAM LEADERBOARD ══════════════════════ */}
+      <section
+        ref={leaderboardRef}
+        className="bg-[#05060B] px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+        style={{ scrollMarginTop: '80px' }}
+      >
         <div className="mx-auto max-w-7xl space-y-10 sm:space-y-12">
           <SectionHeading
             tag="Performance Index / 003"
@@ -2330,7 +2930,8 @@ export default function AchievementsClient({
                 />
               </div>
               <span className="font-mono text-[9px] font-bold tracking-widest text-zinc-500 uppercase">
-                {leaderboardEntries.length} Record{leaderboardEntries.length !== 1 ? 's' : ''} on Leaderboard
+                {leaderboardEntries.length} Record
+                {leaderboardEntries.length !== 1 ? 's' : ''} on Leaderboard
               </span>
             </div>
 
@@ -2345,7 +2946,9 @@ export default function AchievementsClient({
             >
               {paginatedLeaderboardEntries.length > 0 ? (
                 paginatedLeaderboardEntries.map((entry, index) => {
-                  const absoluteIndex = (leaderboardCurrentPage - 1) * LEADERBOARD_PAGE_SIZE + index;
+                  const absoluteIndex =
+                    (leaderboardCurrentPage - 1) * LEADERBOARD_PAGE_SIZE +
+                    index;
                   return (
                     <motion.div
                       key={entry.id}
@@ -2353,29 +2956,50 @@ export default function AchievementsClient({
                       className="group/row relative flex flex-col gap-4 rounded-xl border border-white/5 bg-white/[0.01] p-4 transition-all duration-300 hover:border-white/10 hover:bg-white/[0.02] md:flex-row md:items-center md:justify-between md:gap-6"
                     >
                       {/* Left: Rank + Rank Bar + Team & Contest Info */}
-                      <div className="flex flex-1 items-center gap-4 min-w-0">
+                      <div className="flex min-w-0 flex-1 items-center gap-4">
                         {/* Leaderboard Rank */}
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-heading text-lg font-black select-none bg-white/3 border border-white/5">
+                        <div className="font-heading flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/5 bg-white/3 text-lg font-black select-none">
                           {(() => {
-                            if (absoluteIndex === 0) return <span className="text-xl" title="1st Place">🥇</span>;
-                            if (absoluteIndex === 1) return <span className="text-xl" title="2nd Place">🥈</span>;
-                            if (absoluteIndex === 2) return <span className="text-xl" title="3rd Place">🥉</span>;
-                            return <span className="text-zinc-500 font-mono text-sm">#{absoluteIndex + 1}</span>;
+                            if (absoluteIndex === 0)
+                              return (
+                                <span className="text-xl" title="1st Place">
+                                  🥇
+                                </span>
+                              );
+                            if (absoluteIndex === 1)
+                              return (
+                                <span className="text-xl" title="2nd Place">
+                                  🥈
+                                </span>
+                              );
+                            if (absoluteIndex === 2)
+                              return (
+                                <span className="text-xl" title="3rd Place">
+                                  🥉
+                                </span>
+                              );
+                            return (
+                              <span className="font-mono text-sm text-zinc-500">
+                                #{absoluteIndex + 1}
+                              </span>
+                            );
                           })()}
                         </div>
 
                         {/* Rank progress bar — only when we have a real field size to compute it from */}
                         {entry.hasRealTotal && (
-                          <LeaderboardRankProgressBar topPercentage={entry.topPercentage} />
+                          <LeaderboardRankProgressBar
+                            topPercentage={entry.topPercentage}
+                          />
                         )}
 
                         {/* Info */}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <h4 className="font-heading text-base font-black text-white group-hover/row:text-neon-lime transition-colors">
+                            <h4 className="font-heading group-hover/row:text-neon-lime text-base font-black text-white transition-colors">
                               {entry.team_name}
                             </h4>
-                            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[9px] font-bold text-zinc-400 uppercase tracking-widest">
+                            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-zinc-400 uppercase">
                               {entry.category}
                             </span>
                             <span className="font-mono text-[10px] text-zinc-500">
@@ -2383,17 +3007,27 @@ export default function AchievementsClient({
                             </span>
                           </div>
 
-                          <p className="mt-1 font-mono text-[10px] tracking-wider text-zinc-400 uppercase truncate">
+                          <p className="mt-1 truncate font-mono text-[10px] tracking-wider text-zinc-400 uppercase">
                             {entry.contest_url ? (
                               <a
                                 href={entry.contest_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="hover:text-neon-lime hover:underline inline-flex items-center gap-1"
+                                className="hover:text-neon-lime inline-flex items-center gap-1 hover:underline"
                               >
                                 {entry.contest_name}
-                                <svg className="h-3 w-3 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                <svg
+                                  className="inline h-3 w-3"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                  strokeWidth={2}
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                                  />
                                 </svg>
                               </a>
                             ) : (
@@ -2404,36 +3038,37 @@ export default function AchievementsClient({
                       </div>
 
                       {/* Right: Team Members + Result Percentile */}
-                      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/5 pt-3 md:border-t-0 md:pt-0 md:justify-end md:gap-8">
+                      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/5 pt-3 md:justify-end md:gap-8 md:border-t-0 md:pt-0">
                         {/* Team members */}
-                        {Array.isArray(entry.team_members) && entry.team_members.length > 0 && (
-                          <div className="flex flex-col gap-1 md:items-end">
-                            <span className="font-mono text-[8px] tracking-[0.2em] text-zinc-500 uppercase">
-                              Team Members
-                            </span>
-                            <div className="flex flex-wrap gap-1.5 md:justify-end">
-                              {entry.team_members.map((member, idx) => (
-                                <span
-                                  key={idx}
-                                  className="rounded-lg bg-white/5 border border-white/5 px-2 py-0.5 font-mono text-[9px] text-zinc-300"
-                                >
-                                  {member.name}
-                                </span>
-                              ))}
+                        {Array.isArray(entry.team_members) &&
+                          entry.team_members.length > 0 && (
+                            <div className="flex flex-col gap-1 md:items-end">
+                              <span className="font-mono text-[8px] tracking-[0.2em] text-zinc-500 uppercase">
+                                Team Members
+                              </span>
+                              <div className="flex flex-wrap gap-1.5 md:justify-end">
+                                {entry.team_members.map((member, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="rounded-lg border border-white/5 bg-white/5 px-2 py-0.5 font-mono text-[9px] text-zinc-300"
+                                  >
+                                    {member.name}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* Rank Percentile Pill — falls back to the raw result when the
                             contest's field size isn't known, rather than showing a
                             fabricated percentage */}
-                        <div className="text-right shrink-0">
+                        <div className="shrink-0 text-right">
                           {entry.hasRealTotal ? (
-                            <div className="font-heading text-lg font-black text-neon-lime">
+                            <div className="font-heading text-neon-lime text-lg font-black">
                               Top {entry.topPercentage.toFixed(1)}%
                             </div>
                           ) : (
-                            <div className="font-heading text-lg font-black text-neon-lime">
+                            <div className="font-heading text-neon-lime text-lg font-black">
                               Rank #{entry.rank}
                             </div>
                           )}
@@ -2509,10 +3144,16 @@ export default function AchievementsClient({
                   /// Next cohort
                 </p>
                 <h3 className="font-heading text-2xl leading-tight font-black text-white uppercase sm:text-3xl md:text-4xl">
-                  {settings?.achievements_page_cta_title || (<>Ready to Write Your <span className="neon-text">Legacy?</span></>)}
+                  {settings?.achievements_page_cta_title || (
+                    <>
+                      Ready to Write Your{' '}
+                      <span className="neon-text">Legacy?</span>
+                    </>
+                  )}
                 </h3>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed font-light text-zinc-400 sm:mt-4">
-                  {settings?.achievements_page_cta_subtitle || 'Join NEUPC and compete alongside the best problem solvers in the country. Applications are open.'}
+                  {settings?.achievements_page_cta_subtitle ||
+                    'Join NEUPC and compete alongside the best problem solvers in the country. Applications are open.'}
                 </p>
               </div>
               <div className="flex flex-row flex-wrap items-center gap-3 md:flex-col md:items-end md:gap-3">
@@ -2552,6 +3193,9 @@ export default function AchievementsClient({
       <AnimatePresence>
         {selectedAchievement && (
           <AchievementDetailModal
+            // Remount per achievement so per-photo state (expanded gallery,
+            // scroll position) never leaks from one into the next.
+            key={selectedAchievement.id}
             achievement={selectedAchievement}
             onClose={() => setSelectedAchievement(null)}
           />

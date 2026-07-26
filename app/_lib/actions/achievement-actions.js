@@ -9,8 +9,30 @@ import { supabaseAdmin } from '@/app/_lib/integrations/supabase';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireAdmin, createLogger } from '@/app/_lib/utils/helpers';
 import { uploadToDrive, deleteFromDrive } from '@/app/_lib/integrations/gdrive';
+import {
+  parseBlocks,
+  blocksToExcerpt,
+} from '@/app/_lib/utils/content-blocks';
 
 const logActivity = createLogger('achievement');
+
+/**
+ * Build the `experience_blocks` / `description` pair from submitted form data.
+ * `description` is kept as a derived plain-text excerpt so list cards, search
+ * and meta tags stay cheap — the blocks are the source of truth.
+ */
+function experiencePayload(formData) {
+  const raw = formData.get('experience_blocks');
+  const blocks = parseBlocks(raw).filter(
+    // Drop the empty block the editor starts with so a blank writeup stays null.
+    (b) => b && (b.type !== 'richText' || String(b.content ?? '').trim())
+  );
+  if (blocks.length === 0) return { experience_blocks: null, description: null };
+  return {
+    experience_blocks: blocks,
+    description: blocksToExcerpt(blocks, 300) || null,
+  };
+}
 
 function revalidate() {
   revalidateTag('achievements');
@@ -46,7 +68,7 @@ export async function createAchievementAction(formData) {
     result,
     year: parseInt(year, 10),
     category: formData.get('category')?.trim() || null,
-    description: formData.get('description')?.trim() || null,
+    ...experiencePayload(formData),
     achievement_date: formData.get('achievement_date') || null,
     is_team: formData.get('is_team') === 'true',
     team_name: formData.get('team_name')?.trim() || null,
@@ -96,7 +118,7 @@ export async function updateAchievementAction(formData) {
     result,
     year: parseInt(year, 10),
     category: formData.get('category')?.trim() || null,
-    description: formData.get('description')?.trim() || null,
+    ...experiencePayload(formData),
     achievement_date: formData.get('achievement_date') || null,
     is_team: formData.get('is_team') === 'true',
     team_name: formData.get('team_name')?.trim() || null,
@@ -665,7 +687,17 @@ export async function deleteParticipationPhotoAction(formData) {
 // ACHIEVEMENT FEATURED PHOTO – UPLOAD
 // =============================================================================
 
-const FEATURED_PHOTO_SLOTS = ['original', 'standard', 'featured', 'square'];
+const FEATURED_PHOTO_SLOTS = [
+  'original',
+  'standard',
+  'featured',
+  'square',
+  // Featured-carousel banner, cropped per device so each breakpoint's frame
+  // is filled without letterboxing (4:3 phone, 16:9 tablet, 2:1 desktop).
+  'banner_mobile',
+  'banner_tablet',
+  'banner_desktop',
+];
 
 export async function uploadAchievementFeaturedPhotoAction(formData) {
   const admin = await requireAdmin();

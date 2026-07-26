@@ -78,6 +78,7 @@ export default function RoadmapManagementClient({ initialRoadmaps }) {
       total: roadmaps.length,
       published: roadmaps.filter((r) => r.status === 'published').length,
       draft: roadmaps.filter((r) => r.status === 'draft').length,
+      archived: roadmaps.filter((r) => r.status === 'archived').length,
       featured: roadmaps.filter((r) => r.is_featured).length,
       totalViews: roadmaps.reduce((s, r) => s + (r.views ?? 0), 0),
     }),

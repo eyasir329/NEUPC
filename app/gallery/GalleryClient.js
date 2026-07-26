@@ -10,11 +10,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { cn, driveImageUrl } from '@/app/_lib/utils/utils';
 import SafeImg from '@/app/_components/ui/SafeImg';
-import InlinePagination from '@/app/_components/ui/InlinePagination';
-import StatTile from '@/app/_components/ui/StatTile';
 import HeroAmbient from '@/app/_components/ui/HeroAmbient';
 import SectionEyebrow from '@/app/_components/ui/SectionEyebrow';
 import ScrollCue from '@/app/_components/ui/ScrollCue';
+import { useHidePublicHeader } from '@/app/_hooks/useUiEffects';
 import {
   pageFadeUp as fadeUp,
   pageStagger as stagger,
@@ -27,8 +26,6 @@ const ScrollToTop = dynamic(() => import('@/app/_components/ui/ScrollToTop'), {
 });
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-const ITEMS_PER_PAGE = 9;
 
 const CATEGORY_META = {
   Achievement: { label: 'Achievements' },
@@ -95,87 +92,83 @@ function fmtShortDate(dateStr) {
 
 // ─── Gallery card ─────────────────────────────────────────────────────────────
 
-function GalleryCard({ item, onClick }) {
+/**
+ * Deterministic span for a mosaic tile.
+ *
+ * The reference design randomized spans, but random spans reshuffle on every
+ * render and shrink important photos by chance. Instead we hash the item id to
+ * a stable bucket, weighted ~70/20/10 to match the original's visual rhythm,
+ * and always promote featured items to the largest tile.
+ */
+function spanFor(item, index) {
+  // Lead with a large tile, then a small one. `dense` backfills holes using
+  // later tiles that fit, so seeding a small tile early gives it material to
+  // pack the first rows with instead of leaving a gap.
+  if (index === 0) return 3;
+  if (index === 1) return 1;
+  if (item.featured) return 3;
+
+  const key = String(item.id ?? index);
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  const bucket = hash % 10;
+  if (bucket < 7) return 1;
+  if (bucket < 9) return 2;
+  return 3;
+}
+
+function GalleryCard({ item, onClick, span, priority }) {
   return (
     <motion.div
       variants={cardReveal}
-      whileHover={{ y: -3 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+      className={cn('mosaic-tile', span > 1 && `span-${span}`)}
     >
       <button
         type="button"
         onClick={() => onClick(item)}
-        className="group holographic-card focus-visible:ring-neon-lime w-full overflow-hidden rounded-xl text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060b] focus-visible:outline-none"
+        aria-label={`View photo: ${item.title || 'Untitled'}`}
+        className="group holographic-card focus-visible:ring-neon-lime relative block h-full w-full overflow-hidden rounded-xl text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060b] focus-visible:outline-none"
       >
-        {/* Image */}
-        <div className="relative aspect-[4/3] overflow-hidden bg-white/3">
-          <SafeImg
-            src={driveImageUrl(item.image)}
-            alt={item.title || 'Gallery photo'}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent" />
+        <SafeImg
+          src={driveImageUrl(item.image)}
+          alt={item.title || 'Gallery photo'}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : 'auto'}
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04] group-focus-visible:scale-[1.04]"
+        />
 
-          {/* Category pill */}
-          <div className="bg-neon-lime/90 absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-widest text-black uppercase backdrop-blur-sm">
+        {/* Scrim — hidden with the caption so the photo reads clean at rest */}
+        <div className="mosaic-scrim absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
+
+        {/* Year badge — only on larger tiles, small ones get too busy */}
+        {item.year && span > 1 && (
+          <div className="mosaic-badge absolute top-2.5 right-2.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-widest text-white backdrop-blur-sm">
+            {item.year}
+          </div>
+        )}
+
+        {/* Caption overlay */}
+        <div className="mosaic-caption absolute inset-x-0 bottom-0 flex flex-col gap-1 p-3 sm:p-3.5">
+          <span className="text-neon-lime font-mono text-[8px] font-bold tracking-widest uppercase sm:text-[9px]">
             {CATEGORY_META[item.category]?.label || item.category}
-          </div>
-
-          {/* Year badge */}
-          {item.year && (
-            <div className="absolute top-2.5 right-2.5 rounded-full border border-white/20 bg-black/50 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-widest text-white backdrop-blur-sm">
-              {item.year}
-            </div>
-          )}
-
-          {/* Zoom hint */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-black/50 backdrop-blur-md">
-              <svg
-                className="h-5 w-5 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10 7v6m3-3H7"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        {/* Text */}
-        <div className="flex flex-col gap-1.5 p-4 sm:p-5">
-          <h3 className="font-heading group-hover:text-neon-lime line-clamp-2 text-base leading-snug font-black text-white transition-colors sm:text-lg">
+          </span>
+          <h3
+            className={cn(
+              'font-heading leading-tight font-black text-white',
+              span > 1
+                ? 'line-clamp-2 text-sm sm:text-base'
+                : 'line-clamp-1 text-xs'
+            )}
+          >
             {item.title || 'Untitled'}
           </h3>
-          {item.description && (
-            <p className="line-clamp-2 text-xs leading-relaxed text-zinc-500 sm:text-sm">
-              {item.description}
-            </p>
-          )}
-          {item.date && (
-            <div className="mt-1 flex items-center gap-1.5 border-t border-white/5 pt-3 font-mono text-[9px] tracking-wider text-zinc-600 uppercase sm:text-[10px]">
-              <svg
-                className="h-3 w-3 shrink-0 text-zinc-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
+          {span > 1 && item.date && (
+            <span className="font-mono text-[9px] tracking-wider text-zinc-400 uppercase">
               {fmtShortDate(item.date)}
-            </div>
+            </span>
           )}
         </div>
       </button>
@@ -319,7 +312,6 @@ function FilterSelect({ options, value, onChange, ariaLabel, minWidth }) {
 
 export default function GalleryClient({
   galleryItems: propItems = [],
-  stats: propStats = [],
   settings = {},
 }) {
   const [search, setSearch] = useState('');
@@ -327,23 +319,32 @@ export default function GalleryClient({
   const [activeYear, setYear] = useState('all');
   const [sortBy, setSort] = useState('newest');
   const [showSort, setShowSort] = useState(false);
-  const [currentPage, setPage] = useState(1);
   const [lightbox, setLightbox] = useState(null);
   const sortRef = useRef(null);
   const gridRef = useRef(null);
   const touchStartX = useRef(null);
 
-  const scrollToGrid = useCallback(() => {
-    gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Hide the site navbar once the mosaic reaches the top of the viewport, so
+  // the edge-to-edge photos get the full screen — same behaviour as the blog
+  // and roadmap reading views. Computed in a scroll handler rather than an
+  // IntersectionObserver so a single large scroll jump can't skip the
+  // threshold crossing. Scroll position is the only source of truth, so
+  // scrolling back up restores the navbar with no extra control to sync.
+  const [gridAtTop, setGridAtTop] = useState(false);
+  useHidePublicHeader(gridAtTop);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const grid = gridRef.current;
+      if (!grid) return;
+      setGridAtTop(grid.getBoundingClientRect().top <= 0);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const changePage = useCallback((p) => {
-    setPage(p);
-    setTimeout(() => scrollToGrid(), 50);
-  }, [scrollToGrid]);
-
   const galleryItems = useMemo(() => propItems.map(normalizeItem), [propItems]);
-  const stats = propStats;
 
   const years = useMemo(
     () =>
@@ -404,20 +405,6 @@ export default function GalleryClient({
     });
   }, [galleryItems, activeFilter, activeYear, search, sortBy]);
 
-  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
-  const pagedItems = useMemo(
-    () =>
-      filteredItems.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-      ),
-    [filteredItems, currentPage]
-  );
-
-  useEffect(() => {
-    setPage(1);
-  }, [activeFilter, activeYear, search, sortBy]);
-
   useEffect(() => {
     function handler(e) {
       if (sortRef.current && !sortRef.current.contains(e.target))
@@ -474,6 +461,24 @@ export default function GalleryClient({
     settings?.gallery_page_description ||
     'Capturing innovation, teamwork, and excellence at Netrokona University Programming Club. Every photo tells a story of growth, learning, and community.';
   const liveCount = galleryItems.length;
+
+  // Derived from the real collection, so the strip stays honest as photos are
+  // added. `categories` carries a leading 'all' sentinel — drop it before
+  // counting. Year span collapses to a single year when that's all there is.
+  const heroMeta = useMemo(() => {
+    const catCount = Math.max(categories.length - 1, 0);
+    const sorted = [...years].sort();
+    const span =
+      sorted.length > 1
+        ? `${sorted[0]}–${sorted[sorted.length - 1]}`
+        : (sorted[0] ?? '—');
+    return [
+      { label: 'Photographs', value: liveCount || '—' },
+      { label: 'Categories', value: catCount || '—' },
+      { label: 'Spanning', value: span },
+    ];
+  }, [liveCount, categories, years]);
+
   const activeFilterCount =
     (search.trim() ? 1 : 0) +
     (activeFilter !== 'all' ? 1 : 0) +
@@ -483,7 +488,7 @@ export default function GalleryClient({
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#05060B] text-white">
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
-      <section className="relative isolate flex min-h-[75vh] items-center overflow-hidden px-4 pt-24 pb-16 sm:min-h-[80vh] sm:px-6 sm:pt-28 sm:pb-20 lg:px-8">
+      <section className="relative isolate flex min-h-[62vh] items-center overflow-hidden px-4 pt-24 pb-12 sm:min-h-[68vh] sm:px-6 sm:pt-28 sm:pb-16 lg:px-8">
         <HeroAmbient />
 
         <motion.div
@@ -492,7 +497,7 @@ export default function GalleryClient({
           animate="visible"
           className="mx-auto w-full max-w-7xl"
         >
-          <div className="max-w-2xl space-y-6 sm:max-w-3xl sm:space-y-8">
+          <div className="max-w-2xl sm:max-w-3xl">
             {/* Eyebrow */}
             <motion.div variants={fadeUp} className="flex items-center gap-3">
               <span className="pulse-dot bg-neon-lime inline-block h-1.5 w-1.5 rounded-full" />
@@ -504,7 +509,7 @@ export default function GalleryClient({
             {/* Headline */}
             <motion.h1
               variants={fadeUp}
-              className="kinetic-headline font-heading text-[clamp(2.8rem,11vw,7rem)] leading-none font-black text-white uppercase select-none"
+              className="kinetic-headline font-heading mt-5 text-[clamp(2.5rem,9vw,6rem)] leading-[0.92] font-black tracking-tight text-white uppercase select-none sm:mt-6"
             >
               {heroTitle.includes(' ') ? (
                 <>
@@ -522,50 +527,29 @@ export default function GalleryClient({
             {/* Description */}
             <motion.p
               variants={fadeUp}
-              className="max-w-lg text-sm leading-relaxed text-zinc-400 sm:max-w-xl sm:text-base lg:text-lg"
+              className="mt-5 max-w-lg text-sm leading-relaxed text-zinc-400 sm:mt-6 sm:max-w-xl sm:text-base"
             >
               {heroDesc}
             </motion.p>
 
-            {/* Count pill */}
-            <motion.div
+            {/* Metadata strip — archive scale at a glance. Replaces the single
+                count pill: same information, plus the span and category
+                breadth that tell a visitor what they're about to browse. */}
+            <motion.dl
               variants={fadeUp}
-              className="border-neon-lime/20 bg-neon-lime/8 text-neon-lime inline-flex items-center gap-2.5 rounded-full border px-4 py-2 font-mono text-[10px] tracking-[0.18em] uppercase sm:px-5 sm:py-2.5 sm:text-[11px]"
+              className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-white/8 pt-6 sm:mt-10 sm:gap-x-12"
             >
-              <span className="pulse-dot bg-neon-lime h-1.5 w-1.5 rounded-full" />
-              {liveCount > 0
-                ? `${liveCount} Photos in Archive`
-                : 'Growing Archive'}
-            </motion.div>
-
-            {/* Stats row */}
-            {stats.length > 0 && (
-              <motion.div
-                variants={fadeUp}
-                className="border-t border-white/8 pt-6 sm:pt-8"
-              >
-                <div className="grid grid-cols-2 gap-y-5 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-white/8">
-                  {stats.map((s, i) => (
-                    <div
-                      key={s.id}
-                      className={cn(
-                        i === 0
-                          ? 'sm:pr-6 lg:pr-8'
-                          : i === stats.length - 1
-                            ? 'sm:pl-6 lg:pl-8'
-                            : 'sm:px-6 lg:px-8'
-                      )}
-                    >
-                      <StatTile
-                        value={s.value}
-                        label={s.label}
-                        accent={i === 3}
-                      />
-                    </div>
-                  ))}
+              {heroMeta.map((m) => (
+                <div key={m.label}>
+                  <dt className="font-mono text-[9px] tracking-[0.2em] text-zinc-600 uppercase sm:text-[10px]">
+                    {m.label}
+                  </dt>
+                  <dd className="font-heading mt-1.5 text-xl font-black text-white sm:text-2xl">
+                    {m.value}
+                  </dd>
                 </div>
-              </motion.div>
-            )}
+              ))}
+            </motion.dl>
           </div>
         </motion.div>
 
@@ -573,6 +557,9 @@ export default function GalleryClient({
       </section>
 
       {/* ── Search & Filter ───────────────────────────────────────────────── */}
+      {/* Sticky: with no pagination the grid is long, and the navbar hides once
+          the mosaic reaches the top — so the filters have to stay reachable
+          on their own. z-index sits below the lightbox (z-50). */}
       <section className="px-4 pb-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <motion.div
@@ -601,10 +588,7 @@ export default function GalleryClient({
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
+                  onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search photos…"
                   className="focus:border-neon-lime/30 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pr-9 pl-9 text-sm text-white transition outline-none placeholder:text-zinc-600 focus:bg-white/8"
                 />
@@ -637,10 +621,7 @@ export default function GalleryClient({
                   ariaLabel="Filter by category"
                   minWidth="sm:min-w-44"
                   value={activeFilter}
-                  onChange={(v) => {
-                    setFilter(v);
-                    setPage(1);
-                  }}
+                  onChange={setFilter}
                   options={categories.map((c) => ({
                     value: c,
                     label:
@@ -656,10 +637,7 @@ export default function GalleryClient({
                 <FilterSelect
                   ariaLabel="Filter by year"
                   value={activeYear}
-                  onChange={(v) => {
-                    setYear(v);
-                    setPage(1);
-                  }}
+                  onChange={setYear}
                   options={[
                     { value: 'all', label: 'All Years' },
                     ...years.map((y) => ({ value: y, label: y })),
@@ -723,7 +701,6 @@ export default function GalleryClient({
                         onClick={() => {
                           setSort(opt.id);
                           setShowSort(false);
-                          setPage(1);
                         }}
                         className={cn(
                           'flex w-full items-center justify-between gap-8 px-4 py-2.5 font-mono text-[10px] tracking-wider uppercase transition-colors',
@@ -770,10 +747,7 @@ export default function GalleryClient({
                     <button
                       key={cat}
                       type="button"
-                      onClick={() => {
-                        setFilter(cat);
-                        setPage(1);
-                      }}
+                      onClick={() => setFilter(cat)}
                       className={cn(
                         'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider uppercase transition-all',
                         active
@@ -842,50 +816,44 @@ export default function GalleryClient({
       </section>
 
       {/* ── Gallery Grid ──────────────────────────────────────────────────── */}
-      <section ref={gridRef} className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8" style={{ scrollMarginTop: '80px' }}>
-        <div className="mx-auto max-w-7xl">
+      <section ref={gridRef} className="py-12 sm:py-16">
+        {/* Heading stays inset for readability; the mosaic below goes edge-to-edge. */}
+        <div className="mx-auto max-w-550 px-4 sm:px-6 lg:px-8">
           <SectionEyebrow
             tag="Photo Archive"
             title="All Photos"
             right={`${filteredItems.length} photo${filteredItems.length !== 1 ? 's' : ''}`}
           />
+        </div>
 
-          {pagedItems.length > 0 ? (
-            <>
-              <motion.div
-                variants={{
-                  hidden: {},
-                  visible: { transition: { staggerChildren: 0.07 } },
-                }}
-                key={`${activeFilter}-${activeYear}-${sortBy}-${currentPage}-${search}`}
-                initial="hidden"
-                animate="visible"
-                className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
-              >
-                {pagedItems.map((item) => (
-                  <GalleryCard
-                    key={item.id}
-                    item={item}
-                    onClick={setLightbox}
-                  />
-                ))}
-              </motion.div>
-
-              <InlinePagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                total={filteredItems.length}
-                perPage={ITEMS_PER_PAGE}
-                onPageChange={changePage}
-                itemLabel="photo"
-              />
-            </>
+        <div>
+          {filteredItems.length > 0 ? (
+            <motion.div
+              variants={{
+                hidden: {},
+                visible: { transition: { staggerChildren: 0.02 } },
+              }}
+              key={`${activeFilter}-${activeYear}-${sortBy}-${search}`}
+              initial="hidden"
+              animate="visible"
+              className="mosaic"
+            >
+              {filteredItems.map((item, i) => (
+                <GalleryCard
+                  key={item.id}
+                  item={item}
+                  span={spanFor(item, i)}
+                  priority={i < 6}
+                  onClick={setLightbox}
+                />
+              ))}
+            </motion.div>
           ) : (
             <motion.div
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={viewport}
-              className="ph flex flex-col items-center gap-3 rounded-2xl py-16 text-center sm:py-24"
+              className="ph mx-4 flex flex-col items-center gap-3 rounded-2xl py-16 text-center sm:mx-6 sm:py-24 lg:mx-8"
             >
               <div className="text-3xl">📷</div>
               <p className="font-heading text-base font-bold text-white sm:text-lg">
@@ -958,8 +926,7 @@ export default function GalleryClient({
               }}
               onTouchEnd={(e) => {
                 if (touchStartX.current === null) return;
-                const delta =
-                  e.changedTouches[0].clientX - touchStartX.current;
+                const delta = e.changedTouches[0].clientX - touchStartX.current;
                 touchStartX.current = null;
                 if (delta > 40) navigate('prev');
                 else if (delta < -40) navigate('next');

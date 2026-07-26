@@ -38,7 +38,7 @@ export async function getAchievementsAdmin() {
 
 // Get all achievements.
 export async function getAllAchievements() {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('achievements')
     .select(
       `*,

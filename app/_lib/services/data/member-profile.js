@@ -49,3 +49,62 @@ export async function getMemberProfileData(userId) {
     dailyActivity: dailyActivity || [],
   };
 }
+
+/**
+ * Fetch the CV-style profile sections (projects, experience, research,
+ * publications, references) plus offline contest participation.
+ *
+ * @param {string} userId - users.id of the member.
+ */
+export async function getMemberProfileSections(userId) {
+  const [
+    { data: projects },
+    { data: experience },
+    { data: research },
+    { data: publications },
+    { data: references },
+    { data: participations },
+  ] = await Promise.all([
+    supabaseAdmin
+      .from('member_projects')
+      .select('*')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true }),
+    supabaseAdmin
+      .from('member_experience')
+      .select('*')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true }),
+    supabaseAdmin
+      .from('member_research')
+      .select('*')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true }),
+    supabaseAdmin
+      .from('member_publications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true }),
+    supabaseAdmin
+      .from('member_references')
+      .select('*')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true }),
+    supabaseAdmin
+      .from('participation_records')
+      .select(
+        'id, contest_name, contest_url, category, year, participation_date, result, is_team, team_name, notes'
+      )
+      .eq('user_id', userId)
+      .order('participation_date', { ascending: false }),
+  ]);
+
+  return {
+    projects: projects || [],
+    experience: experience || [],
+    research: research || [],
+    publications: publications || [],
+    references: references || [],
+    participations: participations || [],
+  };
+}

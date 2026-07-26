@@ -254,7 +254,20 @@ export default function Hero3DCanvas({ onNodeClick, nodeOverrides } = {}) {
     scene.add(worldGroup);
 
     const coreRadius = 10.5;
-    const worldOffsetX = coreRadius * 1.6;
+    // How far right of centre the globe sits. Fixed in world units it falls
+    // off the right edge on narrow (tablet) viewports, so scale it with the
+    // aspect ratio and pull the camera back to keep the globe fully framed.
+    let worldOffsetX = coreRadius * 1.6;
+    const applyFraming = () => {
+      const aspect = mountEl.clientWidth / Math.max(1, mountEl.clientHeight);
+      const t = THREE.MathUtils.clamp((aspect - 0.75) / 0.85, 0, 1);
+      // Narrow viewports: push the globe further right and further back so it
+      // reads as a background element beside the text rather than behind it.
+      worldOffsetX = coreRadius * THREE.MathUtils.lerp(1.95, 1.6, t);
+      camera.position.z = THREE.MathUtils.lerp(46, 28, t);
+      camera.updateProjectionMatrix();
+    };
+    applyFraming();
     const nodeBaseScale = 6.8;
     const nodePulse = 0.28;
     const nodeHoverBoost = 1.42;
@@ -631,11 +644,13 @@ export default function Hero3DCanvas({ onNodeClick, nodeOverrides } = {}) {
     const targetScaleVec = new THREE.Vector3();
 
     let animationId;
-    const clock = new THREE.Clock();
+    let lastTime = performance.now();
 
     function animate() {
       animationId = requestAnimationFrame(animate);
-      const delta = clock.getDelta();
+      const now = performance.now();
+      const delta = (now - lastTime) / 1000;
+      lastTime = now;
       const fpsScale = Math.min(2, delta * 60);
 
       if (!interactionState.current.isDragging) {
@@ -806,6 +821,7 @@ export default function Hero3DCanvas({ onNodeClick, nodeOverrides } = {}) {
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      applyFraming();
     };
 
     let resizeObserver;

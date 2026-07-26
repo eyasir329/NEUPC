@@ -132,3 +132,21 @@ export function useHidePublicHeader(enabled = true) {
     };
   }, [enabled]);
 }
+
+/**
+ * useHidePublicHeaderOnMobile — Same as {@link useHidePublicHeader} but the
+ * CSS only applies under 768px (see global.css). For full-screen overlays that
+ * need every pixel on a phone but sit inside the page on desktop.
+ *
+ * @param {boolean} [enabled=true]
+ */
+export function useHidePublicHeaderOnMobile(enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    const html = document.documentElement;
+    html.setAttribute('data-hide-public-header-mobile', '');
+    return () => {
+      html.removeAttribute('data-hide-public-header-mobile');
+    };
+  }, [enabled]);
+}

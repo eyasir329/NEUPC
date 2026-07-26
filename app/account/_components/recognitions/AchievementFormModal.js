@@ -24,6 +24,70 @@ import {
   deleteAchievementFeaturedPhotoAction,
 } from '@/app/_lib/actions/achievement-actions';
 import { useScrollLock } from '@/app/_hooks/useUiEffects';
+import MultiBlockEditor from '@/app/account/admin/bootcamps/_components/MultiBlockEditor';
+
+/**
+ * Every crop slot stored on `featured_photo.variants`, in the order shown in
+ * the form. `aspect` is locked per slot so a crop always matches the frame
+ * that renders it — the ratios here must stay in sync with the public pages.
+ */
+const CROP_SLOTS = [
+  {
+    slot: 'square',
+    aspect: '1:1',
+    label: 'Homepage — Hall of Victories',
+    hint: 'Square card on the homepage',
+    previewClass: 'h-16 w-16',
+  },
+  {
+    slot: 'featured',
+    aspect: '21:9',
+    label: 'Achievements page — grid card',
+    hint: 'Card in the /achievements grid',
+    previewClass: 'h-10 w-24',
+  },
+  {
+    slot: 'banner_mobile',
+    aspect: '4:3',
+    label: 'Featured carousel — phone',
+    hint: 'Carousel banner under 640px',
+    previewClass: 'h-16 w-[85px]',
+  },
+  {
+    slot: 'banner_tablet',
+    aspect: '16:9',
+    label: 'Featured carousel — tablet',
+    hint: 'Carousel banner 640–1023px',
+    previewClass: 'h-12 w-[85px]',
+  },
+  {
+    slot: 'banner_desktop',
+    aspect: '2:1',
+    label: 'Featured carousel — desktop',
+    hint: 'Carousel banner 1024px and up',
+    previewClass: 'h-11 w-[88px]',
+  },
+];
+
+/** slot -> locked aspect, for the crop modal */
+const SLOT_ASPECTS = Object.fromEntries(
+  CROP_SLOTS.map(({ slot, aspect }) => [slot, aspect])
+);
+
+/** slot -> human label, for the crop modal heading */
+const SLOT_LABELS = Object.fromEntries(
+  CROP_SLOTS.map(({ slot, label }) => [slot, label])
+);
+
+/** Canvas pixel dimensions used to preview each aspect ratio. */
+const ASPECT_DIMS = {
+  '1:1': [400, 400],
+  '3:2': [480, 320],
+  '4:3': [440, 330],
+  '16:9': [480, 270],
+  '2:1': [480, 240],
+  '21:9': [483, 207],
+};
 
 export default function AchievementFormModal({ achievement, onClose }) {
   const router = useRouter();
@@ -45,6 +109,36 @@ export default function AchievementFormModal({ achievement, onClose }) {
           .filter(Boolean)
       : []
   );
+  // Categories saved on this achievement that aren't in the preset list — kept
+  // as options so editing doesn't silently drop them.
+  const [customCategories, setCustomCategories] = useState(() =>
+    (achievement?.category ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((c) => c && !ACHIEVEMENT_CATEGORIES.includes(c))
+  );
+  // MultiBlockEditor works in serialized JSON; the column comes back as jsonb.
+  // Achievements written before the blocks column existed only have the legacy
+  // plain-text description — seed from it so editing preserves the writeup.
+  const [experienceBlocks, setExperienceBlocks] = useState(() =>
+    JSON.stringify(
+      achievement?.experience_blocks?.length
+        ? achievement.experience_blocks
+        : achievement?.description
+          ? [{ type: 'richText', content: achievement.description }]
+          : []
+    )
+  );
+  const [categoryDraft, setCategoryDraft] = useState('');
+  const [showCategoryInput, setShowCategoryInput] = useState(false);
+  // A saved platform outside the preset list means this achievement already
+  // uses a custom one — open the form in custom mode so it round-trips.
+  const [customPlatform, setCustomPlatform] = useState(
+    Boolean(
+      achievement?.platform &&
+        !CONTEST_PLATFORMS.includes(achievement.platform)
+    )
+  );
   const existingVariants = achievement?.featured_photo?.variants ?? {};
   // The single uncropped source every slot crops from — never overwritten by
   // a crop result, so repositioning one slot can never "cut" another.
@@ -54,11 +148,15 @@ export default function AchievementFormModal({ achievement, onClose }) {
   // slot -> File pending upload on submit
   const [pendingSlotFiles, setPendingSlotFiles] = useState({});
   // slot -> object URL for the cropped preview (falls back to the source)
-  const [slotPreviewUrls, setSlotPreviewUrls] = useState({
-    original: existingVariants.original?.url ?? achievement?.featured_photo?.url ?? null,
-    square: existingVariants.square?.url ?? null,
-    featured: existingVariants.featured?.url ?? null,
-  });
+  const [slotPreviewUrls, setSlotPreviewUrls] = useState(() => ({
+    original:
+      existingVariants.original?.url ?? achievement?.featured_photo?.url ?? null,
+    ...Object.fromEntries(
+      CROP_SLOTS.map(({ slot }) => [slot, existingVariants[slot]?.url ?? null])
+    ),
+  }));
+  // slot -> 'saving' | 'saved' | error string, for per-slot independent saves
+  const [slotStatus, setSlotStatus] = useState({});
   const hasFeaturedPhoto = Boolean(sourceImageUrl);
   const [clearFeaturedPhoto, setClearFeaturedPhoto] = useState(false);
   const featuredPhotoInputRef = useRef(null);
@@ -76,21 +174,55 @@ export default function AchievementFormModal({ achievement, onClose }) {
       // A brand new upload resets any previously-cropped variants — they no
       // longer correspond to this image.
       setPendingSlotFiles({});
-      setSlotPreviewUrls({ original: null, square: null, featured: null });
+      setSlotPreviewUrls({
+        original: null,
+        ...Object.fromEntries(CROP_SLOTS.map(({ slot }) => [slot, null])),
+      });
+      setSlotStatus({});
       setCropSlot('original');
       setCropSrc(ev.target.result);
     };
     reader.readAsDataURL(file);
   }
 
-  function handleCropApply(croppedFile, slot) {
-    setPendingSlotFiles((prev) => ({ ...prev, [slot]: croppedFile }));
+  async function handleCropApply(croppedFile, slot) {
     setSlotPreviewUrls((prev) => ({
       ...prev,
       [slot]: URL.createObjectURL(croppedFile),
     }));
     setClearFeaturedPhoto(false);
     setCropSrc(null);
+
+    // On an existing achievement each crop is saved on its own, right away —
+    // no need to submit the whole form, and one slot failing leaves the
+    // others (and the rest of the form) untouched. A brand-new achievement
+    // has no id yet, so those stay pending until submit creates the row.
+    if (!isEdit || !achievement?.id) {
+      setPendingSlotFiles((prev) => ({ ...prev, [slot]: croppedFile }));
+      return;
+    }
+
+    setSlotStatus((prev) => ({ ...prev, [slot]: 'saving' }));
+    const ufd = new FormData();
+    ufd.set('achievement_id', achievement.id);
+    ufd.set('file', croppedFile);
+    ufd.set('slot', slot);
+    const res = await uploadAchievementFeaturedPhotoAction(ufd);
+
+    if (res?.error) {
+      // Keep the file pending so submitting the form retries the upload.
+      setPendingSlotFiles((prev) => ({ ...prev, [slot]: croppedFile }));
+      setSlotStatus((prev) => ({ ...prev, [slot]: res.error }));
+      return;
+    }
+
+    setPendingSlotFiles((prev) => {
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+    setSlotStatus((prev) => ({ ...prev, [slot]: 'saved' }));
+    router.refresh();
   }
 
   function handleCropCancel() {
@@ -111,6 +243,21 @@ export default function AchievementFormModal({ achievement, onClose }) {
 
   const years = generateYearOptions();
 
+  /** Commit the draft chip: registers it as an option and selects it. */
+  function addCustomCategory() {
+    // Commas separate categories in the stored string, so they can't appear
+    // inside one.
+    const name = categoryDraft.replace(/,/g, '').trim();
+    setShowCategoryInput(false);
+    setCategoryDraft('');
+    if (!name) return;
+    const known = [...ACHIEVEMENT_CATEGORIES, ...customCategories];
+    if (!known.includes(name)) setCustomCategories((prev) => [...prev, name]);
+    setSelectedCategories((prev) =>
+      prev.includes(name) ? prev : [...prev, name]
+    );
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -120,6 +267,8 @@ export default function AchievementFormModal({ achievement, onClose }) {
     fd.set('is_team', String(isTeam));
     fd.set('is_featured', String(isFeatured));
     fd.set('category', selectedCategories.join(', '));
+    if (fd.get('platform') === '__custom__') fd.set('platform', '');
+    fd.set('experience_blocks', experienceBlocks);
 
     const res = isEdit
       ? await updateAchievementAction(fd)
@@ -244,18 +393,47 @@ export default function AchievementFormModal({ achievement, onClose }) {
               <label className="mb-1.5 block text-sm font-medium text-slate-300">
                 Platform
               </label>
-              <select
-                name="platform"
-                defaultValue={achievement?.platform ?? ''}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:ring-2 focus:ring-amber-500 focus:outline-none"
-              >
-                <option value="">— Select platform —</option>
-                {CONTEST_PLATFORMS.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
+              {customPlatform ? (
+                <div className="flex gap-2">
+                  <input
+                    name="platform"
+                    autoFocus
+                    defaultValue={
+                      CONTEST_PLATFORMS.includes(achievement?.platform)
+                        ? ''
+                        : (achievement?.platform ?? '')
+                    }
+                    placeholder="e.g. Meta Coding Puzzles"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCustomPlatform(false)}
+                    className="shrink-0 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-200"
+                  >
+                    Use list
+                  </button>
+                </div>
+              ) : (
+                <select
+                  name="platform"
+                  defaultValue={achievement?.platform ?? ''}
+                  onChange={(e) => {
+                    if (e.target.value === '__custom__') {
+                      setCustomPlatform(true);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                >
+                  <option value="">— Select platform —</option>
+                  {CONTEST_PLATFORMS.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                  <option value="__custom__">+ Add custom platform…</option>
+                </select>
+              )}
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-300">
@@ -332,7 +510,7 @@ export default function AchievementFormModal({ achievement, onClose }) {
               )}
             </label>
             <div className="flex flex-wrap gap-2">
-              {ACHIEVEMENT_CATEGORIES.map((cat) => {
+              {[...ACHIEVEMENT_CATEGORIES, ...customCategories].map((cat) => {
                 const active = selectedCategories.includes(cat);
                 return (
                   <button
@@ -353,20 +531,49 @@ export default function AchievementFormModal({ achievement, onClose }) {
                   </button>
                 );
               })}
+              {showCategoryInput ? (
+                <input
+                  autoFocus
+                  value={categoryDraft}
+                  onChange={(e) => setCategoryDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomCategory();
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      setShowCategoryInput(false);
+                      setCategoryDraft('');
+                    }
+                  }}
+                  onBlur={addCustomCategory}
+                  placeholder="New category…"
+                  className="w-40 rounded-full border border-amber-500/60 bg-slate-800 px-3 py-1 text-xs text-white placeholder-slate-500 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCategoryInput(true)}
+                  className="rounded-full border border-dashed border-slate-600 px-3 py-1 text-xs font-medium text-slate-400 transition-colors hover:border-amber-500/60 hover:text-amber-300"
+                >
+                  + Add custom
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Description */}
+          {/* Experience — rich content blocks */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-300">
-              Description
+              Experience{' '}
+              <span className="text-xs font-normal text-slate-500">
+                (shown on the public achievement page)
+              </span>
             </label>
-            <textarea
-              name="description"
-              defaultValue={achievement?.description ?? ''}
-              placeholder="Briefly describe the achievement…"
-              rows={3}
-              className="w-full resize-none rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-amber-500 focus:outline-none"
+            <MultiBlockEditor
+              value={experienceBlocks}
+              onChange={setExperienceBlocks}
             />
           </div>
 
@@ -432,74 +639,91 @@ export default function AchievementFormModal({ achievement, onClose }) {
                   </button>
                 </div>
 
-                {/* Homepage (square) crop — independent from the main photo above */}
-                <div className="mt-4 border-t border-slate-700/50 pt-4">
-                  <p className="mb-2 text-xs font-medium text-slate-400">
-                    Homepage card crop{' '}
+                {/* Per-surface crops — each cropped from the original source
+                    and saved independently of the others and of the form. */}
+                <div className="mt-4 space-y-3 border-t border-slate-700/50 pt-4">
+                  <p className="text-xs font-medium text-slate-300">
+                    Crops per surface{' '}
                     <span className="font-normal text-slate-500">
-                      (Hall of Victories, 1:1)
+                      {isEdit
+                        ? '(each saves on its own, immediately)'
+                        : '(saved when you create the achievement)'}
                     </span>
                   </p>
-                  <div className="flex items-center gap-3">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-700/60">
-                      <Image
-                        src={
-                          slotPreviewUrls.square ||
-                          slotPreviewUrls.original ||
-                          sourceImageUrl
-                        }
-                        alt="Homepage crop preview"
-                        fill
-                        className="object-cover"
-                        sizes="64px"
-                        unoptimized
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleReposition('square')}
-                      className="text-xs text-amber-400 underline underline-offset-2 hover:text-amber-300"
-                    >
-                      {slotPreviewUrls.square
-                        ? 'Reposition homepage crop'
-                        : 'Set homepage crop'}
-                    </button>
-                  </div>
-                </div>
 
-                {/* Achievements-page card crop — independent from the others */}
-                <div className="mt-4 border-t border-slate-700/50 pt-4">
-                  <p className="mb-2 text-xs font-medium text-slate-400">
-                    Achievements page card crop{' '}
-                    <span className="font-normal text-slate-500">
-                      (/achievements grid, 21:9)
-                    </span>
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <div className="relative h-10 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-700/60">
-                      <Image
-                        src={
-                          slotPreviewUrls.featured ||
-                          slotPreviewUrls.original ||
-                          sourceImageUrl
-                        }
-                        alt="Achievements page crop preview"
-                        fill
-                        className="object-cover"
-                        sizes="96px"
-                        unoptimized
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleReposition('featured')}
-                      className="text-xs text-amber-400 underline underline-offset-2 hover:text-amber-300"
-                    >
-                      {slotPreviewUrls.featured
-                        ? 'Reposition achievements-page crop'
-                        : 'Set achievements-page crop'}
-                    </button>
-                  </div>
+                  {CROP_SLOTS.map(
+                    ({ slot, aspect, label, hint, previewClass }) => {
+                      const status = slotStatus[slot];
+                      const isSaving = status === 'saving';
+                      const isSaved = status === 'saved';
+                      const errorMsg =
+                        status && !isSaving && !isSaved ? status : null;
+                      const isSet = Boolean(slotPreviewUrls[slot]);
+
+                      return (
+                        <div key={slot} className="flex items-center gap-3">
+                          <div
+                            className={`relative shrink-0 overflow-hidden rounded-lg border border-slate-700/60 ${previewClass}`}
+                          >
+                            <Image
+                              src={
+                                slotPreviewUrls[slot] ||
+                                slotPreviewUrls.original ||
+                                sourceImageUrl
+                              }
+                              alt={`${label} preview`}
+                              fill
+                              className="object-cover"
+                              sizes="96px"
+                              unoptimized
+                            />
+                            {!isSet && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-slate-950/60 text-[9px] font-medium text-slate-400">
+                                Not set
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-medium text-slate-300">
+                              {label}{' '}
+                              <span className="font-normal text-slate-500">
+                                ({aspect})
+                              </span>
+                            </p>
+                            <p className="truncate text-[11px] text-slate-500">
+                              {hint}
+                            </p>
+                            <div className="mt-1 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleReposition(slot)}
+                                disabled={isSaving}
+                                className="text-xs text-amber-400 underline underline-offset-2 hover:text-amber-300 disabled:opacity-50"
+                              >
+                                {isSet ? 'Reposition' : 'Set crop'}
+                              </button>
+                              {isSaving && (
+                                <span className="text-[11px] text-slate-400">
+                                  Saving…
+                                </span>
+                              )}
+                              {isSaved && (
+                                <span className="text-[11px] text-emerald-400">
+                                  Saved ✓
+                                </span>
+                              )}
+                              {errorMsg && (
+                                <span className="text-[11px] text-red-400">
+                                  {errorMsg}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                  )}
                 </div>
               </div>
             ) : (
@@ -632,17 +856,10 @@ function FeaturedPhotoCropModal({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [aspect, setAspect] = useState(
-    slot === 'square'
-      ? '1:1'
-      : slot === 'featured'
-        ? '21:9'
-        : defaultFeatured
-          ? '21:9'
-          : '3:2'
+    SLOT_ASPECTS[slot] ?? (defaultFeatured ? '21:9' : '3:2')
   );
 
-  const aspectWidth = aspect === '21:9' ? 483 : aspect === '1:1' ? 400 : 480;
-  const aspectHeight = aspect === '21:9' ? 207 : aspect === '1:1' ? 400 : 320;
+  const [aspectWidth, aspectHeight] = ASPECT_DIMS[aspect] ?? ASPECT_DIMS['3:2'];
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -671,6 +888,30 @@ function FeaturedPhotoCropModal({
     draw();
   }, [draw]);
 
+  /**
+   * Clamp an offset so the image always covers the whole crop frame — without
+   * this you can drag the photo part-way out and commit blank edges.
+   */
+  const clampOffset = useCallback(
+    (o, z = zoom) => {
+      const img = imgRef.current;
+      if (!img?.naturalWidth) return o;
+      const baseScale = Math.max(
+        aspectWidth / img.naturalWidth,
+        aspectHeight / img.naturalHeight
+      );
+      const scale = baseScale * z;
+      // How far the scaled image can travel before an edge enters the frame.
+      const maxX = Math.max(0, (img.naturalWidth * scale - aspectWidth) / 2);
+      const maxY = Math.max(0, (img.naturalHeight * scale - aspectHeight) / 2);
+      return {
+        x: Math.min(maxX, Math.max(-maxX, o.x)),
+        y: Math.min(maxY, Math.max(-maxY, o.y)),
+      };
+    },
+    [aspectWidth, aspectHeight, zoom]
+  );
+
   function onPointerDown(e) {
     dragging.current = true;
     lastPos.current = { x: e.clientX, y: e.clientY };
@@ -679,20 +920,39 @@ function FeaturedPhotoCropModal({
 
   function onPointerMove(e) {
     if (!dragging.current) return;
-    const dx = e.clientX - lastPos.current.x;
-    const dy = e.clientY - lastPos.current.y;
+    // The canvas is `max-w-full`, so on narrow screens it renders smaller than
+    // its pixel buffer. Pointer deltas arrive in CSS pixels and must be
+    // converted to buffer pixels, or the image drifts faster than the cursor
+    // and the committed crop isn't the one that was framed.
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratioX = rect.width ? aspectWidth / rect.width : 1;
+    const ratioY = rect.height ? aspectHeight / rect.height : 1;
+    const dx = (e.clientX - lastPos.current.x) * ratioX;
+    const dy = (e.clientY - lastPos.current.y) * ratioY;
     lastPos.current = { x: e.clientX, y: e.clientY };
-    setOffset((o) => ({ x: o.x + dx, y: o.y + dy }));
+    setOffset((o) => clampOffset({ x: o.x + dx, y: o.y + dy }));
   }
 
   function onPointerUp() {
     dragging.current = false;
   }
 
+  /**
+   * Single entry point for every zoom change. Zooming out shrinks the travel
+   * limits, so the offset must be re-clamped or a gap opens at the new level.
+   */
+  const applyZoom = useCallback(
+    (next) => {
+      const z = Math.min(3, Math.max(1, +Number(next).toFixed(2)));
+      setZoom(z);
+      setOffset((o) => clampOffset(o, z));
+    },
+    [clampOffset]
+  );
+
   function handleWheel(e) {
     e.preventDefault();
-    const delta = -e.deltaY * 0.001;
-    setZoom((z) => Math.min(3, Math.max(1, +(z + delta).toFixed(2))));
+    applyZoom(zoom - e.deltaY * 0.001);
   }
 
   function reset() {
@@ -704,30 +964,53 @@ function FeaturedPhotoCropModal({
     const img = imgRef.current;
     if (!img) return;
 
-    // Calculate dimensions at high resolution based on zoom and aspect boundaries
-    const baseScale = Math.max(aspectWidth / img.naturalWidth, aspectHeight / img.naturalHeight);
+    // Same mapping the preview uses, so what you framed is what gets cut.
+    const baseScale = Math.max(
+      aspectWidth / img.naturalWidth,
+      aspectHeight / img.naturalHeight
+    );
     const scale = baseScale * zoom;
 
-    // Visual dimensions of the drawn image
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
+    // Where the scaled image sits relative to the preview canvas.
+    const cx = aspectWidth / 2 + offset.x - (img.naturalWidth * scale) / 2;
+    const cy = aspectHeight / 2 + offset.y - (img.naturalHeight * scale) / 2;
 
-    // Visual coordinates of the drawn image relative to the visual canvas
-    const cx = aspectWidth / 2 + offset.x - w / 2;
-    const cy = aspectHeight / 2 + offset.y - h / 2;
+    // The visible crop window, converted from canvas pixels back to source
+    // pixels. This rectangle is what the preview is showing.
+    let sx = -cx / scale;
+    let sy = -cy / scale;
+    let sw = aspectWidth / scale;
+    let sh = aspectHeight / scale;
 
-    // Crop box width and height scaled up to match the original image coordinates
-    const sourceWidth = aspectWidth / scale;
-    const sourceHeight = aspectHeight / scale;
+    // Never sample outside the image — a source rect that overhangs the edge
+    // produces stretched or transparent output.
+    sx = Math.max(0, Math.min(sx, img.naturalWidth - sw));
+    sy = Math.max(0, Math.min(sy, img.naturalHeight - sh));
+    sw = Math.min(sw, img.naturalWidth - sx);
+    sh = Math.min(sh, img.naturalHeight - sy);
 
-    // Create an offscreen canvas at original pixel resolution to avoid any downscaling quality loss
+    // Output at the crop's true source resolution — no upscaling, no loss.
+    // Rounded because fractional canvas dimensions get truncated.
     const offscreen = document.createElement('canvas');
-    offscreen.width = sourceWidth;
-    offscreen.height = sourceHeight;
+    offscreen.width = Math.max(1, Math.round(sw));
+    offscreen.height = Math.max(1, Math.round(sh));
     const ctx = offscreen.getContext('2d');
 
-    // Draw the full original image onto the high-res offscreen canvas at the exact relative high-res position
-    ctx.drawImage(img, cx / scale, cy / scale, img.naturalWidth, img.naturalHeight);
+    // Blit the source rectangle 1:1 into the canvas. Using the 9-argument form
+    // keeps the source window explicit — the earlier 5-argument version drew
+    // the whole image rescaled, which magnified the content ~2x and saved a
+    // zoomed-in fragment instead of the framed crop.
+    ctx.drawImage(
+      img,
+      sx,
+      sy,
+      sw,
+      sh,
+      0,
+      0,
+      offscreen.width,
+      offscreen.height
+    );
 
     offscreen.toBlob((blob) => {
       onApply(
@@ -744,11 +1027,9 @@ function FeaturedPhotoCropModal({
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
           <div>
             <p className="text-sm font-semibold text-white/90">
-              {slot === 'square'
-                ? 'Crop & Position Homepage Photo'
-                : slot === 'featured'
-                  ? 'Crop & Position Achievements Page Photo'
-                  : 'Crop & Position Featured Photo'}
+              {SLOT_LABELS[slot]
+                ? `Crop · ${SLOT_LABELS[slot]}`
+                : 'Crop & Position Featured Photo'}
             </p>
             <p className="mt-0.5 text-xs text-slate-400">
               Drag to reposition · slide or scroll to zoom
@@ -767,19 +1048,22 @@ function FeaturedPhotoCropModal({
         <img
           ref={imgRef}
           src={src}
-          onLoad={draw}
+          onLoad={() => {
+            // Natural dimensions are only known now, so this is the first
+            // point the travel limits can be computed.
+            setOffset((o) => clampOffset(o));
+            draw();
+          }}
           className="hidden"
           alt=""
           crossOrigin={src?.startsWith('data:') || src?.startsWith('blob:') ? undefined : 'anonymous'}
         />
 
         {/* Crop Aspect Ratio Toggle */}
-        {slot === 'square' || slot === 'featured' ? (
+        {SLOT_ASPECTS[slot] ? (
           <div className="mx-5 mb-4 rounded-xl border border-slate-700/50 bg-slate-950/40 p-2.5 text-center">
             <span className="text-xs font-medium text-slate-400">
-              {slot === 'square'
-                ? 'Homepage crop · locked to 1:1 (Hall of Victories card)'
-                : 'Achievements page crop · locked to 21:9 (grid card)'}
+              {SLOT_LABELS[slot]} · locked to {SLOT_ASPECTS[slot]}
             </span>
           </div>
         ) : (
@@ -841,7 +1125,7 @@ function FeaturedPhotoCropModal({
         <div className="mx-5 mt-8 mb-2 flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(1, +(z - 0.1).toFixed(2)))}
+            onClick={() => applyZoom(zoom - 0.1)}
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-400 transition hover:bg-slate-700 hover:text-white"
           >
             <ZoomOut className="h-4 w-4" />
@@ -857,13 +1141,13 @@ function FeaturedPhotoCropModal({
               max={3}
               step={0.01}
               value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
+              onChange={(e) => applyZoom(e.target.value)}
               className="absolute inset-0 h-1.5 w-full cursor-pointer opacity-0"
             />
           </div>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(3, +(z + 0.1).toFixed(2)))}
+            onClick={() => applyZoom(zoom + 0.1)}
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-400 transition hover:bg-slate-700 hover:text-white"
           >
             <ZoomIn className="h-4 w-4" />

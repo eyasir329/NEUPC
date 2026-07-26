@@ -679,6 +679,59 @@ export async function deleteOwnCommentAction(formData) {
 }
 
 // =============================================================================
+// CO-AUTHORS
+// =============================================================================
+
+export async function addBlogMemberAction(formData) {
+  const admin = await requireAdmin();
+
+  const blog_id = formData.get('blog_id');
+  const user_id = formData.get('user_id');
+  if (!blog_id || !user_id) return { error: 'Missing IDs.' };
+
+  const { data: existing } = await supabaseAdmin
+    .from('member_blogs')
+    .select('id')
+    .eq('blog_id', blog_id)
+    .eq('user_id', user_id)
+    .maybeSingle();
+
+  if (existing) return { error: 'Member already linked to this post.' };
+
+  const { error } = await supabaseAdmin.from('member_blogs').insert([
+    {
+      blog_id,
+      user_id,
+      role: formData.get('role')?.trim() || null,
+    },
+  ]);
+
+  if (error) return { error: error.message };
+
+  await logActivity(admin.id, 'blog_member_added', blog_id, { user_id });
+  revalidateBlogs();
+  return { success: true };
+}
+
+export async function removeBlogMemberAction(formData) {
+  const admin = await requireAdmin();
+
+  const id = formData.get('id'); // member_blogs.id
+  if (!id) return { error: 'Record ID is required.' };
+
+  const { error } = await supabaseAdmin
+    .from('member_blogs')
+    .delete()
+    .eq('id', id);
+
+  if (error) return { error: error.message };
+
+  await logActivity(admin.id, 'blog_member_removed', id, {});
+  revalidateBlogs();
+  return { success: true };
+}
+
+// =============================================================================
 // VIEWS + LIKES
 // =============================================================================
 

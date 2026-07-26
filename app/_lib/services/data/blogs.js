@@ -18,7 +18,11 @@ export async function getBlogsWithStats() {
   const [postsRes, commentsRes] = await Promise.all([
     supabaseAdmin
       .from('blog_posts')
-      .select('*, users!blog_posts_author_id_fkey(id, full_name, avatar_url)')
+      .select(
+        `*,
+         users!blog_posts_author_id_fkey(id, full_name, avatar_url),
+         member_blogs(id, user_id, role, users(id, full_name, avatar_url))`
+      )
       .order('created_at', { ascending: false }),
     supabaseAdmin.from('blog_comments').select('blog_id, is_approved'),
   ]);
@@ -71,13 +75,14 @@ export async function getPublishedBlogPosts(limit = 20) {
   return cached(
     key('blog', 'published', limit),
     async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from('blog_posts')
         .select(
           `
       id, slug, title, excerpt, thumbnail, category, tags,
       read_time, views, likes, published_at, is_featured,
-      users!blog_posts_author_id_fkey(id, full_name, avatar_url)
+      users!blog_posts_author_id_fkey(id, full_name, avatar_url),
+      member_blogs(id, user_id, role, users(id, full_name, avatar_url))
     `
         )
         .eq('status', 'published')
@@ -95,13 +100,14 @@ export async function getFeaturedBlogPosts() {
   return cached(
     key('blog', 'featured'),
     async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from('blog_posts')
         .select(
           `
       id, slug, title, excerpt, thumbnail, category,
       read_time, views, likes, published_at,
-      users!blog_posts_author_id_fkey(id, full_name, avatar_url)
+      users!blog_posts_author_id_fkey(id, full_name, avatar_url),
+      member_blogs(id, user_id, role, users(id, full_name, avatar_url))
     `
         )
         .eq('status', 'published')
@@ -116,13 +122,14 @@ export async function getFeaturedBlogPosts() {
 
 // Get recent non-featured published blog posts (for homepage grid).
 export async function getRecentNonFeaturedBlogPosts(limit = 6) {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('blog_posts')
     .select(
       `
       id, slug, title, excerpt, thumbnail, category, tags,
       read_time, views, likes, published_at,
-      users!blog_posts_author_id_fkey(id, full_name, avatar_url)
+      users!blog_posts_author_id_fkey(id, full_name, avatar_url),
+      member_blogs(id, user_id, role, users(id, full_name, avatar_url))
     `
     )
     .eq('status', 'published')
@@ -138,9 +145,13 @@ export async function getBlogPostBySlug(slug) {
   return cached(
     key('blog', 'slug', slug),
     async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAdmin
         .from('blog_posts')
-        .select('*, users!blog_posts_author_id_fkey(id, full_name, avatar_url)')
+        .select(
+          `*,
+           users!blog_posts_author_id_fkey(id, full_name, avatar_url),
+           member_blogs(id, user_id, role, users(id, full_name, avatar_url))`
+        )
         .eq('slug', slug)
         .single();
       if (error) throw new Error(error.message);
@@ -152,7 +163,7 @@ export async function getBlogPostBySlug(slug) {
 
 // Get published blog posts by category.
 export async function getBlogPostsByCategory(category) {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('blog_posts')
     .select(
       `
@@ -406,6 +417,38 @@ export async function getTrendingBlogPosts(limit = 10) {
     .limit(limit);
   if (error) throw new Error(error.message);
   return data;
+}
+
+// Get co-authors linked to a blog post.
+export async function getBlogMembers(blogId) {
+  const { data, error } = await supabase
+    .from('member_blogs')
+    .select('*, users(id, full_name, avatar_url)')
+    .eq('blog_id', blogId);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Link a member as a co-author on a blog post.
+export async function addMemberBlog(blogId, userId, role = null) {
+  const { data, error } = await supabase
+    .from('member_blogs')
+    .insert([{ blog_id: blogId, user_id: userId, role }])
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Unlink a co-author from a blog post.
+export async function removeMemberBlog(blogId, userId) {
+  const { error } = await supabase
+    .from('member_blogs')
+    .delete()
+    .eq('blog_id', blogId)
+    .eq('user_id', userId);
+  if (error) throw new Error(error.message);
+  return { success: true };
 }
 
 export async function searchBlogPosts(query) {

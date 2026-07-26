@@ -109,6 +109,8 @@ export async function updateMemberProfileAction(formData) {
     // member_profiles update — no handle columns
     const updates = {
       bio: sanitizeText(formData.get('bio'), 1000) || null,
+      semester: sanitizeText(formData.get('semester'), 20) || null,
+      join_reason: sanitizeText(formData.get('join_reason'), 1000) || null,
       linkedin: linkedinHandle,
       github: githubHandle,
       facebook: facebookHandle,
@@ -118,6 +120,25 @@ export async function updateMemberProfileAction(formData) {
       interests: interests.length > 0 ? interests : null,
       updated_at: new Date().toISOString(),
     };
+
+    // NOT NULL columns — only written when the form actually supplied a value,
+    // so partial forms (skills, about, handles) never blank them.
+    for (const field of ['student_id', 'academic_session', 'department']) {
+      const value = sanitizeText(formData.get(field), 100);
+      if (value) updates[field] = value;
+    }
+
+    if (formData.has('cgpa')) {
+      const rawCgpa = sanitizeText(formData.get('cgpa'), 10);
+      if (!rawCgpa) {
+        updates.cgpa = null;
+      } else {
+        const cgpa = Number(rawCgpa);
+        if (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 4)
+          return { error: 'CGPA must be a number between 0 and 4.' };
+        updates.cgpa = cgpa;
+      }
+    }
 
     const { error } = await supabaseAdmin
       .from('member_profiles')
