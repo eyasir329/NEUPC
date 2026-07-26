@@ -68,7 +68,7 @@ export function SubjectMasteryWidget({ subjectProgress }) {
                   {sub.percentage}%
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full border border-white/[0.04] bg-[#110f15]">
+              <div className="h-2 w-full overflow-hidden rounded-full border border-white/[0.06] bg-[#110f15]">
                 <div
                   className={`h-full rounded-full transition-all duration-700 ${getSubjectColorBlock(sub.color)}`}
                   style={{ width: `${sub.percentage}%` }}

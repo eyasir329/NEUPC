@@ -52,7 +52,9 @@ export function WorkExperienceWidget({ items }) {
                       <Meta icon={Calendar}>
                         {item.startDate} — {item.endDate || 'Present'}
                       </Meta>
-                      {item.location && <Meta icon={MapPin}>{item.location}</Meta>}
+                      {item.location && (
+                        <Meta icon={MapPin}>{item.location}</Meta>
+                      )}
                     </div>
 
                     <ul className="mt-3 space-y-1.5">
@@ -67,7 +69,7 @@ export function WorkExperienceWidget({ items }) {
                     </ul>
 
                     {item.skills && item.skills.length > 0 && (
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/[0.05] pt-3">
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
                         {item.skills.map((skill) => (
                           <span
                             key={skill}

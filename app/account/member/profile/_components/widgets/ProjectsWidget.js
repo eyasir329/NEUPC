@@ -35,7 +35,10 @@ export function ProjectsWidget({ projects }) {
                       </a>
                     ) : (
                       <div className="flex min-w-0 items-start gap-2 text-base font-bold text-neutral-100">
-                        <FolderGit2 size={15} className="mt-0.5 shrink-0 text-neutral-500" />
+                        <FolderGit2
+                          size={15}
+                          className="mt-0.5 shrink-0 text-neutral-500"
+                        />
                         <span className="wrap-break-word">{p.title}</span>
                       </div>
                     )}

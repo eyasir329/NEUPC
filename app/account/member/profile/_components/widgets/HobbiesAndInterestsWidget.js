@@ -35,7 +35,7 @@ export function HobbiesAndInterestsWidget({ hobbies, areasOfInterest }) {
           icon={Heart}
           title="Interests"
           right={
-            <span className="font-mono text-[10px] tracking-wide text-neutral-600">
+            <span className="font-mono text-[11px] tracking-wide text-neutral-600">
               PERSONAL
             </span>
           }
@@ -48,11 +48,11 @@ export function HobbiesAndInterestsWidget({ hobbies, areasOfInterest }) {
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-sky-500/20 bg-sky-500/10 text-sky-300">
                 <Compass size={11} />
               </span>
-              <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-neutral-500 uppercase">
+              <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-neutral-500 uppercase">
                 Focus areas
               </span>
             </div>
-            <span className="rounded-md border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300 tabular-nums">
+            <span className="rounded-md border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300 tabular-nums">
               {interestsList.length}
             </span>
           </div>
@@ -68,7 +68,9 @@ export function HobbiesAndInterestsWidget({ hobbies, areasOfInterest }) {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-neutral-500">No focus areas listed yet.</p>
+            <p className="text-sm text-neutral-500">
+              No focus areas listed yet.
+            </p>
           )}
         </section>
 
@@ -79,11 +81,11 @@ export function HobbiesAndInterestsWidget({ hobbies, areasOfInterest }) {
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-pink-500/20 bg-pink-500/10 text-pink-300">
                 <Heart size={11} />
               </span>
-              <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-neutral-500 uppercase">
+              <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-neutral-500 uppercase">
                 Hobbies
               </span>
             </div>
-            <span className="rounded-md border border-pink-500/20 bg-pink-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-pink-300 tabular-nums">
+            <span className="rounded-md border border-pink-500/20 bg-pink-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-pink-300 tabular-nums">
               {hobbiesList.length}
             </span>
           </div>

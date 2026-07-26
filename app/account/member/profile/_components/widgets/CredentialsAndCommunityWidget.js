@@ -15,10 +15,7 @@ export function CredentialsAndCommunityWidget({ certificates, participation }) {
   const participationList = participation || [];
 
   return (
-    <div
-      className="fluid-pair text-left"
-      id="credentials-involvement"
-    >
+    <div className="fluid-pair text-left" id="credentials-involvement">
       <GlassCard
         padding=""
         className="relative flex min-w-0 flex-col overflow-hidden p-5 sm:p-6"
@@ -53,7 +50,7 @@ export function CredentialsAndCommunityWidget({ certificates, participation }) {
                       href={cert.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 -mx-1 inline-flex min-h-11 items-center gap-1.5 px-1 font-mono text-xs font-bold text-[#B6F36B] transition-colors hover:text-[#c8f78a]"
+                      className="-mx-1 mt-2 inline-flex min-h-11 items-center gap-1.5 px-1 font-mono text-xs font-bold text-[#B6F36B] transition-colors hover:text-[#c8f78a]"
                     >
                       Verify credential <ExternalLink size={12} />
                     </a>
@@ -84,7 +81,9 @@ export function CredentialsAndCommunityWidget({ certificates, participation }) {
             accent="sky"
             right={
               participationList.length > 0 ? (
-                <WidgetCount accent="sky">{participationList.length}</WidgetCount>
+                <WidgetCount accent="sky">
+                  {participationList.length}
+                </WidgetCount>
               ) : null
             }
           />

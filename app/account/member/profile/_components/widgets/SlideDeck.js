@@ -47,11 +47,11 @@ export function SlideDeck({ slideCount, renderSlide }) {
         </AnimatePresence>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-white/[0.03] pt-4">
+      <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-4">
         <button
           type="button"
           onClick={() => goTo(index - 1)}
-          className="cursor-pointer rounded-lg border border-white/[0.03] bg-white/[0.01] p-1 px-1.5 text-neutral-400 transition duration-150 hover:bg-white/[0.03] hover:text-neutral-200"
+          className="cursor-pointer rounded-lg border border-white/[0.06] bg-white/[0.01] p-1 px-1.5 text-neutral-400 transition duration-150 hover:bg-white/[0.03] hover:text-neutral-200"
           title="Previous"
         >
           <ChevronLeft size={12} />
@@ -64,7 +64,9 @@ export function SlideDeck({ slideCount, renderSlide }) {
               type="button"
               onClick={() => goTo(i)}
               className={`h-1.5 cursor-pointer rounded-full transition-all duration-200 ${
-                i === index ? 'w-4 bg-[#B6F36B]' : 'w-1.5 bg-white/15 hover:bg-white/30'
+                i === index
+                  ? 'w-4 bg-[#B6F36B]'
+                  : 'w-1.5 bg-white/15 hover:bg-white/30'
               }`}
               title={`Slide ${i + 1}`}
             />
@@ -74,7 +76,7 @@ export function SlideDeck({ slideCount, renderSlide }) {
         <button
           type="button"
           onClick={() => goTo(index + 1)}
-          className="cursor-pointer rounded-lg border border-white/[0.03] bg-white/[0.01] p-1 px-1.5 text-neutral-400 transition duration-150 hover:bg-white/[0.03] hover:text-neutral-200"
+          className="cursor-pointer rounded-lg border border-white/[0.06] bg-white/[0.01] p-1 px-1.5 text-neutral-400 transition duration-150 hover:bg-white/[0.03] hover:text-neutral-200"
           title="Next"
         >
           <ChevronRight size={12} />

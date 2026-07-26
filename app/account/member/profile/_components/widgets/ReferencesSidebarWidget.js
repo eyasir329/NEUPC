@@ -2,11 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Copy, Mail, Phone, UserCheck, Users } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetEmpty,
-} from './WidgetKit';
+import { GlassCard, WidgetHeader, WidgetEmpty } from './WidgetKit';
 
 function getInitials(name) {
   if (!name) return '?';
@@ -19,10 +15,22 @@ function getInitials(name) {
 }
 
 const ACCENT_TONES = [
-  { border: 'border-violet-500/30', bg: 'bg-violet-500/15', text: 'text-violet-300' },
+  {
+    border: 'border-violet-500/30',
+    bg: 'bg-violet-500/15',
+    text: 'text-violet-300',
+  },
   { border: 'border-sky-500/30', bg: 'bg-sky-500/15', text: 'text-sky-300' },
-  { border: 'border-emerald-500/30', bg: 'bg-emerald-500/15', text: 'text-emerald-300' },
-  { border: 'border-amber-500/30', bg: 'bg-amber-500/15', text: 'text-amber-300' },
+  {
+    border: 'border-emerald-500/30',
+    bg: 'bg-emerald-500/15',
+    text: 'text-emerald-300',
+  },
+  {
+    border: 'border-amber-500/30',
+    bg: 'bg-amber-500/15',
+    text: 'text-amber-300',
+  },
 ];
 
 function toneFor(reference) {
@@ -42,7 +50,7 @@ function ReferenceCard({ reference, onCopy, copiedKey }) {
   const hasPhone = Boolean(phone);
 
   return (
-    <article className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02] transition-colors hover:border-white/[0.16] hover:bg-white/[0.04]">
+    <article className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02] transition-colors hover:border-white/[0.14] hover:bg-white/[0.04]">
       <header className="flex items-start gap-3 p-3.5">
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${tone.border} ${tone.bg} font-mono text-[11px] font-bold ${tone.text}`}
@@ -60,7 +68,7 @@ function ReferenceCard({ reference, onCopy, copiedKey }) {
             </p>
           )}
           {reference.institution && (
-            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] font-semibold tracking-wide text-neutral-600 uppercase">
+            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold tracking-wide text-neutral-600 uppercase">
               <UserCheck size={10} className="text-neutral-500" />
               {reference.institution}
             </p>
@@ -69,7 +77,7 @@ function ReferenceCard({ reference, onCopy, copiedKey }) {
       </header>
 
       {(email || hasPhone) && (
-        <div className="space-y-1 border-t border-white/[0.05] bg-[#0c0d11]/40 p-3.5">
+        <div className="space-y-1 border-t border-white/[0.06] bg-[#0c0d11]/40 p-3.5">
           {email && (
             <ContactRow
               icon={Mail}
@@ -103,7 +111,7 @@ function ContactRow({ icon: Icon, label, value, href, copied, onCopy }) {
       <a
         href={href}
         title={`${label}: ${value}`}
-        className="min-w-0 flex-1 truncate font-mono text-[11px] text-neutral-300 transition-colors hover:text-[#B6F36B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60"
+        className="min-w-0 flex-1 truncate font-mono text-[11px] text-neutral-300 transition-colors hover:text-[#B6F36B] focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none"
       >
         {value}
       </a>
@@ -112,9 +120,13 @@ function ContactRow({ icon: Icon, label, value, href, copied, onCopy }) {
         onClick={onCopy}
         aria-label={`Copy ${label.toLowerCase()}`}
         title={copied ? 'Copied' : `Copy ${label.toLowerCase()}`}
-        className="rounded p-1 text-neutral-600 transition hover:bg-white/[0.06] hover:text-neutral-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60"
+        className="rounded p-1 text-neutral-600 transition hover:bg-white/[0.06] hover:text-neutral-300 focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none"
       >
-        {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+        {copied ? (
+          <Check size={11} className="text-emerald-400" />
+        ) : (
+          <Copy size={11} />
+        )}
       </button>
     </div>
   );
@@ -128,7 +140,10 @@ export function ReferencesSidebarWidget({ references }) {
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
     navigator.clipboard.writeText(value).then(() => {
       setCopied(key);
-      window.setTimeout(() => setCopied((current) => (current === key ? null : current)), 1600);
+      window.setTimeout(
+        () => setCopied((current) => (current === key ? null : current)),
+        1600
+      );
     });
   };
 
@@ -138,13 +153,13 @@ export function ReferencesSidebarWidget({ references }) {
       className="relative overflow-hidden border-white/[0.08] bg-[#0c0d11] p-5 text-left sm:p-6"
       id="references-sidebar-widget"
     >
-      <div className="pointer-events-none absolute -bottom-16 -right-16 h-40 w-40 rounded-full bg-violet-500/[0.06] blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 -bottom-16 h-40 w-40 rounded-full bg-violet-500/[0.06] blur-3xl" />
       <div className="relative">
         <WidgetHeader
           icon={Users}
           title="References"
           right={
-            <span className="font-mono text-[10px] tracking-wide text-neutral-600">
+            <span className="font-mono text-[11px] tracking-wide text-neutral-600">
               CONTACTS
             </span>
           }

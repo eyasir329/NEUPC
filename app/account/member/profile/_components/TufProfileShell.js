@@ -39,10 +39,7 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import {
-  GlassCard,
-  PageShell,
-} from '@/app/account/_components/ui';
+import { GlassCard, PageShell } from '@/app/account/_components/ui';
 import UserAvatar from '@/app/account/_components/UserAvatar';
 import { cn } from '@/app/_lib/utils/utils';
 import { DEMO_PROFILE } from './demoProfileData';
@@ -149,7 +146,7 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
   return (
     <GlassCard
       padding=""
-      className="group relative overflow-hidden border-white/[0.09] bg-[#0c0d11]"
+      className="group relative overflow-hidden border-white/[0.08] bg-[#0c0d11]"
       id="tuf-identity"
     >
       {/* A restrained accent line gives the card a clear top edge without
@@ -198,7 +195,7 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
                 />
                 {isOnline ? 'Available' : 'Away'}
               </div>
-              <div className="mt-1 font-mono text-[10px] tracking-wide text-neutral-500">
+              <div className="mt-1 font-mono text-[11px] tracking-wide text-neutral-500">
                 MEMBER PROFILE
               </div>
             </div>
@@ -213,7 +210,7 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
                     {name}
                   </h1>
                   <span
-                    className="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-1 text-[10px] font-semibold text-sky-300"
+                    className="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-1 text-[11px] font-semibold text-sky-300"
                     title="Verified NEUPC member"
                   >
                     <BadgeCheck size={12} />
@@ -239,7 +236,7 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
               {isEditable && (
                 <button
                   type="button"
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-neutral-200 transition hover:border-[#B6F36B]/40 hover:bg-[#B6F36B]/10 hover:text-[#B6F36B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B6F36B]/50"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-neutral-200 transition hover:border-[#B6F36B]/40 hover:bg-[#B6F36B]/10 hover:text-[#B6F36B] focus-visible:ring-2 focus-visible:ring-[#B6F36B]/50 focus-visible:outline-none"
                 >
                   <Edit3 size={13} />
                   Edit profile
@@ -249,7 +246,7 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
 
             {/* Academic affiliation */}
             {(university || degree) && (
-              <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3.5">
+              <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3.5">
                 <div className="mt-0.5 shrink-0 rounded-lg border border-[#B6F36B]/20 bg-[#B6F36B]/10 p-2 text-[#B6F36B]">
                   <GraduationCap size={16} />
                 </div>
@@ -269,15 +266,18 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
             )}
 
             {/* Contact and social actions */}
-            <div className="mt-4 flex flex-col gap-3 border-t border-white/[0.07] pt-4 @3xl/profile-sidebar:flex-row @3xl/profile-sidebar:items-center @3xl/profile-sidebar:justify-between">
+            <div className="mt-4 flex flex-col gap-3 border-t border-white/[0.06] pt-4 @3xl/profile-sidebar:flex-row @3xl/profile-sidebar:items-center @3xl/profile-sidebar:justify-between">
               {contactRows.length > 0 && (
                 <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
                   {contactRows.map(({ icon: Icon, label, value, href }) => (
-                    <div key={value} className="group/contact flex w-full min-w-0 items-center gap-1.5 @3xl/profile-sidebar:w-auto">
+                    <div
+                      key={value}
+                      className="group/contact flex w-full min-w-0 items-center gap-1.5 @3xl/profile-sidebar:w-auto"
+                    >
                       <Icon size={13} className="shrink-0 text-neutral-500" />
                       <a
                         href={href}
-                        className="min-w-0 flex-1 truncate text-xs text-neutral-400 transition hover:text-[#B6F36B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 @3xl/profile-sidebar:flex-none @3xl/profile-sidebar:max-w-[16rem]"
+                        className="min-w-0 flex-1 truncate text-xs text-neutral-400 transition hover:text-[#B6F36B] focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none @3xl/profile-sidebar:max-w-[16rem] @3xl/profile-sidebar:flex-none"
                         title={`${label}: ${value}`}
                       >
                         {value}
@@ -288,7 +288,7 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
                         <button
                           type="button"
                           onClick={() => copyToClipboard(value)}
-                          className="shrink-0 rounded p-1 text-neutral-600 transition hover:bg-white/[0.06] hover:text-neutral-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60"
+                          className="shrink-0 rounded p-1 text-neutral-600 transition hover:bg-white/[0.06] hover:text-neutral-300 focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none"
                           title={`Copy ${label.toLowerCase()}`}
                           aria-label={`Copy ${label.toLowerCase()}`}
                         >
@@ -309,28 +309,30 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
                   className="flex shrink-0 flex-wrap items-center gap-1.5"
                   aria-label="Social profiles"
                 >
-                  {socialLinks.map(({ icon: Icon, name: socialName, href, label, hover }) => (
-                    // 36px min touch target; the handle text only appears once
-                    // the column is genuinely wide enough to hold it.
-                    <a
-                      key={href}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`${socialName}: ${label}`}
-                      aria-label={`${socialName}: ${label}`}
-                      className={`inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 text-neutral-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B6F36B]/50 ${hover}`}
-                    >
-                      <Icon size={14} className="shrink-0" />
-                      <span className="hidden max-w-24 truncate font-mono text-[10px] @2xl/profile-sidebar:inline">
-                        {label}
-                      </span>
-                      <ExternalLink
-                        size={10}
-                        className="hidden shrink-0 opacity-50 @2xl/profile-sidebar:inline"
-                      />
-                    </a>
-                  ))}
+                  {socialLinks.map(
+                    ({ icon: Icon, name: socialName, href, label, hover }) => (
+                      // 36px min touch target; the handle text only appears once
+                      // the column is genuinely wide enough to hold it.
+                      <a
+                        key={href}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`${socialName}: ${label}`}
+                        aria-label={`${socialName}: ${label}`}
+                        className={`inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 text-neutral-400 transition focus-visible:ring-2 focus-visible:ring-[#B6F36B]/50 focus-visible:outline-none ${hover}`}
+                      >
+                        <Icon size={14} className="shrink-0" />
+                        <span className="hidden max-w-24 truncate font-mono text-[11px] @2xl/profile-sidebar:inline">
+                          {label}
+                        </span>
+                        <ExternalLink
+                          size={10}
+                          className="hidden shrink-0 opacity-50 @2xl/profile-sidebar:inline"
+                        />
+                      </a>
+                    )
+                  )}
                 </nav>
               )}
             </div>
@@ -341,10 +343,10 @@ function TufIdentityHeader({ user, isEditable = false, isOnline = true }) {
         {academicRows.length > 0 && (
           /* Single column in a narrow rail: at 288px a 4-up grid leaves ~60px
              per cell, which truncates every value to a few characters. */
-          <dl className="mt-6 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-white/[0.07] pt-5 @xs/profile-sidebar:grid-cols-2 @3xl/profile-sidebar:grid-cols-4">
+          <dl className="mt-6 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-white/[0.06] pt-5 @xs/profile-sidebar:grid-cols-2 @3xl/profile-sidebar:grid-cols-4">
             {academicRows.map(({ label, value }) => (
               <div key={label} className="min-w-0">
-                <dt className="font-mono text-[9px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
+                <dt className="font-mono text-[11px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">
                   {label}
                 </dt>
                 <dd
@@ -375,7 +377,7 @@ function ProblemSolvingDonut({ dsa }) {
   if (total === 0) {
     return (
       <div
-        className="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.02] text-[10px] font-mono text-neutral-500"
+        className="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.02] font-mono text-[11px] text-neutral-500"
         aria-label="No DPR data yet"
       >
         N/A
@@ -421,12 +423,16 @@ function ProblemSolvingDonut({ dsa }) {
             strokeWidth="12"
             fill="transparent"
             strokeDasharray={s.d}
-            strokeDashoffset={i > 0 ? -segs.slice(0, i).reduce((sum, x) => sum + parseFloat(x.d), 0) : 0}
+            strokeDashoffset={
+              i > 0
+                ? -segs.slice(0, i).reduce((sum, x) => sum + parseFloat(x.d), 0)
+                : 0
+            }
           />
         ))}
       </svg>
       <div className="pointer-events-none absolute inset-0 grid place-items-center">
-        <span className="font-mono text-[10px] font-bold text-neutral-200 tabular-nums">
+        <span className="font-mono text-[11px] font-bold text-neutral-200 tabular-nums">
           {total}
         </span>
       </div>
@@ -447,16 +453,34 @@ function ProblemDifficultyBars({ dsa }) {
   if (total === 0) return null;
 
   const rows = [
-    { label: 'Easy', count: easy, pct: Math.round((easy / total) * 100), color: 'bg-emerald-400', dot: 'bg-emerald-400' },
-    { label: 'Medium', count: medium, pct: Math.round((medium / total) * 100), color: 'bg-amber-400', dot: 'bg-amber-400' },
-    { label: 'Hard', count: hard, pct: Math.round((hard / total) * 100), color: 'bg-rose-500', dot: 'bg-rose-500' },
+    {
+      label: 'Easy',
+      count: easy,
+      pct: Math.round((easy / total) * 100),
+      color: 'bg-emerald-400',
+      dot: 'bg-emerald-400',
+    },
+    {
+      label: 'Medium',
+      count: medium,
+      pct: Math.round((medium / total) * 100),
+      color: 'bg-amber-400',
+      dot: 'bg-amber-400',
+    },
+    {
+      label: 'Hard',
+      count: hard,
+      pct: Math.round((hard / total) * 100),
+      color: 'bg-rose-500',
+      dot: 'bg-rose-500',
+    },
   ];
 
   return (
     <ul className="grid grid-cols-1 gap-2 border-t border-white/[0.06] pt-4">
       {rows.map((r) => (
         <li key={r.label} className="grid gap-1.5">
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+          <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
             <span className="flex items-center gap-1.5 text-neutral-300">
               <span className={`h-1.5 w-1.5 rounded-full ${r.dot}`} />
               {r.label}
@@ -507,9 +531,15 @@ function TufStatsHero() {
   })();
 
   const solvedGoal = 1500;
-  const solvedProgress = Math.min(100, Math.round((s.totalSolved / solvedGoal) * 100));
+  const solvedProgress = Math.min(
+    100,
+    Math.round((s.totalSolved / solvedGoal) * 100)
+  );
   const currentStreakGoal = 30;
-  const streakProgress = Math.min(100, Math.round((s.currentStreak / currentStreakGoal) * 100));
+  const streakProgress = Math.min(
+    100,
+    Math.round((s.currentStreak / currentStreakGoal) * 100)
+  );
 
   const secondaryStats = [
     {
@@ -564,15 +594,18 @@ function TufStatsHero() {
     >
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-neutral-500 uppercase">
+          <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-neutral-500 uppercase">
             Progress snapshot
           </p>
-          <h2 id="profile-stats-title" className="mt-1 text-sm font-semibold text-neutral-200">
+          <h2
+            id="profile-stats-title"
+            className="mt-1 text-sm font-semibold text-neutral-200"
+          >
             Your activity at a glance
           </h2>
         </div>
         {s.currentStreak > 0 && (
-          <span className="hidden shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1 font-mono text-[10px] font-semibold whitespace-nowrap text-emerald-300 @[30rem]:inline-flex @[48rem]:px-3 @[48rem]:py-1.5">
+          <span className="hidden shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-1 font-mono text-[11px] font-semibold whitespace-nowrap text-emerald-300 @[30rem]:inline-flex @[48rem]:px-3 @[48rem]:py-1.5">
             <span className="mr-1.5 h-1.5 w-1.5 self-center rounded-full bg-emerald-400" />
             Active learner
           </span>
@@ -595,14 +628,16 @@ function TufStatsHero() {
                   <Code2 size={17} />
                 </span>
                 <div>
-                  <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-neutral-500 uppercase">
+                  <p className="font-mono text-[11px] font-bold tracking-[0.16em] text-neutral-500 uppercase">
                     Problem solving
                   </p>
-                  <p className="mt-0.5 text-xs text-neutral-400">Across tracked platforms</p>
+                  <p className="mt-0.5 text-xs text-neutral-400">
+                    Across tracked platforms
+                  </p>
                 </div>
               </div>
               {solvedThisWeek > 0 && (
-                <span className="shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-[10px] font-bold whitespace-nowrap text-emerald-300">
+                <span className="shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 font-mono text-[11px] font-bold whitespace-nowrap text-emerald-300">
                   +{solvedThisWeek} this week
                 </span>
               )}
@@ -621,7 +656,7 @@ function TufStatsHero() {
                     solved
                   </span>
                 </div>
-                <p className="mt-1 font-mono text-[10px] text-neutral-500">
+                <p className="mt-1 font-mono text-[11px] text-neutral-500">
                   Across {Object.keys(DEMO_PROFILE.dsa).length} platform
                   {Object.keys(DEMO_PROFILE.dsa).length === 1 ? '' : 's'}
                 </p>
@@ -635,9 +670,13 @@ function TufStatsHero() {
             <ProblemDifficultyBars dsa={DEMO_PROFILE.dsa} />
 
             <div className="border-t border-white/[0.06] pt-4">
-              <div className="mb-2 flex items-center justify-between gap-3 font-mono text-[10px]">
-                <span className="text-neutral-500">Progress to {solvedGoal.toLocaleString()}</span>
-                <span className="font-bold text-[#B6F36B]">{solvedProgress}%</span>
+              <div className="mb-2 flex items-center justify-between gap-3 font-mono text-[11px]">
+                <span className="text-neutral-500">
+                  Progress to {solvedGoal.toLocaleString()}
+                </span>
+                <span className="font-bold text-[#B6F36B]">
+                  {solvedProgress}%
+                </span>
               </div>
               <div
                 className="h-2 overflow-hidden rounded-full border border-white/[0.06] bg-white/[0.06]"
@@ -661,46 +700,70 @@ function TufStatsHero() {
             wide, which collided the value, unit and percentage. Above 42rem the
             cluster sits beside the primary card, so it returns to a stack. */}
         <dl className="grid grid-cols-1 gap-3 @[34rem]:grid-cols-3 @[42rem]:grid-cols-1">
-          {secondaryStats.map(({ icon: Icon, label, value, unit, detail, progress, accent, bar, iconBox }) => (
-            <div
-              key={label}
-              className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0d11] p-4 transition-colors hover:border-white/[0.15] hover:bg-white/[0.02] @[24rem]:p-4 @[48rem]:p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <dt className="min-w-0 truncate font-mono text-[10px] font-bold tracking-[0.12em] text-neutral-500 uppercase">
-                  {label}
-                </dt>
-                <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${iconBox} ${accent}`}>
-                  <Icon size={13} />
-                </span>
-              </div>
-              <dd className="mt-3 flex items-baseline gap-1.5">
-                <span className={`text-2xl font-black tabular-nums ${accent}`}>{value}</span>
-                <span className="font-mono text-[10px] font-medium text-neutral-600">{unit}</span>
-              </dd>
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="truncate text-[11px] text-neutral-500">{detail}</span>
+          {secondaryStats.map(
+            ({
+              icon: Icon,
+              label,
+              value,
+              unit,
+              detail,
+              progress,
+              accent,
+              bar,
+              iconBox,
+            }) => (
+              <div
+                key={label}
+                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0d11] p-4 transition-colors hover:border-white/[0.14] hover:bg-white/[0.02] @[24rem]:p-4 @[48rem]:p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="min-w-0 truncate font-mono text-[11px] font-bold tracking-[0.12em] text-neutral-500 uppercase">
+                    {label}
+                  </dt>
+                  <span
+                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${iconBox} ${accent}`}
+                  >
+                    <Icon size={13} />
+                  </span>
+                </div>
+                <dd className="mt-3 flex items-baseline gap-1.5">
+                  <span
+                    className={`text-2xl font-black tabular-nums ${accent}`}
+                  >
+                    {value}
+                  </span>
+                  <span className="font-mono text-[11px] font-medium text-neutral-600">
+                    {unit}
+                  </span>
+                </dd>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] text-neutral-500">
+                    {detail}
+                  </span>
+                  {progress !== null && (
+                    <span className="font-mono text-[11px] text-neutral-600">
+                      {progress}%
+                    </span>
+                  )}
+                </div>
                 {progress !== null && (
-                  <span className="font-mono text-[10px] text-neutral-600">{progress}%</span>
+                  <div
+                    className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"
+                    role="progressbar"
+                    aria-valuenow={progress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${label}: ${progress}%`}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${bar}`}
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
                 )}
               </div>
-              {progress !== null && (
-                <div
-                  className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"
-                  role="progressbar"
-                  aria-valuenow={progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${label}: ${progress}%`}
-                >
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${bar}`}
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
+            )
+          )}
         </dl>
       </div>
     </section>
@@ -729,7 +792,9 @@ function TufSkillsCard() {
           title="Expertise"
           right={
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[10px] tracking-wide text-neutral-600">SKILLS</span>
+              <span className="font-mono text-[11px] tracking-wide text-neutral-600">
+                SKILLS
+              </span>
               <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-400">
                 {skills.length}
               </span>
@@ -739,15 +804,23 @@ function TufSkillsCard() {
 
         <div className="space-y-4">
           {visibleGroups.map((group) => (
-            <div key={group.label} className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3.5 transition-colors hover:border-white/[0.12] hover:bg-white/[0.04]">
+            <div
+              key={group.label}
+              className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04]"
+            >
               <div className="mb-2.5 flex items-center justify-between">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', group.dot)} />
-                  <span className="truncate font-mono text-[10px] font-bold tracking-[0.14em] text-neutral-500 uppercase">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 shrink-0 rounded-full',
+                      group.dot
+                    )}
+                  />
+                  <span className="truncate font-mono text-[11px] font-bold tracking-[0.14em] text-neutral-500 uppercase">
                     {group.label}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] font-semibold text-neutral-500 tabular-nums">
+                <span className="font-mono text-[11px] font-semibold text-neutral-500 tabular-nums">
                   {group.items.length}
                 </span>
               </div>
@@ -770,7 +843,7 @@ function TufSkillsCard() {
           {hiddenCount > 0 && (
             <button
               type="button"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] py-2 font-mono text-[11px] font-semibold text-neutral-500 transition hover:border-[#B6F36B]/30 hover:text-[#B6F36B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] py-2 font-mono text-[11px] font-semibold text-neutral-500 transition hover:border-[#B6F36B]/30 hover:text-[#B6F36B] focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none"
             >
               Show {hiddenCount} more categor{hiddenCount === 1 ? 'y' : 'ies'}
             </button>
@@ -800,10 +873,31 @@ function groupSkills(skills) {
 }
 
 const SKILL_KEYWORDS = [
-  { label: 'Languages', match: ['c', 'c++', 'java', 'python', 'javascript', 'typescript', 'go', 'rust'] },
-  { label: 'Frameworks', match: ['react', 'next', 'node', 'express', 'vite', 'graphql'] },
-  { label: 'Databases', match: ['postgres', 'mongodb', 'redis', 'mysql', 'sql'] },
-  { label: 'DevOps', match: ['docker', 'kubernetes', 'aws', 'gcp', 'azure', 'ci/cd'] },
+  {
+    label: 'Languages',
+    match: [
+      'c',
+      'c++',
+      'java',
+      'python',
+      'javascript',
+      'typescript',
+      'go',
+      'rust',
+    ],
+  },
+  {
+    label: 'Frameworks',
+    match: ['react', 'next', 'node', 'express', 'vite', 'graphql'],
+  },
+  {
+    label: 'Databases',
+    match: ['postgres', 'mongodb', 'redis', 'mysql', 'sql'],
+  },
+  {
+    label: 'DevOps',
+    match: ['docker', 'kubernetes', 'aws', 'gcp', 'azure', 'ci/cd'],
+  },
   { label: 'Tools', match: ['git', 'linux', 'bash', 'shell'] },
 ];
 
@@ -847,22 +941,13 @@ function TufCard({ children, className = '', id }) {
 }
 
 /** Section heading row matching TUF's bold uppercase title + thin divider. */
+/**
+ * Page-level section heading. Delegates to the shared `WidgetHeader` so the
+ * type scale and accent stay in one place; only the semantic level differs
+ * (`h2` here, since these head page sections rather than cards).
+ */
 function TufSectionHeading({ icon: Icon, title, right }) {
-  return (
-    <div className="mb-5 flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-      <div className="flex items-center gap-2.5">
-        {Icon ? (
-          <Icon size={16} className="text-[#B6F36B] shrink-0" />
-        ) : (
-          <span className="h-1.5 w-1.5 rounded-full bg-[#B6F36B]" />
-        )}
-        <h2 className="font-mono text-sm font-black tracking-widest text-[#B6F36B] uppercase">
-          {title}
-        </h2>
-      </div>
-      {right}
-    </div>
-  );
+  return <WidgetHeader as="h2" icon={Icon} title={title} right={right} />;
 }
 
 /** Subtle divider that visually groups sidebar cards into themed sections. */
@@ -870,7 +955,7 @@ function SidebarSectionLabel({ children }) {
   return (
     <div className="flex items-center gap-2 px-1 pt-2 pb-1">
       <span className="h-1 w-1 rounded-full bg-neutral-700" />
-      <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-neutral-600 uppercase">
+      <span className="font-mono text-[11px] font-bold tracking-[0.18em] text-neutral-600 uppercase">
         {children}
       </span>
       <span className="h-px flex-1 bg-gradient-to-r from-white/[0.06] to-transparent" />
@@ -956,10 +1041,7 @@ export default function TufProfileShell({ user }) {
               (heatmap → contests → topics → achievements) so the coursework
               view reads as a separate concern rather than interrupting them. */}
           <TufCard id="tuf-subjects">
-            <TufSectionHeading
-              icon={GraduationCap}
-              title="Subject Mastery"
-            />
+            <TufSectionHeading icon={GraduationCap} title="Subject Mastery" />
             <SubjectMasteryWidget subjectProgress={p.subjectProgress} />
           </TufCard>
 
@@ -979,7 +1061,10 @@ export default function TufProfileShell({ user }) {
 
           {/* Work Experience */}
           <TufCard id="tuf-work">
-            <TufSectionHeading icon={Briefcase} title="Professional Experience" />
+            <TufSectionHeading
+              icon={Briefcase}
+              title="Professional Experience"
+            />
             <WorkExperienceWidget items={p.workExperience} />
           </TufCard>
 
@@ -999,7 +1084,10 @@ export default function TufProfileShell({ user }) {
 
           {/* Extracurricular */}
           <TufCard id="tuf-extracurricular">
-            <TufSectionHeading icon={Sparkles} title="Co-Curricular Activities" />
+            <TufSectionHeading
+              icon={Sparkles}
+              title="Co-Curricular Activities"
+            />
             <ExtracurricularAndHobbiesWidget
               extracurriculars={p.extracurriculars}
             />

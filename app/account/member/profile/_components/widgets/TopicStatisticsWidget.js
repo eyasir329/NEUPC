@@ -48,7 +48,9 @@ const PROFICIENCY = [
 ];
 
 function proficiencyOf(pct) {
-  return PROFICIENCY.find((p) => pct >= p.min) ?? PROFICIENCY[PROFICIENCY.length - 1];
+  return (
+    PROFICIENCY.find((p) => pct >= p.min) ?? PROFICIENCY[PROFICIENCY.length - 1]
+  );
 }
 
 /**
@@ -56,8 +58,14 @@ function proficiencyOf(pct) {
  * attribute of a solved problem and hover does not exist on touch.
  */
 const DIFFICULTY = {
-  Easy: { glyph: 'E', tone: 'text-emerald-300 border-emerald-400/25 bg-emerald-400/10' },
-  Medium: { glyph: 'M', tone: 'text-amber-300 border-amber-400/25 bg-amber-400/10' },
+  Easy: {
+    glyph: 'E',
+    tone: 'text-emerald-300 border-emerald-400/25 bg-emerald-400/10',
+  },
+  Medium: {
+    glyph: 'M',
+    tone: 'text-amber-300 border-amber-400/25 bg-amber-400/10',
+  },
   Hard: { glyph: 'H', tone: 'text-rose-300 border-rose-400/25 bg-rose-400/10' },
 };
 
@@ -92,12 +100,12 @@ function ProblemChip({ problem }) {
       rel="noopener noreferrer"
       aria-label={`${problem.title} — ${problem.difficulty || 'unrated'} on ${problem.platform} (opens in a new tab)`}
       title={`${problem.platform}${problem.solvedAt ? ` · solved ${problem.solvedAt}` : ''}`}
-      className="group/chip inline-flex max-w-full items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.025] py-1 pr-2 pl-1.5 font-mono text-[11px] text-neutral-300 transition-colors hover:border-[#B6F36B]/30 hover:bg-[#B6F36B]/10 hover:text-[#B6F36B] focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none"
+      className="group/chip inline-flex max-w-full items-center gap-1.5 rounded-md border border-white/[0.06] bg-white/[0.025] py-1 pr-2 pl-1.5 font-mono text-[11px] text-neutral-300 transition-colors hover:border-[#B6F36B]/30 hover:bg-[#B6F36B]/10 hover:text-[#B6F36B] focus-visible:ring-1 focus-visible:ring-[#B6F36B]/60 focus-visible:outline-none"
     >
       {d && (
         <span
           aria-hidden
-          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[9px] font-bold ${d.tone}`}
+          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold ${d.tone}`}
         >
           {d.glyph}
         </span>
@@ -121,9 +129,9 @@ function TopicCard({ topic, expanded, onToggle }) {
   const ranked = useMemo(
     () =>
       [...(topic.problems || [])].sort((a, b) =>
-        String(b.solvedAt || '').localeCompare(String(a.solvedAt || '')),
+        String(b.solvedAt || '').localeCompare(String(a.solvedAt || ''))
       ),
-    [topic.problems],
+    [topic.problems]
   );
   const problems = ranked.slice(0, MAX_PROBLEMS_PER_TOPIC);
 
@@ -136,8 +144,8 @@ function TopicCard({ topic, expanded, onToggle }) {
     <article
       className={`flex flex-col rounded-2xl border transition-colors ${
         expanded
-          ? 'border-white/[0.12] bg-white/[0.035]'
-          : 'border-white/[0.06] bg-white/[0.015] hover:border-white/[0.12] hover:bg-white/[0.03]'
+          ? 'border-white/[0.14] bg-white/[0.035]'
+          : 'border-white/[0.06] bg-white/[0.015] hover:border-white/[0.14] hover:bg-white/[0.03]'
       }`}
     >
       <button
@@ -159,7 +167,9 @@ function TopicCard({ topic, expanded, onToggle }) {
             </h3>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className={`font-mono text-base font-bold tabular-nums ${prof.text}`}>
+            <span
+              className={`font-mono text-base font-bold tabular-nums ${prof.text}`}
+            >
               {pct}%
             </span>
             {hasProblems && (
@@ -187,7 +197,9 @@ function TopicCard({ topic, expanded, onToggle }) {
         </div>
 
         <p className="font-mono text-[11px] text-neutral-400">
-          <span className="font-bold text-neutral-200 tabular-nums">{topic.solved}</span>
+          <span className="font-bold text-neutral-200 tabular-nums">
+            {topic.solved}
+          </span>
           <span className="text-neutral-500"> / </span>
           <span className="tabular-nums">{topic.total}</span>
           <span className="ml-1 text-neutral-500">solved</span>
@@ -198,7 +210,10 @@ function TopicCard({ topic, expanded, onToggle }) {
       </button>
 
       {hasProblems && expanded && (
-        <div id={panelId} className="border-t border-white/[0.06] px-4 pt-3 pb-4 sm:px-5">
+        <div
+          id={panelId}
+          className="border-t border-white/[0.06] px-4 pt-3 pb-4 sm:px-5"
+        >
           <p className="mb-2 font-mono text-[11px] font-bold tracking-[0.12em] text-neutral-500 uppercase">
             Recent solves
           </p>
@@ -207,7 +222,7 @@ function TopicCard({ topic, expanded, onToggle }) {
               <ProblemChip key={p.id} problem={p} />
             ))}
             {hiddenCount > 0 && (
-              <span className="inline-flex items-center rounded-md border border-dashed border-white/[0.1] px-2 py-1 font-mono text-[11px] text-neutral-400">
+              <span className="inline-flex items-center rounded-md border border-dashed border-white/[0.08] px-2 py-1 font-mono text-[11px] text-neutral-400">
                 +{hiddenCount} more solved
               </span>
             )}
@@ -222,11 +237,15 @@ function TopicCard({ topic, expanded, onToggle }) {
 function SummaryStat({ icon: Icon, label, value, tone = 'text-neutral-200' }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      {Icon && <Icon size={13} aria-hidden className="shrink-0 text-neutral-500" />}
+      {Icon && (
+        <Icon size={13} aria-hidden className="shrink-0 text-neutral-500" />
+      )}
       <span className="font-mono text-[11px] tracking-wide text-neutral-500 uppercase">
         {label}
       </span>
-      <span className={`min-w-0 truncate font-mono text-[11px] font-bold ${tone}`}>
+      <span
+        className={`min-w-0 truncate font-mono text-[11px] font-bold ${tone}`}
+      >
         {value}
       </span>
     </div>
@@ -253,7 +272,7 @@ export function TopicStatisticsWidget({ subjectProgress, topics: topicsProp }) {
           solved: Math.max(0, t.solved ?? 0),
           pct: percentOf(t.solved, t.total),
         })),
-    [allTopics],
+    [allTopics]
   );
 
   const summary = useMemo(() => {
@@ -298,7 +317,9 @@ export function TopicStatisticsWidget({ subjectProgress, topics: topicsProp }) {
           old header that merely disclosed internal display caps. */}
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
         <div className="flex items-baseline gap-2">
-          <span className={`font-mono text-2xl font-bold tabular-nums ${overall.text}`}>
+          <span
+            className={`font-mono text-2xl font-bold tabular-nums ${overall.text}`}
+          >
             {summary.pct}%
           </span>
           <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
@@ -335,16 +356,20 @@ export function TopicStatisticsWidget({ subjectProgress, topics: topicsProp }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter topics…"
             aria-label="Filter topics by name"
-            className="w-full rounded-lg border border-white/[0.07] bg-white/[0.02] py-2 pr-3 pl-8 font-mono text-[11px] text-neutral-200 placeholder:text-neutral-500 focus:border-[#B6F36B]/30 focus-visible:ring-1 focus-visible:ring-[#B6F36B]/40 focus-visible:outline-none"
+            className="w-full rounded-lg border border-white/[0.06] bg-white/[0.02] py-2 pr-3 pl-8 font-mono text-[11px] text-neutral-200 placeholder:text-neutral-500 focus:border-[#B6F36B]/30 focus-visible:ring-1 focus-visible:ring-[#B6F36B]/40 focus-visible:outline-none"
           />
         </div>
         <div className="flex items-center gap-1.5">
-          <ArrowDownWideNarrow size={13} aria-hidden className="text-neutral-500" />
+          <ArrowDownWideNarrow
+            size={13}
+            aria-hidden
+            className="text-neutral-500"
+          />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label="Sort topics"
-            className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-2 py-2 font-mono text-[11px] font-bold text-neutral-200 focus:border-[#B6F36B]/30 focus-visible:ring-1 focus-visible:ring-[#B6F36B]/40 focus-visible:outline-none"
+            className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-2 font-mono text-[11px] font-bold text-neutral-200 focus:border-[#B6F36B]/30 focus-visible:ring-1 focus-visible:ring-[#B6F36B]/40 focus-visible:outline-none"
           >
             {Object.entries(SORTS).map(([key, s]) => (
               <option key={key} value={key} className="bg-[#110f15]">

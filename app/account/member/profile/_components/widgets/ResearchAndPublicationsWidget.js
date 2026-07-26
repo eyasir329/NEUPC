@@ -97,7 +97,7 @@ export function ResearchAndPublicationsWidget({ research, publications }) {
                   </ul>
 
                   {item.skills && item.skills.length > 0 && (
-                    <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.05] pt-3">
+                    <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
                       {item.skills.map((skill) => (
                         <span
                           key={skill}
@@ -166,13 +166,13 @@ export function ResearchAndPublicationsWidget({ research, publications }) {
                   </p>
 
                   {item.description && (
-                    <p className="mt-2.5 rounded-lg border border-white/[0.04] bg-[#0e0c12]/60 p-3 text-sm leading-relaxed text-neutral-400">
+                    <p className="mt-2.5 rounded-lg border border-white/[0.06] bg-[#0e0c12]/60 p-3 text-sm leading-relaxed text-neutral-400">
                       {item.description}
                     </p>
                   )}
 
                   {item.doiOrUrl && (
-                    <div className="mt-3 border-t border-white/[0.05] pt-3">
+                    <div className="mt-3 border-t border-white/[0.06] pt-3">
                       <a
                         href={item.doiOrUrl}
                         target="_blank"

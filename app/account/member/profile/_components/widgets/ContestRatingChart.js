@@ -30,7 +30,8 @@ const FALLBACK_COLOR = '#a3a3a3';
 /** Narrowest each contest may render before the chart starts scrolling. */
 const MIN_PX_PER_POINT = 26;
 
-const metaFor = (host) => PLATFORM_META[host] || { short: '??', color: FALLBACK_COLOR };
+const metaFor = (host) =>
+  PLATFORM_META[host] || { short: '??', color: FALLBACK_COLOR };
 
 /** Parse "+36" / "-12" / "36" into a signed number. */
 function parseDelta(rating) {
@@ -118,7 +119,9 @@ export function ContestRatingChart({ contests, className = '' }) {
   const maxPoints = Math.max(1, ...platforms.map((p) => series[p].length));
   const width = Math.max(320, maxPoints * STEP + PAD_LEFT + PAD_RIGHT);
 
-  const allValues = platforms.flatMap((p) => series[p].map((d) => d.cumulative));
+  const allValues = platforms.flatMap((p) =>
+    series[p].map((d) => d.cumulative)
+  );
   const rawMin = Math.min(0, ...allValues);
   const rawMax = Math.max(0, ...allValues);
   // Pad the domain by 10% so points never sit on the frame, then round to a
@@ -131,13 +134,16 @@ export function ContestRatingChart({ contests, className = '' }) {
   const xAt = (step) => PAD_LEFT + step * STEP - STEP / 2;
   const yAt = (v) =>
     PAD_TOP +
-    (1 - (v - yMin) / Math.max(1, yMax - yMin)) * (HEIGHT - PAD_TOP - PAD_BOTTOM);
+    (1 - (v - yMin) / Math.max(1, yMax - yMin)) *
+      (HEIGHT - PAD_TOP - PAD_BOTTOM);
 
   const yTicks = [];
   for (let v = yMin; v <= yMax; v += stepSize) yTicks.push(v);
 
   const buildPath = (points) =>
-    points.map((d, i) => `${i === 0 ? 'M' : 'L'}${xAt(d.x)},${yAt(d.cumulative)}`).join(' ');
+    points
+      .map((d, i) => `${i === 0 ? 'M' : 'L'}${xAt(d.x)},${yAt(d.cumulative)}`)
+      .join(' ');
 
   const buildAreaPath = (points) => {
     if (points.length === 0) return '';
@@ -211,7 +217,9 @@ export function ContestRatingChart({ contests, className = '' }) {
           viewBox={`0 0 ${width} ${HEIGHT}`}
           preserveAspectRatio="xMidYMid meet"
           className="block h-[13.75rem] w-full @2xl:h-64 @4xl:h-72"
-          style={{ minWidth: `${Math.min(width, maxPoints * MIN_PX_PER_POINT + PAD_LEFT + PAD_RIGHT)}px` }}
+          style={{
+            minWidth: `${Math.min(width, maxPoints * MIN_PX_PER_POINT + PAD_LEFT + PAD_RIGHT)}px`,
+          }}
           role="img"
           aria-label={`Cumulative contest rating change across ${platforms.join(', ')}`}
         >
@@ -225,8 +233,16 @@ export function ContestRatingChart({ contests, className = '' }) {
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor={metaFor(p).color} stopOpacity="0.22" />
-                <stop offset="100%" stopColor={metaFor(p).color} stopOpacity="0" />
+                <stop
+                  offset="0%"
+                  stopColor={metaFor(p).color}
+                  stopOpacity="0.22"
+                />
+                <stop
+                  offset="100%"
+                  stopColor={metaFor(p).color}
+                  stopOpacity="0"
+                />
               </linearGradient>
             ))}
           </defs>
@@ -238,7 +254,9 @@ export function ContestRatingChart({ contests, className = '' }) {
                 x2={width - PAD_RIGHT}
                 y1={yAt(v)}
                 y2={yAt(v)}
-                className={v === 0 ? 'stroke-white/[0.14]' : 'stroke-white/[0.05]'}
+                className={
+                  v === 0 ? 'stroke-white/[0.14]' : 'stroke-white/[0.05]'
+                }
                 strokeDasharray={v === 0 ? undefined : '2 4'}
               />
               <text
@@ -276,7 +294,10 @@ export function ContestRatingChart({ contests, className = '' }) {
             const { color } = metaFor(p);
             return (
               <g key={`line-${p}`}>
-                <path d={buildAreaPath(points)} fill={`url(#grad-${p}-${reactId})`} />
+                <path
+                  d={buildAreaPath(points)}
+                  fill={`url(#grad-${p}-${reactId})`}
+                />
                 <path
                   d={buildPath(points)}
                   fill="none"
@@ -310,7 +331,7 @@ export function ContestRatingChart({ contests, className = '' }) {
                         tabIndex={0}
                         role="button"
                         aria-label={`${d.host}, ${d.name}, ${d.delta >= 0 ? '+' : ''}${d.delta} rating`}
-                        className="cursor-pointer outline-none focus-visible:stroke-white/40 [--tw-ring-color:transparent]"
+                        className="cursor-pointer [--tw-ring-color:transparent] outline-none focus-visible:stroke-white/40"
                         strokeWidth="1"
                         onMouseEnter={(e) => showTip(e, d)}
                         onMouseLeave={hideTip}
@@ -332,14 +353,17 @@ export function ContestRatingChart({ contests, className = '' }) {
           available — this panel is narrow on mobile and very wide at 2560px. */}
       <dl
         className="mt-3 grid gap-2 border-t border-white/[0.06] pt-3"
-        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr))' }}
+        style={{
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr))',
+        }}
       >
         {stats.map((s) => {
           const { color, short } = metaFor(s.host);
           return (
             <div
               key={s.host}
-              className="min-w-0 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2.5"
+              className="min-w-0 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5"
             >
               <dt className="flex items-center gap-1.5">
                 <span
@@ -351,7 +375,7 @@ export function ContestRatingChart({ contests, className = '' }) {
                   {s.host}
                 </span>
                 <span
-                  className="ml-auto shrink-0 font-mono text-[10px] font-bold"
+                  className="ml-auto shrink-0 font-mono text-[11px] font-bold"
                   style={{ color }}
                   aria-hidden="true"
                 >
@@ -364,16 +388,18 @@ export function ContestRatingChart({ contests, className = '' }) {
                     s.net > 0
                       ? 'text-emerald-400'
                       : s.net < 0
-                      ? 'text-rose-400'
-                      : 'text-neutral-300'
+                        ? 'text-rose-400'
+                        : 'text-neutral-300'
                   }`}
                 >
                   {s.net > 0 ? '+' : ''}
                   {s.net}
                 </span>
-                <span className="ml-1 font-mono text-[10px] text-neutral-500">net</span>
+                <span className="ml-1 font-mono text-[11px] text-neutral-500">
+                  net
+                </span>
               </dd>
-              <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-neutral-500">
+              <dd className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-neutral-500">
                 <span className="tabular-nums">
                   {s.contests} contest{s.contests === 1 ? '' : 's'}
                 </span>
@@ -382,7 +408,11 @@ export function ContestRatingChart({ contests, className = '' }) {
                 </span>
                 <span className="tabular-nums">
                   best{' '}
-                  <span className={s.best > 0 ? 'text-emerald-400/80' : 'text-neutral-400'}>
+                  <span
+                    className={
+                      s.best > 0 ? 'text-emerald-400/80' : 'text-neutral-400'
+                    }
+                  >
                     {s.best > 0 ? '+' : ''}
                     {s.best}
                   </span>
@@ -411,7 +441,7 @@ export function ContestRatingChart({ contests, className = '' }) {
           }}
         >
           <p
-            className="font-mono text-[10px] font-bold tracking-wide uppercase"
+            className="font-mono text-[11px] font-bold tracking-wide uppercase"
             style={{ color: metaFor(tip.point.host).color }}
           >
             {tip.point.host}
@@ -421,16 +451,19 @@ export function ContestRatingChart({ contests, className = '' }) {
           </p>
           <p className="mt-1 font-mono text-[11px] text-neutral-400">
             #{tip.point.x} ·{' '}
-            <span className={tip.point.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+            <span
+              className={
+                tip.point.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              }
+            >
               {tip.point.delta >= 0 ? '+' : ''}
               {tip.point.delta}
             </span>{' '}
-            · net{' '}
-            {tip.point.cumulative >= 0 ? '+' : ''}
+            · net {tip.point.cumulative >= 0 ? '+' : ''}
             {tip.point.cumulative}
           </p>
           {tip.point.rank && (
-            <p className="mt-0.5 font-mono text-[10px] text-neutral-500">
+            <p className="mt-0.5 font-mono text-[11px] text-neutral-500">
               {tip.point.rank}
             </p>
           )}

@@ -2,7 +2,13 @@
 
 import { useState, useMemo } from 'react';
 
-export function SubmissionHeatmap({ activity, username, handles, activePlatform, setActivePlatform }) {
+export function SubmissionHeatmap({
+  activity,
+  username,
+  handles,
+  activePlatform,
+  setActivePlatform,
+}) {
   const [hoveredDay, setHoveredDay] = useState(null);
 
   // Years available in the activity data, newest first. Falls back to the
@@ -27,9 +33,12 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
   // string so the <select> can serialize it cleanly.
   const [range, setRange] = useState('last12');
   const defaultRange = `year:${availableYears[0]}`;
-  const effectiveRange = range === 'last12' || (range.startsWith('year:') && availableYears.includes(Number.parseInt(range.slice(5), 10)))
-    ? range
-    : defaultRange;
+  const effectiveRange =
+    range === 'last12' ||
+    (range.startsWith('year:') &&
+      availableYears.includes(Number.parseInt(range.slice(5), 10)))
+      ? range
+      : defaultRange;
 
   const daysToShow = useMemo(() => {
     if (effectiveRange === 'last12') return 364;
@@ -52,7 +61,9 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
     // the calendar reads naturally left-to-right (Jan -> Dec). For the
     // rolling 12-month window, anchor to today and walk back.
     const startDate = new Date(
-      effectiveRange === 'last12' ? today : new Date(Number.parseInt(effectiveRange.slice(5), 10), 11, 31)
+      effectiveRange === 'last12'
+        ? today
+        : new Date(Number.parseInt(effectiveRange.slice(5), 10), 11, 31)
     );
     if (effectiveRange === 'last12') {
       startDate.setDate(today.getDate() - (totalCellsNum - 1));
@@ -65,35 +76,36 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
       currentDate.setDate(startDate.getDate() + i);
       const dateStr = currentDate.toISOString().split('T')[0];
 
-      const count = activePlatform === 'combined'
-        ? (activity.leetcode[dateStr] || 0) +
-          (activity.codeforces[dateStr] || 0) +
-          (activity.codechef[dateStr] || 0) +
-          (activity.atcoder[dateStr] || 0)
-        : activePlatform === 'combined_github'
-        ? (activity.leetcode[dateStr] || 0) +
-          (activity.codeforces[dateStr] || 0) +
-          (activity.codechef[dateStr] || 0) +
-          (activity.atcoder[dateStr] || 0) +
-          (activity.github[dateStr] || 0)
-        : activePlatform === 'combined_tasks'
-        ? (activity.leetcode[dateStr] || 0) +
-          (activity.codeforces[dateStr] || 0) +
-          (activity.codechef[dateStr] || 0) +
-          (activity.atcoder[dateStr] || 0) +
-          (activity.github[dateStr] || 0) +
-          (activity.todolist?.[dateStr] || 0)
-        : activePlatform === 'combined_all'
-        ? (activity.leetcode[dateStr] || 0) +
-          (activity.codeforces[dateStr] || 0) +
-          (activity.codechef[dateStr] || 0) +
-          (activity.atcoder[dateStr] || 0) +
-          (activity.github[dateStr] || 0) +
-          (activity.todolist?.[dateStr] || 0) +
-          (activity.courseWatchTime?.[dateStr] || 0)
-        : activePlatform === 'course_watch_time'
-        ? activity.courseWatchTime?.[dateStr] || 0
-        : activity[activePlatform]?.[dateStr] || 0;
+      const count =
+        activePlatform === 'combined'
+          ? (activity.leetcode[dateStr] || 0) +
+            (activity.codeforces[dateStr] || 0) +
+            (activity.codechef[dateStr] || 0) +
+            (activity.atcoder[dateStr] || 0)
+          : activePlatform === 'combined_github'
+            ? (activity.leetcode[dateStr] || 0) +
+              (activity.codeforces[dateStr] || 0) +
+              (activity.codechef[dateStr] || 0) +
+              (activity.atcoder[dateStr] || 0) +
+              (activity.github[dateStr] || 0)
+            : activePlatform === 'combined_tasks'
+              ? (activity.leetcode[dateStr] || 0) +
+                (activity.codeforces[dateStr] || 0) +
+                (activity.codechef[dateStr] || 0) +
+                (activity.atcoder[dateStr] || 0) +
+                (activity.github[dateStr] || 0) +
+                (activity.todolist?.[dateStr] || 0)
+              : activePlatform === 'combined_all'
+                ? (activity.leetcode[dateStr] || 0) +
+                  (activity.codeforces[dateStr] || 0) +
+                  (activity.codechef[dateStr] || 0) +
+                  (activity.atcoder[dateStr] || 0) +
+                  (activity.github[dateStr] || 0) +
+                  (activity.todolist?.[dateStr] || 0) +
+                  (activity.courseWatchTime?.[dateStr] || 0)
+                : activePlatform === 'course_watch_time'
+                  ? activity.courseWatchTime?.[dateStr] || 0
+                  : activity[activePlatform]?.[dateStr] || 0;
 
       cells.push({
         date: currentDate,
@@ -124,7 +136,10 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
       const representativeCell = col[0];
       if (representativeCell && representativeCell.month !== lastMonth) {
         lastMonth = representativeCell.month;
-        if (labels.length === 0 || colIndex - labels[labels.length - 1].colIndex > 2) {
+        if (
+          labels.length === 0 ||
+          colIndex - labels[labels.length - 1].colIndex > 2
+        ) {
           labels.push({ text: representativeCell.month, colIndex });
         }
       }
@@ -135,7 +150,10 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
 
   const stats = useMemo(() => {
     const activeDates = gridCells.filter((cell) => cell.count > 0);
-    const totalSubmissions = gridCells.reduce((sum, cell) => sum + cell.count, 0);
+    const totalSubmissions = gridCells.reduce(
+      (sum, cell) => sum + cell.count,
+      0
+    );
     const activeDaysCount = activeDates.length;
 
     const sortedActiveDateStrs = Array.from(
@@ -173,17 +191,25 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
   }, [gridCells]);
 
   const getColorClass = (count) => {
-    if (count === 0) return 'bg-white/[0.025] hover:bg-white/[0.08] border border-white/[0.02]';
-    if (count === 1) return 'bg-emerald-950/70 hover:bg-emerald-900/90 border border-emerald-900/40 text-white';
-    if (count === 2) return 'bg-emerald-800/80 hover:bg-emerald-700/90 border border-emerald-700/40 text-white';
-    if (count <= 4) return 'bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-500/40 text-white shadow-[0_0_6px_rgba(16,185,129,0.25)]';
+    if (count === 0)
+      return 'bg-white/[0.025] hover:bg-white/[0.08] border border-white/[0.02]';
+    if (count === 1)
+      return 'bg-emerald-950/70 hover:bg-emerald-900/90 border border-emerald-900/40 text-white';
+    if (count === 2)
+      return 'bg-emerald-800/80 hover:bg-emerald-700/90 border border-emerald-700/40 text-white';
+    if (count <= 4)
+      return 'bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-500/40 text-white shadow-[0_0_6px_rgba(16,185,129,0.25)]';
     return 'bg-emerald-400 text-neutral-950 hover:bg-emerald-300 border border-emerald-300/40 shadow-[0_0_12px_rgba(52,211,153,0.5)]';
   };
 
   const handleMouseEnter = (e, cell) => {
     const rect = e.currentTarget.getBoundingClientRect();
     setHoveredDay({
-      date: cell.date.toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' }),
+      date: cell.date.toLocaleDateString('default', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
       count: cell.count,
       x: rect.left + rect.width / 2,
       y: rect.top - 8,
@@ -191,16 +217,14 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
   };
 
   return (
-    <div
-      id="heatmap-card"
-      className="relative overflow-visible"
-    >
+    <div id="heatmap-card" className="relative overflow-visible">
       <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[#B6F36B]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-12 -left-12 h-32 w-32 rounded-full bg-emerald-500/8 blur-3xl" />
 
       <div className="relative flex flex-wrap items-center justify-between gap-4">
         <span className="shrink-0 rounded-full border border-[#B6F36B]/20 bg-[#B6F36B]/10 px-2.5 py-1 font-mono text-[11px] font-bold text-[#B6F36B]">
-          {stats.totalSubmissions} {activePlatform === 'course_watch_time' ? 'minutes' : 'tasks'}
+          {stats.totalSubmissions}{' '}
+          {activePlatform === 'course_watch_time' ? 'minutes' : 'tasks'}
         </span>
 
         <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
@@ -224,52 +248,78 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
             className="flex-1 cursor-pointer rounded-xl border border-white/[0.06] bg-[#110f15]/80 px-3 py-1.5 font-mono text-xs font-bold text-neutral-200 backdrop-blur-sm hover:border-[#B6F36B]/30 hover:bg-[#1d1a25] focus:border-[#B6F36B]/50 focus:outline-none sm:flex-none"
             id="heatmap-platform-dropdown"
           >
-            {['combined_all', 'combined_tasks', 'combined_github', 'combined', 'github', 'todolist', 'course_watch_time', 'leetcode', 'codeforces', 'codechef', 'atcoder'].map((platform) => {
-              const label = platform === 'combined_all'
-                ? 'Supreme Combined (All & Lectures)'
-                : platform === 'combined_tasks'
-                ? 'Combined, GitHub & Daily Tasks'
-                : platform === 'combined_github'
-                ? 'Combined & GitHub'
-                : platform === 'combined'
-                ? 'Combined Solve'
-                : platform === 'github'
-                ? 'GitHub Contributions'
-                : platform === 'todolist'
-                ? 'Daily Todo Activity'
-                : platform === 'course_watch_time'
-                ? 'Course Watch Time'
-                : platform === 'leetcode'
-                ? 'LeetCode'
-                : platform === 'codeforces'
-                ? 'Codeforces'
-                : platform === 'codechef'
-                ? 'CodeChef'
-                : 'AtCoder';
-              const handle = platform === 'combined_all'
-                ? 'Everything'
-                : platform === 'combined_tasks'
-                ? 'All Solve, Git & Tasks'
-                : platform === 'combined_github'
-                ? 'All Activity'
-                : platform === 'combined'
-                ? 'All Platforms'
-                : platform === 'github'
-                ? username || 'eyasir329'
-                : platform === 'todolist'
-                ? 'Daily Tasks'
-                : platform === 'course_watch_time'
-                ? 'Video Lectures'
-                : platform === 'leetcode'
-                ? handles?.leetcode || 'eyasir329'
-                : platform === 'codeforces'
-                ? handles?.codeforces || 'eyasir329'
-                : platform === 'codechef'
-                ? handles?.codechef || 'eyasir329'
-                : handles?.atcoder || 'eyasir329';
+            {[
+              'combined_all',
+              'combined_tasks',
+              'combined_github',
+              'combined',
+              'github',
+              'todolist',
+              'course_watch_time',
+              'leetcode',
+              'codeforces',
+              'codechef',
+              'atcoder',
+            ].map((platform) => {
+              const label =
+                platform === 'combined_all'
+                  ? 'Supreme Combined (All & Lectures)'
+                  : platform === 'combined_tasks'
+                    ? 'Combined, GitHub & Daily Tasks'
+                    : platform === 'combined_github'
+                      ? 'Combined & GitHub'
+                      : platform === 'combined'
+                        ? 'Combined Solve'
+                        : platform === 'github'
+                          ? 'GitHub Contributions'
+                          : platform === 'todolist'
+                            ? 'Daily Todo Activity'
+                            : platform === 'course_watch_time'
+                              ? 'Course Watch Time'
+                              : platform === 'leetcode'
+                                ? 'LeetCode'
+                                : platform === 'codeforces'
+                                  ? 'Codeforces'
+                                  : platform === 'codechef'
+                                    ? 'CodeChef'
+                                    : 'AtCoder';
+              const handle =
+                platform === 'combined_all'
+                  ? 'Everything'
+                  : platform === 'combined_tasks'
+                    ? 'All Solve, Git & Tasks'
+                    : platform === 'combined_github'
+                      ? 'All Activity'
+                      : platform === 'combined'
+                        ? 'All Platforms'
+                        : platform === 'github'
+                          ? username || 'eyasir329'
+                          : platform === 'todolist'
+                            ? 'Daily Tasks'
+                            : platform === 'course_watch_time'
+                              ? 'Video Lectures'
+                              : platform === 'leetcode'
+                                ? handles?.leetcode || 'eyasir329'
+                                : platform === 'codeforces'
+                                  ? handles?.codeforces || 'eyasir329'
+                                  : platform === 'codechef'
+                                    ? handles?.codechef || 'eyasir329'
+                                    : handles?.atcoder || 'eyasir329';
               return (
-                <option key={platform} value={platform} className="bg-[#131214] text-neutral-350 font-sans font-medium">
-                  {label} {platform !== 'combined' && platform !== 'combined_github' && platform !== 'combined_tasks' && platform !== 'combined_all' && platform !== 'todolist' && platform !== 'course_watch_time' ? `(${handle})` : ''}
+                <option
+                  key={platform}
+                  value={platform}
+                  className="text-neutral-350 bg-[#131214] font-sans font-medium"
+                >
+                  {label}{' '}
+                  {platform !== 'combined' &&
+                  platform !== 'combined_github' &&
+                  platform !== 'combined_tasks' &&
+                  platform !== 'combined_all' &&
+                  platform !== 'todolist' &&
+                  platform !== 'course_watch_time'
+                    ? `(${handle})`
+                    : ''}
                 </option>
               );
             })}
@@ -283,7 +333,11 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
             {monthLabels.map((lbl, idx) => {
               const leftPadding = `${(lbl.colIndex / columns.length) * 100}%`;
               return (
-                <div key={idx} className="absolute" style={{ left: `calc(${leftPadding} + 28px)` }}>
+                <div
+                  key={idx}
+                  className="absolute"
+                  style={{ left: `calc(${leftPadding} + 28px)` }}
+                >
                   {lbl.text}
                 </div>
               );
@@ -304,13 +358,16 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
               }}
             >
               {columns.map((col, colIdx) => (
-                <div key={colIdx} className="flex flex-col gap-[2px] sm:gap-[3px]">
+                <div
+                  key={colIdx}
+                  className="flex flex-col gap-[2px] sm:gap-[3px]"
+                >
                   {col.map((cell) => (
                     <div
                       key={cell.dateStr}
                       onMouseEnter={(e) => handleMouseEnter(e, cell)}
                       onMouseLeave={() => setHoveredDay(null)}
-                      className={`aspect-square w-full rounded-[2px] transition-colors cursor-pointer sm:rounded-sm ${getColorClass(cell.count)}`}
+                      className={`aspect-square w-full cursor-pointer rounded-[2px] transition-colors sm:rounded-sm ${getColorClass(cell.count)}`}
                       style={{ contentVisibility: 'auto' }}
                     />
                   ))}
@@ -324,36 +381,61 @@ export function SubmissionHeatmap({ activity, username, handles, activePlatform,
       <div className="relative mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] pt-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="font-mono text-sm text-neutral-300">
-            Active Days: <span className="ml-1 font-extrabold text-[#34d399]">{stats.activeDaysCount}</span>
+            Active Days:{' '}
+            <span className="ml-1 font-extrabold text-[#34d399]">
+              {stats.activeDaysCount}
+            </span>
           </div>
           <div className="font-mono text-sm text-neutral-300">
-            Max Streak: <span className="ml-1 font-extrabold text-[#34d399]">{stats.maxStreak} days</span>
+            Max Streak:{' '}
+            <span className="ml-1 font-extrabold text-[#34d399]">
+              {stats.maxStreak} days
+            </span>
           </div>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-xs text-neutral-400">
           <span>Less</span>
-          <div className="h-2.5 w-2.5 shrink-0 rounded-sm bg-white/[0.025] border border-white/[0.02]" title="0" />
-          <div className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-950/70 border border-emerald-900/40" title="1" />
-          <div className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-800/80 border border-emerald-700/40" title="2" />
-          <div className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-600/90 border border-emerald-500/40" title="3-4" />
-          <div className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-400 border border-emerald-300/40 shadow-[0_0_6px_rgba(52,211,153,0.5)]" title="5+" />
+          <div
+            className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white/[0.02] bg-white/[0.025]"
+            title="0"
+          />
+          <div
+            className="h-2.5 w-2.5 shrink-0 rounded-sm border border-emerald-900/40 bg-emerald-950/70"
+            title="1"
+          />
+          <div
+            className="h-2.5 w-2.5 shrink-0 rounded-sm border border-emerald-700/40 bg-emerald-800/80"
+            title="2"
+          />
+          <div
+            className="h-2.5 w-2.5 shrink-0 rounded-sm border border-emerald-500/40 bg-emerald-600/90"
+            title="3-4"
+          />
+          <div
+            className="h-2.5 w-2.5 shrink-0 rounded-sm border border-emerald-300/40 bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]"
+            title="5+"
+          />
           <span>More</span>
         </div>
       </div>
 
       {hoveredDay && (
         <div
-          className="fixed z-50 bg-[#0e0c12]/95 backdrop-blur-md text-xs text-neutral-100 px-3 py-2 rounded-xl border border-white/[0.08] pointer-events-none shadow-[0_4px_24px_rgba(0,0,0,0.8)] transform -translate-x-1/2 -translate-y-full font-sans whitespace-nowrap min-w-[7rem] max-w-[90vw] text-center"
+          className="pointer-events-none fixed z-50 max-w-[90vw] min-w-[7rem] -translate-x-1/2 -translate-y-full transform rounded-xl border border-white/[0.08] bg-[#0e0c12]/95 px-3 py-2 text-center font-sans text-xs whitespace-nowrap text-neutral-100 shadow-[0_4px_24px_rgba(0,0,0,0.8)] backdrop-blur-md"
           style={{
             left: hoveredDay.x,
             top: hoveredDay.y - 4,
           }}
         >
           <div className="font-extrabold text-[#eae9fc]">
-            {hoveredDay.count === 0 ? 'No activity' : `${hoveredDay.count} submissions`}
+            {hoveredDay.count === 0
+              ? 'No activity'
+              : `${hoveredDay.count} submissions`}
           </div>
-          <div className="text-[10px] text-neutral-500 mt-1 font-mono">{hoveredDay.date}</div>
+          <div className="mt-1 font-mono text-[11px] text-neutral-500">
+            {hoveredDay.date}
+          </div>
         </div>
       )}
     </div>

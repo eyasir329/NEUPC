@@ -1,11 +1,7 @@
 'use client';
 
 import { GraduationCap, School, BookOpen, Calendar } from 'lucide-react';
-import {
-  GlassCard,
-  WidgetHeader,
-  WidgetEmpty,
-} from './WidgetKit';
+import { GlassCard, WidgetHeader, WidgetEmpty } from './WidgetKit';
 
 const LEVEL_STYLES = {
   university: {
@@ -35,9 +31,9 @@ const LEVEL_STYLES = {
   default: {
     icon: GraduationCap,
     accent: 'text-neutral-400',
-    accentOn: 'border-white/[0.1] bg-white/[0.05]',
+    accentOn: 'border-white/[0.08] bg-white/[0.05]',
     accentText: 'text-neutral-300',
-    row: 'border-white/[0.2]',
+    row: 'border-white/[0.14]',
     label: 'Other',
   },
 };
@@ -66,14 +62,17 @@ export function EducationalQualificationsWidget({ education }) {
           icon={GraduationCap}
           title="Academic history"
           right={
-            <span className="font-mono text-[10px] tracking-wide text-neutral-600">
+            <span className="font-mono text-[11px] tracking-wide text-neutral-600">
               EDUCATION
             </span>
           }
         />
 
         {list.length > 0 ? (
-          <ol className="relative space-y-4 pl-6" id="academic-affiliation-list">
+          <ol
+            className="relative space-y-4 pl-6"
+            id="academic-affiliation-list"
+          >
             <span
               aria-hidden
               className="absolute top-1 bottom-1 left-[7px] w-px bg-gradient-to-b from-[#B6F36B]/50 via-sky-400/40 to-emerald-400/30"
@@ -92,12 +91,12 @@ export function EducationalQualificationsWidget({ education }) {
                   <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3.5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04]">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.08em] uppercase ${style.accentOn} ${style.accentText}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.08em] uppercase ${style.accentOn} ${style.accentText}`}
                       >
                         {style.label}
                       </span>
                       {item.period && (
-                        <span className="ml-auto inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-neutral-500">
+                        <span className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-neutral-500">
                           <Calendar size={10} />
                           {item.period}
                         </span>

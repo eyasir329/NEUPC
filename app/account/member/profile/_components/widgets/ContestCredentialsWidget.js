@@ -11,10 +11,30 @@ import { WidgetEmpty } from './WidgetKit';
 import { ContestRatingChart } from './ContestRatingChart';
 
 const PLATFORM_META = {
-  LeetCode: { short: 'LC', color: 'text-[#facc15]', bg: 'bg-[#facc15]/10', border: 'border-[#facc15]/25' },
-  Codeforces: { short: 'CF', color: 'text-[#f87171]', bg: 'bg-[#f87171]/10', border: 'border-[#f87171]/25' },
-  AtCoder: { short: 'AC', color: 'text-[#60a5fa]', bg: 'bg-[#60a5fa]/10', border: 'border-[#60a5fa]/25' },
-  CodeChef: { short: 'CC', color: 'text-[#c084fc]', bg: 'bg-[#c084fc]/10', border: 'border-[#c084fc]/25' },
+  LeetCode: {
+    short: 'LC',
+    color: 'text-[#facc15]',
+    bg: 'bg-[#facc15]/10',
+    border: 'border-[#facc15]/25',
+  },
+  Codeforces: {
+    short: 'CF',
+    color: 'text-[#f87171]',
+    bg: 'bg-[#f87171]/10',
+    border: 'border-[#f87171]/25',
+  },
+  AtCoder: {
+    short: 'AC',
+    color: 'text-[#60a5fa]',
+    bg: 'bg-[#60a5fa]/10',
+    border: 'border-[#60a5fa]/25',
+  },
+  CodeChef: {
+    short: 'CC',
+    color: 'text-[#c084fc]',
+    bg: 'bg-[#c084fc]/10',
+    border: 'border-[#c084fc]/25',
+  },
 };
 
 /** Parse "+36" / "-12" / "36" into a signed number. */
@@ -29,9 +49,9 @@ function ContestListItem({ contest }) {
   const hasDelta = Boolean(contest.rating);
 
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition-colors hover:border-white/[0.12] hover:bg-white/[0.04]">
+    <li className="flex items-start gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 transition-colors hover:border-white/[0.14] hover:bg-white/[0.04]">
       <span
-        className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${meta?.border || 'border-white/[0.1]'} ${meta?.bg || 'bg-white/[0.04]'} font-mono text-[10px] font-bold ${meta?.color || 'text-neutral-300'}`}
+        className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${meta?.border || 'border-white/[0.08]'} ${meta?.bg || 'bg-white/[0.04]'} font-mono text-[11px] font-bold ${meta?.color || 'text-neutral-300'}`}
         aria-hidden="true"
       >
         {meta?.short || '??'}
@@ -60,8 +80,8 @@ function ContestListItem({ contest }) {
             delta < 0
               ? 'bg-rose-500/10 text-rose-400'
               : delta > 0
-              ? 'bg-emerald-500/10 text-emerald-400'
-              : 'bg-neutral-500/10 text-neutral-300'
+                ? 'bg-emerald-500/10 text-emerald-400'
+                : 'bg-neutral-500/10 text-neutral-300'
           }`}
         >
           <span className="sr-only">Rating change: </span>
@@ -137,7 +157,11 @@ export function ContestCredentialsWidget({ contests }) {
                     Best results
                   </p>
                   <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-neutral-500">
-                    <Trophy size={12} className="text-amber-400" aria-hidden="true" />
+                    <Trophy
+                      size={12}
+                      className="text-amber-400"
+                      aria-hidden="true"
+                    />
                     <span className="sr-only">Total contests: </span>
                     {list.length}
                   </span>
@@ -181,8 +205,12 @@ export function ContestCredentialsWidget({ contests }) {
                 </div>
 
                 {!atBottom && (
-                  <p className="mt-1.5 flex items-center justify-center gap-1 font-mono text-[10px] text-neutral-600">
-                    <ChevronDown size={11} aria-hidden="true" className="animate-pulse" />
+                  <p className="mt-1.5 flex items-center justify-center gap-1 font-mono text-[11px] text-neutral-600">
+                    <ChevronDown
+                      size={11}
+                      aria-hidden="true"
+                      className="animate-pulse"
+                    />
                     scroll for more
                   </p>
                 )}

@@ -36,20 +36,20 @@ export function CourseWatchTimeWidget({ courses: initialCourses }) {
     >
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-emerald-500/8 blur-3xl" />
       <div className="relative space-y-4">
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-          <div className="flex items-center gap-2.5">
-            <BookOpen size={16} className="text-[#B6F36B]" />
-            <h3 className="font-mono text-sm font-black tracking-widest text-[#B6F36B] uppercase">
-              Course Watch Progress
-            </h3>
-          </div>
-          <WidgetCount>{courses.length} active</WidgetCount>
-        </div>
+        <WidgetHeader
+          icon={BookOpen}
+          title="Course Watch Progress"
+          className="mb-0"
+          right={<WidgetCount>{courses.length} active</WidgetCount>}
+        />
 
         {courses.length > 0 && (
           <div className="space-y-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5">
             <div className="flex items-center gap-1.5 font-sans text-[11px] font-bold tracking-wide text-neutral-400 uppercase">
-              <PlayCircle size={13} className="animate-pulse text-emerald-400" />
+              <PlayCircle
+                size={13}
+                className="animate-pulse text-emerald-400"
+              />
               <span>Log study session</span>
             </div>
 
@@ -96,7 +96,9 @@ export function CourseWatchTimeWidget({ courses: initialCourses }) {
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
-              <span className="font-mono text-[10px] text-neutral-500">Quick load:</span>
+              <span className="font-mono text-[11px] text-neutral-500">
+                Quick load:
+              </span>
               <div className="flex gap-1">
                 {[15, 30, 45, 60].map((mins) => (
                   <button
@@ -104,7 +106,7 @@ export function CourseWatchTimeWidget({ courses: initialCourses }) {
                     type="button"
                     disabled={!selectedCourseId}
                     onClick={() => handleLogMinutes(selectedCourseId, mins)}
-                    className="rounded-md border border-white/[0.04] bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] font-bold text-neutral-400 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-30 disabled:hover:bg-white/[0.03]"
+                    className="rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] font-bold text-neutral-400 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-30 disabled:hover:bg-white/[0.03]"
                   >
                     +{mins}m
                   </button>
@@ -131,12 +133,12 @@ export function CourseWatchTimeWidget({ courses: initialCourses }) {
               return (
                 <div
                   key={crs.id}
-                  className="group space-y-2 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-[#B6F36B]/25 hover:bg-white/[0.04]"
+                  className="group space-y-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 transition hover:border-[#B6F36B]/25 hover:bg-white/[0.04]"
                 >
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-md border border-[#B6F36B]/15 bg-[#B6F36B]/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-[#B6F36B]">
+                        <span className="py-0.2 rounded-md border border-[#B6F36B]/15 bg-[#B6F36B]/10 px-1.5 font-mono text-[11px] font-bold text-[#B6F36B]">
                           {crs.platform}
                         </span>
                         {completedPercent >= 100 && (
@@ -145,23 +147,25 @@ export function CourseWatchTimeWidget({ courses: initialCourses }) {
                           </span>
                         )}
                       </div>
-                      <h4 className="mt-1 truncate text-xs font-bold leading-tight text-neutral-200">
+                      <h4 className="mt-1 truncate text-xs leading-tight font-bold text-neutral-200">
                         {crs.title}
                       </h4>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between font-mono text-[10px] text-neutral-500">
+                    <div className="flex items-center justify-between font-mono text-[11px] text-neutral-500">
                       <span>{totalHours} hrs watched</span>
                       <span>
                         Goal: {targetHours} hrs ({completedPercent}%)
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full border border-white/[0.04] bg-[#1c1921]">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full border border-white/[0.06] bg-[#1c1921]">
                       <div
                         className={`h-full transition-all duration-300 ${
-                          completedPercent >= 100 ? 'bg-emerald-500' : 'bg-[#B6F36B]'
+                          completedPercent >= 100
+                            ? 'bg-emerald-500'
+                            : 'bg-[#B6F36B]'
                         }`}
                         style={{ width: `${completedPercent}%` }}
                       />
@@ -173,7 +177,7 @@ export function CourseWatchTimeWidget({ courses: initialCourses }) {
           )}
         </div>
 
-        <p className="text-center font-mono text-[10px] italic leading-normal text-neutral-500">
+        <p className="text-center font-mono text-[11px] leading-normal text-neutral-500 italic">
           Tracked lectures instantly map to the Course Watch Time heatmap.
         </p>
       </div>

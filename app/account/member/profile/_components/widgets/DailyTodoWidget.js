@@ -9,7 +9,9 @@ export function DailyTodoWidget({ todos: initialTodos }) {
 
   const handleToggleTodo = (id) => {
     setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo))
+      prev.map((todo) =>
+        todo.id === id ? { ...todo, completed: !todo.completed } : todo
+      )
     );
   };
 
@@ -23,15 +25,16 @@ export function DailyTodoWidget({ todos: initialTodos }) {
     >
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-sky-500/8 blur-3xl" />
       <div className="relative space-y-4">
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-          <div className="flex items-center gap-2.5">
-            <ListTodo size={16} className="text-[#B6F36B]" />
-            <h3 className="font-mono text-sm font-black tracking-widest text-[#B6F36B] uppercase">
-              Daily Tasks
-            </h3>
-          </div>
-          <WidgetCount>{completedCount}/{todos.length} done</WidgetCount>
-        </div>
+        <WidgetHeader
+          icon={ListTodo}
+          title="Daily Tasks"
+          className="mb-0"
+          right={
+            <WidgetCount>
+              {completedCount}/{todos.length} done
+            </WidgetCount>
+          }
+        />
 
         <div className="scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent max-h-[220px] space-y-2 overflow-y-auto pr-1">
           {todos.length === 0 ? (
@@ -44,21 +47,29 @@ export function DailyTodoWidget({ todos: initialTodos }) {
                 key={todo.id}
                 type="button"
                 onClick={() => handleToggleTodo(todo.id)}
-                className={`group flex w-full cursor-pointer select-none items-center justify-between rounded-xl border bg-white/[0.02] p-3 text-left transition hover:bg-white/[0.05] ${
+                className={`group flex w-full cursor-pointer items-center justify-between rounded-xl border bg-white/[0.02] p-3 text-left transition select-none hover:bg-white/[0.05] ${
                   todo.completed
                     ? 'border-white/[0.03] opacity-60'
-                    : 'border-white/[0.05] hover:border-[#B6F36B]/25'
+                    : 'border-white/[0.06] hover:border-[#B6F36B]/25'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3 pr-2">
                   {todo.completed ? (
-                    <CheckCircle2 size={16} className="flex-shrink-0 text-[#B6F36B]" />
+                    <CheckCircle2
+                      size={16}
+                      className="flex-shrink-0 text-[#B6F36B]"
+                    />
                   ) : (
-                    <Circle size={16} className="flex-shrink-0 text-neutral-600 transition-colors group-hover:text-[#B6F36B]" />
+                    <Circle
+                      size={16}
+                      className="flex-shrink-0 text-neutral-600 transition-colors group-hover:text-[#B6F36B]"
+                    />
                   )}
                   <span
-                    className={`text-xs font-medium leading-relaxed ${
-                      todo.completed ? 'text-neutral-500 line-through' : 'text-neutral-200'
+                    className={`text-xs leading-relaxed font-medium ${
+                      todo.completed
+                        ? 'text-neutral-500 line-through'
+                        : 'text-neutral-200'
                     }`}
                   >
                     {todo.text}
@@ -69,7 +80,7 @@ export function DailyTodoWidget({ todos: initialTodos }) {
           )}
         </div>
 
-        <p className="text-center font-mono text-[10px] italic leading-normal text-neutral-500">
+        <p className="text-center font-mono text-[11px] leading-normal text-neutral-500 italic">
           Completing tasks logs activity to your Daily Todo heatmap.
         </p>
       </div>
