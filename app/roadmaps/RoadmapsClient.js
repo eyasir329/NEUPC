@@ -259,10 +259,13 @@ export default function RoadmapsClient({
     });
   }, [roadmaps, difficulty, search, sortBy]);
 
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  // Clamp so a stale page (e.g. after filtering to fewer results) never
+  // renders an empty grid with no pagination to navigate back from.
+  const safePage = Math.min(currentPage, totalPages);
   const pageItems = filtered.slice(
-    (currentPage - 1) * PER_PAGE,
-    currentPage * PER_PAGE
+    (safePage - 1) * PER_PAGE,
+    safePage * PER_PAGE
   );
   const hasFilters = !!(search || difficulty !== 'all');
   const activeFilterCount =
@@ -510,7 +513,7 @@ export default function RoadmapsClient({
               </motion.div>
 
               <InlinePagination
-                currentPage={currentPage}
+                currentPage={safePage}
                 totalPages={totalPages}
                 total={filtered.length}
                 perPage={PER_PAGE}

@@ -9,6 +9,11 @@ import {
   getPublicRoadmapsByCategory,
 } from '@/app/_lib/actions/public-actions';
 import {
+  getRoadmapComments,
+  getUserByEmail,
+} from '@/app/_lib/services/data-service';
+import { auth } from '@/app/_lib/auth/auth';
+import {
   BreadcrumbJsonLd,
   CollectionPageJsonLd,
 } from '@/app/_components/ui/JsonLd';
@@ -42,6 +47,21 @@ export default async function Page({ params }) {
         .catch(() => [])
     : [];
 
+  // Fetch comments and current user in parallel
+  const session = await auth();
+  const [initialComments, currentUser] = await Promise.all([
+    getRoadmapComments(roadmap.id).catch(() => []),
+    session?.user?.email
+      ? getUserByEmail(session.user.email)
+          .then((u) =>
+            u
+              ? { id: u.id, full_name: u.full_name, avatar_url: u.avatar_url }
+              : null
+          )
+          .catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
   return (
     <>
       <CollectionPageJsonLd
@@ -59,6 +79,8 @@ export default async function Page({ params }) {
       <RoadmapDetailClient
         roadmap={roadmap}
         relatedRoadmaps={relatedRoadmaps}
+        initialComments={initialComments}
+        currentUser={currentUser}
       />
     </>
   );
