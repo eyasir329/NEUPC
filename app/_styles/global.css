@@ -3683,3 +3683,123 @@ html[data-dashboard] body {
     padding-right: 0.5rem;
   }
 }
+
+/* ── Raw-HTML content blocks: interaction states ────────────────────────────
+   Imported HTML blocks carry their own inline styles, which can express
+   colour and layout but never :hover, :focus-visible or transitions. These
+   rules add the missing interaction layer. Every selector is scoped to
+   .lesson-renderer-block-richtext so authored richText/markdown content is
+   untouched, and each one re-states the inline value it transitions from —
+   inline styles win on specificity, so we only add what they cannot set. */
+
+.lesson-renderer-block-richtext a {
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* Inline (non-card) links: underline on hover rather than by default, so
+   dense prose stays readable. */
+.lesson-renderer-block-richtext a:not([style*='display:block']):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Card links — the section grids. Lift and brighten on hover. */
+.lesson-renderer-block-richtext a[style*='display:block']:hover {
+  transform: translateY(-2px);
+  border-color: #8083ff !important;
+  background: #0a1830 !important;
+  box-shadow: 0 8px 24px -12px rgb(128 131 255 / 55%);
+}
+
+.lesson-renderer-block-richtext a:focus-visible {
+  outline: 2px solid #8083ff;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Table rows: quiet zebra banding plus a hover cue, so wide rows stay
+   trackable across the full width. */
+.lesson-renderer-block-richtext tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.lesson-renderer-block-richtext tbody tr:nth-child(even) {
+  background: rgb(255 255 255 / 2%);
+}
+
+.lesson-renderer-block-richtext tbody tr:hover {
+  background: rgb(128 131 255 / 8%);
+}
+
+/* Sticky headers on scrollable tables keep column meaning while panning. */
+.lesson-renderer-block-richtext thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #122131;
+}
+
+/* Code blocks scroll horizontally; give them a visible, styled scrollbar
+   instead of the default overlay one that reads as clipped content. */
+.lesson-renderer-block-richtext pre {
+  scrollbar-width: thin;
+  scrollbar-color: #273647 transparent;
+}
+
+.lesson-renderer-block-richtext pre::-webkit-scrollbar {
+  height: 8px;
+}
+
+.lesson-renderer-block-richtext pre::-webkit-scrollbar-thumb {
+  background: #273647;
+  border-radius: 99px;
+}
+
+.lesson-renderer-block-richtext pre::-webkit-scrollbar-thumb:hover {
+  background: #3a4c63;
+}
+
+/* Anchor-jump targets: the sticky page header would otherwise cover the
+   heading the reader just jumped to. */
+.lesson-renderer-block-richtext :is(h1, h2, h3, h4, h5, h6),
+.lesson-renderer-block-richtext [id] {
+  scroll-margin-top: 6rem;
+}
+
+/* Briefly tint a heading that was just jumped to, so the eye lands on it. */
+.lesson-renderer-block-richtext :target {
+  animation: roadmap-target-flash 1.6s ease-out;
+}
+
+@keyframes roadmap-target-flash {
+  0%,
+  35% {
+    background: rgb(128 131 255 / 14%);
+    box-shadow: -0.75rem 0 0 rgb(128 131 255 / 14%);
+  }
+
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-renderer-block-richtext a,
+  .lesson-renderer-block-richtext tbody tr {
+    transition: none;
+  }
+
+  .lesson-renderer-block-richtext a[style*='display:block']:hover {
+    transform: none;
+  }
+
+  .lesson-renderer-block-richtext :target {
+    animation: none;
+  }
+}
