@@ -221,9 +221,9 @@ export default function BlogDetailClient({
   const [viewCount, setViewCount] = useState(0);
   const [liking, startLikeTransition] = useTransition();
   const [bgTheme, setBgTheme] = useState('dark');
-  const [contentWidth, setContentWidth] = useState('wide');
+  const [contentWidth, setContentWidth] = useState('full');
   const [focusMode, setFocusMode] = useState(false);
-  const [tocCollapsed, setTocCollapsed] = useState(false);
+  const [tocCollapsed, setTocCollapsed] = useState(true);
   const [showReadingSettings, setShowReadingSettings] = useState(false);
   const [showMobileTOC, setShowMobileTOC] = useState(false);
   useScrollLock(showMobileTOC);
@@ -411,7 +411,7 @@ export default function BlogDetailClient({
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem('neupc-reading-prefs');
+      const raw = localStorage.getItem('neupc-reading-prefs-v2');
       if (!raw) return;
       const p = JSON.parse(raw);
       if (p.bgTheme) setBgTheme(p.bgTheme);
@@ -425,7 +425,7 @@ export default function BlogDetailClient({
   useEffect(() => {
     try {
       localStorage.setItem(
-        'neupc-reading-prefs',
+        'neupc-reading-prefs-v2',
         JSON.stringify({
           bgTheme,
           contentWidth,

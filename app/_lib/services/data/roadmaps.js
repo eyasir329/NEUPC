@@ -19,7 +19,7 @@ export async function getPublishedRoadmaps() {
   const { data, error } = await supabase
     .from('roadmaps')
     .select(
-      'id, slug, title, description, category, difficulty, thumbnail, estimated_duration, prerequisites, content, views, is_featured, created_at'
+      'id, slug, title, description, category, difficulty, thumbnail, estimated_duration, prerequisites, views, is_featured, created_at'
     )
     .eq('status', 'published')
     .order('views', { ascending: false });
@@ -28,8 +28,12 @@ export async function getPublishedRoadmaps() {
 }
 
 // Get a published roadmap by slug.
+// Uses the admin client so the author embed resolves: `users` has RLS enabled
+// with no public policy, so an anon read returns users: null (same pattern as
+// getBlogPostBySlug). The status filter below still restricts this to
+// published roadmaps.
 export async function getRoadmapBySlug(slug) {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('roadmaps')
     .select('*, users!roadmaps_created_by_fkey(id, full_name, avatar_url)')
     .eq('slug', slug)
@@ -39,16 +43,28 @@ export async function getRoadmapBySlug(slug) {
   return data;
 }
 
-// Get published roadmaps by category, sorted by view count (includes content).
+// Get published roadmaps by category, sorted by view count.
 export async function getRoadmapsByCategory(category) {
   const { data, error } = await supabase
     .from('roadmaps')
     .select(
-      'id, slug, title, description, category, difficulty, thumbnail, estimated_duration, prerequisites, content, views, is_featured, created_at'
+      'id, slug, title, description, category, difficulty, thumbnail, estimated_duration, prerequisites, views, is_featured, created_at'
     )
     .eq('category', category)
     .eq('status', 'published')
     .order('views', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Get approved comments for a roadmap, oldest first.
+export async function getRoadmapComments(roadmapId) {
+  const { data, error } = await supabaseAdmin
+    .from('roadmap_comments')
+    .select('*, users(id, full_name, avatar_url)')
+    .eq('roadmap_id', roadmapId)
+    .eq('is_approved', true)
+    .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   return data;
 }

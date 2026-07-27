@@ -16,6 +16,7 @@ import {
 } from '@/app/_hooks/useUiEffects';
 import JoinButton from '@/app/_components/ui/JoinButton';
 import ScrollToTop from '@/app/_components/ui/ScrollToTop';
+import RoadmapComments from '@/app/_components/ui/RoadmapComments';
 import LessonContentRenderer from '@/app/account/member/bootcamps/[bootcampId]/[lessonId]/_components/LessonContentRenderer';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -194,13 +195,15 @@ function RelatedRoadmapCard({ roadmap }) {
 export default function RoadmapDetailClient({
   roadmap: propRoadmap = {},
   relatedRoadmaps = [],
+  initialComments = [],
+  currentUser = null,
 }) {
   const roadmap = propRoadmap;
 
   const [activeSection, setActiveSection] = useState('');
   const [scrollProgress, setScrollProgress] = useState(0);
   const [viewCount, setViewCount] = useState(0);
-  const [tocCollapsed, setTocCollapsed] = useState(false);
+  const [tocCollapsed, setTocCollapsed] = useState(true);
   const [showMobileTOC, setShowMobileTOC] = useState(false);
   useScrollLock(showMobileTOC);
   const [copied, setCopied] = useState(false);
@@ -387,7 +390,7 @@ export default function RoadmapDetailClient({
   // ── Reading preferences: load/save ────────────────────────────────────────
   useEffect(() => {
     try {
-      const raw = localStorage.getItem('neupc-reading-prefs');
+      const raw = localStorage.getItem('neupc-reading-prefs-v2');
       if (!raw) return;
       const p = JSON.parse(raw);
       if (p.bgTheme) setBgTheme(p.bgTheme);
@@ -401,7 +404,7 @@ export default function RoadmapDetailClient({
   useEffect(() => {
     try {
       localStorage.setItem(
-        'neupc-reading-prefs',
+        'neupc-reading-prefs-v2',
         JSON.stringify({
           bgTheme,
           contentWidth,
@@ -1329,6 +1332,22 @@ export default function RoadmapDetailClient({
                     </>
                   )}
                 </button>
+              </div>
+            </div>
+
+            {/* ── Discussion Section ────────────────────────────────────── */}
+            <div className="mt-12 border-t border-white/5 pt-10">
+              <div className="mb-8 flex items-center justify-between">
+                <h3 className="font-heading text-lg font-bold tracking-wider text-white uppercase">
+                  Discussion
+                </h3>
+              </div>
+              <div className="rounded-2xl border border-white/5 bg-white/[0.01] p-6 md:p-8">
+                <RoadmapComments
+                  roadmapId={roadmap.id}
+                  initialComments={initialComments}
+                  currentUser={currentUser}
+                />
               </div>
             </div>
           </article>
