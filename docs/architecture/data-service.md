@@ -1,457 +1,231 @@
-# Data Service
+# Data Service (DAL)
 
-`app/_lib/data-service.js` — the central data access layer.  
-**262 exported async functions**, ~3,700 lines.
+The data-access layer. Every database read and write the application performs
+goes through here — nothing above it talks to Supabase directly.
 
-All components and server actions call functions from this file.  
-No raw Supabase queries exist outside this module.
-
-Both `supabase` (RLS-enforced) and `supabaseAdmin` (bypasses RLS) are used internally depending on the operation.
+**Barrel:** [`app/_lib/services/data-service.js`](../../app/_lib/services/data-service.js)
+**Implementation:** [`app/_lib/services/data/`](../../app/_lib/services/data/) — 31 modules (29 domain + 2 private)
 
 ---
 
-## Users
+## Import from the barrel
 
-| Function | Description |
-|---|---|
-| `getUserByEmail(email)` | Find user by email |
-| `getUserById(id)` | Find user by UUID |
-| `createUser(data)` | Create new user record |
-| `updateUser(email, updates)` | Update user fields |
-| `deleteUser(id)` | Delete user |
-| `getAllUsers(filters?)` | All users with optional role/status filters |
-| `getUsersBasic()` | Minimal user list (id, name, email, role) |
-| `getUsersForSelector()` | Dropdown-friendly list |
-| `getUserStats()` | Aggregate user counts by role/status |
-| `updateUserAccountStatus(id, status)` | Set account_status directly |
-| `suspendUser(id)` | account_status → suspended |
-| `activateUser(id)` | account_status → active |
-| `banUser(id)` | account_status → banned |
-| `approveMember(id)` | account_status → active + assign member role |
-| `createAdminUser(data)` | Create user with admin role |
-| `updateAdminUser(id, data)` | Admin-level user update |
-| `getUserRoles(email)` | Array of roles for a user |
-| `searchUsers(query)` | Full-text search on name/email |
+`data-service.js` re-exports every domain module, so call sites have one stable
+import path:
 
----
+```js
+import { getAllEvents, getUserByEmail } from '@/app/_lib/services/data-service';
+```
 
-## Roles & Permissions
+Do **not** import `services/data/events.js` directly. The split is an
+implementation detail; the barrel is the public API and keeps call sites working
+when a function moves between modules.
 
-| Function | Description |
-|---|---|
-| `getAllRoles()` | All roles |
-| `getRoleByName(name)` | Single role by name |
-| `getAllPermissions()` | All permission definitions |
-| `getRolesWithStats()` | Roles with user count per role |
-| `getPermissionsByCategory(category)` | Permissions filtered by category |
-| `getRolePermissions(roleId)` | Permissions assigned to a role |
-| `assignPermissionToRole(roleId, permId)` | Add permission to role |
-| `removePermissionFromRole(roleId, permId)` | Remove permission |
-| `assignRoleToUser(userId, roleId)` | Give user a role |
-| `removeRoleFromUser(userId, roleId)` | Remove role from user |
-| `updateUserRole(userId, roleId)` | Replace primary role |
+### Domain modules
+
+```text
+services/data/
+├── users.js            members.js         member-profile.js
+├── member-dashboard.js mentor-dashboard.js member-todos.js
+├── events.js           blogs.js           gallery.js
+├── achievements.js     committee.js       certificates.js
+├── discussions.js      notices.js         notifications.js
+├── resources.js        roadmaps.js        applications.js
+├── mentorship.js       tasks.js           advisor-notes.js
+├── contests.js         external-contests.js activity.js
+├── budget.js           contact.js         settings.js
+├── jobs.js             misc.js
+├── _cache.js           cache-aside layer  (private)
+└── _internal.js        shared helpers     (private)
+```
+
+Underscore-prefixed modules are **private to the layer** — not exported through
+the barrel, not for use outside `services/data/`.
 
 ---
 
-## Member Profiles
+## Why a DAL at all
 
-| Function | Description |
-|---|---|
-| `getAllMemberProfiles(filters?)` | All profiles, optional filters |
-| `getMemberProfileByUserId(userId)` | Profile by user UUID |
-| `getMemberProfileByStudentId(studentId)` | Profile by student ID |
-| `getApprovedMembers()` | Members with approved profiles |
-| `getPendingMemberProfiles()` | Profiles awaiting approval |
-| `getMembersByBatch(batch)` | Filter by admission batch |
-| `createMemberProfile(data)` | Create member profile |
-| `updateMemberProfile(userId, data)` | Update profile fields |
-| `approveMemberProfile(userId)` | Mark profile approved |
-| `getMemberStatistics(userId)` | Single member stats |
-| `getAllMemberStatistics()` | All member stats |
-| `upsertMemberStatistics(userId, data)` | Create or update stats |
-| `getLeaderboard(limit?)` | Members ranked by points/activity |
-| `getMemberProgress(userId)` | Progress records for a member |
-| `createMemberProgress(data)` | Add progress entry |
-| `updateMemberProgress(id, data)` | Update progress entry |
-| `deleteMemberProgress(id)` | Delete progress entry |
+Three properties depend on this being the only path to the database
+([ADR 0003 — strict layering](../archive/architecture/system-design/09-adr/0003-strict-layering.md)):
+
+1. **Caching and invalidation have one home.** Cache-aside only works if every
+   read and write passes the same choke point. Scattered queries silently serve
+   stale data.
+2. **Replica routing is transparent.** Reads can move to a read replica without
+   touching call sites.
+3. **Query shape stays reviewable.** Joins, `select` projections, and RLS
+   assumptions live in one place instead of being re-derived per page.
+
+A raw `supabase.from(...)` in a page or component defeats all three.
 
 ---
 
-## Events
+## Supabase clients
 
-| Function | Description |
-|---|---|
-| `getAllEvents()` | All events (admin) |
-| `getPublishedEvents()` | Published events only |
-| `getUpcomingEvents(limit?)` | Events in the future |
-| `getPastEvents(limit?)` | Events in the past |
-| `getFeaturedEvents()` | Featured events |
-| `getEventBySlug(slug)` | Single event by slug |
-| `getEventById(id)` | Single event by UUID |
-| `getEventsByCategory(category)` | Filter by category |
-| `createEvent(data)` | Create event |
-| `updateEvent(id, data)` | Update event |
-| `deleteEvent(id)` | Delete event |
-| `getEventsWithStats()` | Events with registration counts |
-| `getEventRegistrationCount(eventId)` | Count registrations |
+From [`integrations/supabase.js`](../../app/_lib/integrations/supabase.js):
 
----
+| Export                                                      | Use                                    |
+| ----------------------------------------------------------- | -------------------------------------- |
+| `supabase`                                                  | Anon client — RLS enforced             |
+| `supabaseAdmin`                                             | Service-role client — **bypasses RLS** |
+| `supabaseReadReplica`                                       | Read replica, when configured          |
+| `supabaseRead()`                                            | Picks replica or primary for a read    |
+| `hasReadReplica`, `isSupabaseConfigured`, `isLocalSupabase` | Environment probes                     |
+| `createClient`                                              | Per-request client factory             |
 
-## Event Registrations & Attendance
+### The admin client bypasses RLS
 
-| Function | Description |
-|---|---|
-| `getEventRegistrations(eventId)` | All registrations for event |
-| `getUserEventRegistrations(userId)` | All events a user registered for |
-| `getEventRegistration(eventId, userId)` | Single registration record |
-| `createEventRegistration(data)` | Register a user |
-| `updateEventRegistration(id, data)` | Update registration |
-| `cancelEventRegistration(eventId, userId)` | Cancel registration |
-| `markAttendance(registrationId, attended)` | Mark attended true/false |
-| `getEventOrganizers(eventId)` | Organizers of an event |
-| `addEventOrganizer(eventId, userId)` | Add organizer |
-| `removeEventOrganizer(eventId, userId)` | Remove organizer |
-| `getEventGallery(eventId)` | Gallery items for event |
-| `addEventGalleryItem(data)` | Add item to event gallery |
-| `deleteEventGalleryItem(id)` | Remove item |
+`supabaseAdmin` runs as service role: row-level security does not apply. It is
+the right tool for genuinely privileged work — writing `activity_logs`, admin
+listings, cron jobs — and the wrong tool for anything scoped to a user.
+
+When you use it, **you** are the access control. Every query must filter by an
+ID that came from a verified session, never from a request payload:
+
+```js
+// Wrong — service role + client-supplied id = any user's data
+supabaseAdmin.from('member_profiles').select().eq('user_id', payload.userId);
+
+// Right — id derived from the guard
+supabaseAdmin.from('member_profiles').select().eq('user_id', user.id);
+```
+
+Prefer the anon `supabase` client where RLS already expresses the rule; it fails
+closed if you get the filter wrong.
 
 ---
 
-## Contests
+## Module conventions
 
-| Function | Description |
-|---|---|
-| `getAllContests()` | All contests |
-| `getContestBySlug(slug)` | Single contest by slug |
-| `getContestById(id)` | Single contest by UUID |
-| `getUpcomingContests()` | Future contests |
-| `getPastContests()` | Past contests |
-| `getOfficialContests()` | Official contests only |
-| `getContestsByPlatform(platform)` | Filter by platform |
-| `createContest(data)` | Create contest |
-| `updateContest(id, data)` | Update contest |
-| `deleteContest(id)` | Delete contest |
-| `getContestParticipantCount(contestId)` | Participant count |
-| `getContestParticipants(contestId)` | Full participant list |
-| `getUserContestParticipations(userId)` | Contests a user joined |
-| `addContestParticipant(contestId, userId)` | Join contest |
-| `updateContestParticipant(id, data)` | Update participation data |
+Each module is a flat set of exported async functions:
 
----
+```js
+/**
+ * @file events data-access — split from the data-service module.
+ */
+import { supabase } from '@/app/_lib/integrations/supabase';
 
-## Blog Posts
+export async function getAllEvents() {
+  const { data, error } = await supabase
+    .from('events')
+    .select('*, users!events_created_by_fkey(full_name)')
+    .order('start_date', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+```
 
-| Function | Description |
-|---|---|
-| `getAllBlogPosts()` | All posts (admin) |
-| `getPublishedBlogPosts()` | Published only |
-| `getFeaturedBlogPosts()` | Featured posts |
-| `getBlogPostBySlug(slug)` | Single post by slug |
-| `getBlogPostsByCategory(category)` | Filter by category |
-| `getBlogPostsByAuthor(userId)` | Posts by a specific author |
-| `getTrendingBlogPosts(limit?)` | Most viewed posts |
-| `getBlogsWithStats()` | Posts with view/comment/like counts |
-| `createBlogPost(data)` | Create post |
-| `updateBlogPost(id, data)` | Update post |
-| `publishBlogPost(id)` | Set status to published |
-| `deleteBlogPost(id)` | Delete post |
-| `incrementBlogPostViews(id)` | Atomic view count increment |
-| `toggleBlogPostLike(postId, userId)` | Toggle like |
-| `searchBlogPosts(query)` | Full-text search |
+| Convention | Detail                                                                  |
+| ---------- | ----------------------------------------------------------------------- |
+| Naming     | `get*`, `create*`, `update*`, `delete*`, `toggle*`                      |
+| Errors     | Throw `new Error(error.message)`; callers translate to user-facing text |
+| Returns    | Plain data — never a Supabase response envelope                         |
+| Joins      | Name the FK constraint explicitly (`users!events_created_by_fkey`)      |
+| Filters    | Module-level constants for reused sets, e.g. `PUBLISHED_STATUSES`       |
+
+Naming the foreign key matters: with more than one relationship between two
+tables, PostgREST cannot disambiguate and the query fails at runtime.
 
 ---
 
-## Blog Comments
+## Request-scoped caching
 
-| Function | Description |
-|---|---|
-| `getBlogComments(postId)` | Approved comments for post |
-| `getAllBlogComments(postId)` | All comments including pending |
-| `createBlogComment(data)` | Add comment |
-| `updateBlogComment(id, data)` | Edit comment |
-| `approveBlogComment(id)` | Approve pending comment |
-| `deleteBlogComment(id)` | Delete comment |
+Hot identity lookups are wrapped in React's `cache()` so repeated calls within
+one request hit the database once:
 
----
+```js
+export const getCachedUserByEmail = cache(async (email) => { … });
+export const getUserRoles        = cache(async (email) => { … });
+export const getUserRolesById    = cache(async (userId) => { … });
+```
 
-## Achievements
+`getUserRoles` internally calls `getCachedUserByEmail`, sharing its lookup. A
+page that runs `requireRole` and then reads the same user performs one query,
+not three.
 
-| Function | Description |
-|---|---|
-| `getAllAchievements()` | All achievements (public) |
-| `getAchievementsAdmin()` | All achievements (admin view) |
-| `getAchievementById(id)` | Single achievement |
-| `getAchievementsByYear(year)` | Filter by year |
-| `getAchievementsByCategory(category)` | Filter by category |
-| `createAchievement(data)` | Create achievement |
-| `updateAchievement(id, data)` | Update achievement |
-| `deleteAchievement(id)` | Delete achievement |
-| `getMemberAchievements(userId)` | Achievements earned by a member |
-| `getAchievementMembers(achievementId)` | Members linked to achievement |
-| `addMemberAchievement(achievementId, userId)` | Link member |
-| `removeMemberAchievement(achievementId, userId)` | Unlink member |
-| `getAchievementMemberCount(achievementId)` | Member count |
-| `getMostEarnedAchievements(limit?)` | Top achievements by earner count |
+> **Do not re-wrap these in another memoizer.** A second wrapper creates a
+> second cache identity and silently re-runs the queries — the exact problem the
+> shared identity solves.
 
 ---
 
-## Notices
+## Shared cache (Upstash Redis)
 
-| Function | Description |
-|---|---|
-| `getAllNotices()` | All active notices (public) |
-| `getNoticesAdmin()` | All notices (admin) |
-| `getActiveNotices()` | Active, non-expired, pinned first |
-| `getPinnedNotices()` | Pinned notices only |
-| `getNoticeById(id)` | Single notice |
-| `getNoticesByType(type)` | Filter by type |
-| `createNotice(data)` | Create notice |
-| `updateNotice(id, data)` | Update notice |
-| `deleteNotice(id)` | Delete notice |
-| `incrementNoticeViews(id)` | Atomic view count increment |
+[`_cache.js`](../../app/_lib/services/data/_cache.js) implements cache-aside
+over Upstash Redis and is **inert until configured**: with no
+`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, every call falls through
+to the loader and behaves as if there were no cache.
 
----
+| Export                     | Purpose                                    |
+| -------------------------- | ------------------------------------------ |
+| `isCacheEnabled()`         | Whether Redis is configured                |
+| `key(namespace, ...parts)` | Namespaced key, e.g. `identity:user:42`    |
+| `TTL`                      | `short` 30s · `medium` 300s · `long` 3600s |
 
-## Notifications
+Keys are namespaced per bounded context so one context can be flushed
+independently. TTL is the **safety net**; invalidation on write is the primary
+mechanism.
 
-| Function | Description |
-|---|---|
-| `getUserNotifications(userId)` | All notifications for user |
-| `getUnreadNotifications(userId)` | Unread only |
-| `getUnreadNotificationsCount(userId)` | Unread count (for badge) |
-| `createNotification(data)` | Create notification |
-| `markNotificationAsRead(id)` | Mark single read |
-| `markAllNotificationsAsRead(userId)` | Mark all read |
-| `deleteNotification(id)` | Delete notification |
+Currently wired into `users.js`, `blogs.js`, `misc.js`, and
+`member-dashboard.js`. Cache wiring belongs in the DAL and nowhere else.
+
+Details: [Caching](../archive/architecture/system-design/04-caching.md).
 
 ---
 
-## Discussions
+## Multi-database routing
 
-| Function | Description |
-|---|---|
-| `getDiscussionCategories()` | All categories |
-| `createDiscussionCategory(data)` | Create category |
-| `updateDiscussionCategory(id, data)` | Update category |
-| `deleteDiscussionCategory(id)` | Delete category |
-| `getAllDiscussionThreads(filters?)` | All threads with pagination |
-| `getDiscussionThreadsByCategory(catId)` | Filter by category |
-| `getDiscussionThreadById(id)` | Single thread with meta |
-| `createDiscussionThread(data)` | Create thread |
-| `updateDiscussionThread(id, data)` | Edit thread |
-| `pinDiscussionThread(id, pinned)` | Pin/unpin |
-| `lockDiscussionThread(id, locked)` | Lock/unlock |
-| `markThreadSolved(id)` | Mark solved |
-| `incrementThreadViews(id)` | Atomic view count |
-| `deleteDiscussionThread(id)` | Delete thread |
-| `getThreadReplies(threadId)` | All replies for thread |
-| `createDiscussionReply(data)` | Add reply |
-| `updateDiscussionReply(id, data)` | Edit reply |
-| `markReplyAsSolution(id)` | Mark as accepted solution |
-| `deleteDiscussionReply(id)` | Delete reply |
-| `voteOnThread(threadId, userId, type)` | Vote up/down on thread |
-| `voteOnReply(replyId, userId, type)` | Vote on reply |
-| `removeVote(targetId, userId, targetType)` | Remove a vote |
-| `getUserVotes(userId)` | All votes cast by user |
+[`db/router.js`](../../app/_lib/db/router.js) is the choke point for the
+Supabase → InsForge mirror:
+
+- `dbWrite()` — mutate Supabase (source of truth), enqueue the change to the
+  [replication outbox](../../app/_lib/db/outbox.js), then invalidate cache keys.
+- `dbRead()` — serve from cache; on miss read Supabase primary or replica.
+
+The outbox gives at-least-once delivery with idempotent apply, so replay
+converges rather than corrupting. The mirror is drained by
+`/api/cron/replicate-outbox`.
+
+Design: [Sync and Failover](../archive/architecture/multi-database/06-sync-and-failover.md).
 
 ---
 
-## Certificates
+## Activity logging
 
-| Function | Description |
-|---|---|
-| `getUserCertificates(userId)` | All certificates for member |
-| `getCertificateByNumber(number)` | Lookup by unique cert number |
-| `getEventCertificates(eventId)` | All certs for an event |
-| `issueCertificate(data)` | Issue single certificate |
-| `verifyCertificate(number)` | Public verification by cert number |
-| `deleteCertificate(id)` | Delete certificate |
-| `bulkIssueCertificates(eventId, userIds)` | Issue certs to multiple users |
+`_internal.js` exposes `_log(userId, action, entityType, entityId, details)`,
+which writes to `activity_logs` via the admin client and **swallows its own
+errors** — audit logging must never fail a user's operation.
 
 ---
 
-## Committee
+## Adding a function
 
-| Function | Description |
-|---|---|
-| `getCommitteePositions()` | All positions |
-| `getPositionsByCategory(category)` | Filter positions |
-| `getCurrentCommittee()` | Current year's committee |
-| `getAllCommitteeMembers()` | All committee records |
-| `createCommitteePosition(data)` | Add position |
-| `updateCommitteePosition(id, data)` | Edit position |
-| `deleteCommitteePosition(id)` | Remove position |
-| `addCommitteeMember(data)` | Add member to position |
-| `updateCommitteeMember(id, data)` | Update assignment |
-| `removeCommitteeMember(id)` | Remove from committee |
+1. Put it in the domain module that owns the table; create a new module only for
+   a genuinely new domain.
+2. Export it from `data-service.js` if you added a module.
+3. Use `supabase` (anon) unless the operation is genuinely privileged.
+4. Throw on error; return plain data.
+5. If the read is hot and cacheable, wrap it with `_cache.js` — inside the DAL.
+6. Invalidate affected keys on every write to cached data.
 
----
+### Checklist
 
-## Mentorships
-
-| Function | Description |
-|---|---|
-| `getAllMentorships()` | All mentorships |
-| `getActiveMentorships()` | Active only |
-| `getMentorshipsByMentor(mentorId)` | Mentorships for a mentor |
-| `getMentorshipsByMentee(menteeId)` | Mentorships for a mentee |
-| `createMentorship(data)` | Create mentorship |
-| `updateMentorship(id, data)` | Update mentorship |
-| `deleteMentorship(id)` | Delete mentorship |
-| `getMentorshipSessions(mentorshipId)` | Sessions for a mentorship |
-| `createMentorshipSession(data)` | Log session |
-| `updateMentorshipSession(id, data)` | Update session notes |
-| `deleteMentorshipSession(id)` | Delete session |
+- [ ] Lives in `services/data/`, exported through the barrel
+- [ ] Anon client unless privilege is required and justified
+- [ ] Every admin-client filter uses a session-derived ID
+- [ ] FK-qualified joins
+- [ ] Throws `new Error(error.message)` on failure
+- [ ] Cache writes invalidated
 
 ---
 
-## Weekly Tasks & Submissions
+## Related
 
-| Function | Description |
-|---|---|
-| `getAllWeeklyTasks()` | All tasks |
-| `getActiveWeeklyTasks()` | Current tasks |
-| `getWeeklyTaskById(id)` | Single task |
-| `createWeeklyTask(data)` | Create task |
-| `updateWeeklyTask(id, data)` | Update task |
-| `deleteWeeklyTask(id)` | Delete task |
-| `getTaskSubmissions(taskId)` | All submissions for task |
-| `getUserTaskSubmissions(userId)` | All submissions by user |
-| `getUserTaskSubmission(taskId, userId)` | Single submission |
-| `createTaskSubmission(data)` | Submit task |
-| `updateTaskSubmission(id, data)` | Update submission |
-| `reviewTaskSubmission(id, result, feedback)` | Accept or reject |
-| `deleteTaskSubmission(id)` | Delete submission |
-| `bulkUpdateSubmissionStatus(ids, status)` | Bulk status change |
-
----
-
-## Resources
-
-| Function | Description |
-|---|---|
-| `getAllResources()` | All resources |
-| `getResourcesAdmin()` | All resources (admin view) |
-| `getResourcesByCategory(category)` | Filter by category |
-| `getResourcesByDifficulty(level)` | Filter by difficulty |
-| `getFeaturedResources()` | Featured only |
-| `getFreeResources()` | Free resources only |
-| `createResource(data)` | Create resource |
-| `updateResource(id, data)` | Update resource |
-| `deleteResource(id)` | Delete resource |
-| `upvoteResource(id, userId)` | Toggle upvote |
-| `searchResources(query)` | Text search |
-
----
-
-## Roadmaps
-
-| Function | Description |
-|---|---|
-| `getAllRoadmaps()` | All roadmaps |
-| `getPublishedRoadmaps()` | Published only |
-| `getRoadmapBySlug(slug)` | Single roadmap by slug |
-| `getRoadmapsByCategory(category)` | Filter by category |
-| `getFeaturedRoadmapsByCategory()` | Featured per category |
-| `createRoadmap(data)` | Create roadmap |
-| `updateRoadmap(id, data)` | Update roadmap |
-| `deleteRoadmap(id)` | Delete roadmap |
-| `incrementRoadmapViews(id)` | Atomic view count |
-
----
-
-## Gallery
-
-| Function | Description |
-|---|---|
-| `getAllGalleryItems()` | All gallery items |
-| `getGalleryAdmin()` | Gallery with admin metadata |
-| `getFeaturedGalleryItems()` | Featured items |
-| `getGalleryItemsByEvent(eventId)` | Items for event |
-| `getGalleryItemsByCategory(category)` | Filter by category |
-| `addGalleryItem(data)` | Add item |
-| `updateGalleryItem(id, data)` | Update item |
-| `deleteGalleryItem(id)` | Delete item |
-
----
-
-## Join Requests
-
-| Function | Description |
-|---|---|
-| `getAllJoinRequests()` | All requests |
-| `getPendingJoinRequests()` | Pending only |
-| `getJoinRequestById(id)` | Single request |
-| `getJoinRequestByEmail(email)` | Request by email |
-| `createJoinRequest(data)` | Submit application |
-| `approveJoinRequest(id, reviewedBy)` | Approve |
-| `rejectJoinRequest(id, reviewedBy, reason)` | Reject with reason |
-
----
-
-## Contact Submissions
-
-| Function | Description |
-|---|---|
-| `getAllContactSubmissions()` | All submissions |
-| `getNewContactSubmissions()` | Unprocessed only |
-| `getContactSubmissionById(id)` | Single submission |
-| `createContactSubmission(data)` | Create from contact form |
-| `updateContactSubmissionStatus(id, status)` | Update status |
-
----
-
-## Budget
-
-| Function | Description |
-|---|---|
-| `getAllBudgetEntries()` | All entries |
-| `getBudgetEntriesByEvent(eventId)` | Entries for an event |
-| `getBudgetEntriesByType(type)` | income or expense |
-| `getBudgetSummary(eventId?)` | Totals (income, expense, net) |
-| `createBudgetEntry(data)` | Add entry |
-| `approveBudgetEntry(id, approvedBy)` | Advisor approval |
-| `deleteBudgetEntry(id)` | Delete entry |
-
----
-
-## Settings
-
-| Function | Description |
-|---|---|
-| `getAllSettings()` | All site settings |
-| `getSettingsByCategory(category)` | Filter by category |
-| `getSetting(key)` | Single setting by key |
-| `upsertSetting(key, value, category)` | Create or update |
-| `deleteSetting(key)` | Delete setting |
-
----
-
-## Analytics & Dashboard
-
-| Function | Description |
-|---|---|
-| `getPlatformStatistics()` | Aggregate platform-wide stats |
-| `getDashboardMetrics()` | Admin dashboard KPIs |
-| `getLeaderboard(limit?)` | Top members by points |
-
----
-
-## Search
-
-| Function | Description |
-|---|---|
-| `searchUsers(query)` | Full-text on name/email |
-| `searchBlogPosts(query)` | Full-text on title/content |
-| `searchResources(query)` | Full-text on title/description |
-
----
-
-## Activity Logs
-
-| Function | Description |
-|---|---|
-| `getActivityLogs(filters?)` | All logs, optional filters |
-| `getUserActivityLogs(userId)` | Logs for specific user |
-| `getActivityLogsByAction(action)` | Filter by action type |
-| `createActivityLog(userId, action, meta)` | Write a log entry |
+| Document                                                                                           | Covers                                 |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| [Architecture Overview](README.md)                                                                 | Layering rules                         |
+| [Server Actions](server-actions.md)                                                                | The layer that writes through this one |
+| [Database Schema](../reference/database-schema.md)                                                 | Tables and RLS                         |
+| [Caching](../archive/architecture/system-design/04-caching.md)                                     | Cache tier design                      |
+| [ADR 0003 — Strict Layering](../archive/architecture/system-design/09-adr/0003-strict-layering.md) | Why the DAL is mandatory               |

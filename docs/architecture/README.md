@@ -1,250 +1,223 @@
 # Architecture
 
-How NEUPC is structured and the key patterns it follows.
+How NEUPC is built and the rules that keep it coherent. **Read this first** —
+the other architecture documents assume it.
+
+**Stack:** Next.js 16 (App Router) · React 19 · Supabase (Postgres + Auth +
+Realtime + Storage) · NextAuth v5 · Tailwind CSS v4 · Zod · Vercel
 
 ---
 
-## Folder Structure
+## The layers
 
-```text
-neupc/
-├── app/
-│   ├── layout.js / page.js              # Root layout + homepage
-│   ├── error.js / loading.js / not-found.js
-│   ├── robots.js / sitemap.js / opengraph-image.js
-│   │
-│   ├── _components/                     # Shared UI — NOT a route (underscore = private)
-│   │   ├── ui/                          # 36 reusable components
-│   │   │   ├── Avatar, Button, Modal, Skeleton, Pagination
-│   │   │   ├── RichTextEditor (TipTap), CodePlayground (CodeMirror)
-│   │   │   ├── Navbar, GiscusComments, TopProgressBar
-│   │   │   └── EventCard, PageHero, SectionContainer, …
-│   │   ├── sections/                    # Homepage sections (Hero, Events, Blogs…)
-│   │   ├── chat/                        # Real-time chat components
-│   │   ├── discussions/                 # Discussion forum components
-│   │   ├── motion/                      # Framer Motion animation wrappers
-│   │   └── resources/                   # Resource display components
-│   │
-│   ├── _lib/                            # All server-side logic (75 files)
-│   │   ├── auth.js                      # NextAuth provider + session callbacks
-│   │   ├── auth.config.js               # Google OAuth provider config
-│   │   ├── auth-guard.js                # requireRole() / requireAuth() for pages
-│   │   ├── action-guard.js              # requireActionAuth() for server actions
-│   │   ├── api-guard.js                 # requireApiAuth() for API routes
-│   │   ├── supabase.js                  # supabase (anon) + supabaseAdmin (service role)
-│   │   ├── data-service.js              # 292 exported DB query functions (~140KB)
-│   │   ├── public-actions.js            # Cached SSR fetchers for public pages
-│   │   ├── validation.js                # stripHtml, sanitizeText, sanitizeRichText
-│   │   ├── schemas.js                   # Zod validation schemas
-│   │   ├── rate-limiter.js              # Sliding-window in-memory rate limiter
-│   │   ├── seo.js                       # SITE_URL, OG defaults, BASE_KEYWORDS
-│   │   ├── helpers.js                   # logActivity(), requireAdmin()
-│   │   ├── analytics-service.js         # Page view + event tracking
-│   │   ├── security-service.js          # Security event logging
-│   │   ├── system-logs-service.js       # System log writes
-│   │   ├── email-service.js             # Nodemailer Gmail OAuth2 email sending
-│   │   ├── extension-auth.js            # Browser extension token generation/verify
-│   │   ├── llm.js                       # Multi-provider LLM client (6 providers)
-│   │   ├── solution-analyzer.js         # AI solution analysis
-│   │   ├── gdrive.js / gcs.js           # Google Drive + Cloud Storage helpers
-│   │   ├── sidebarConfig.js             # Per-role sidebar navigation definitions
-│   │   ├── roleDashboardConfig.js       # Per-role dashboard widget config
-│   │   ├── problem-solving-actions.js   # Problem solving mutations (110KB)
-│   │   ├── problem-solving-services.js  # Platform sync services (342KB)
-│   │   ├── problem-solving-platforms.js # Platform registry
-│   │   ├── codeforces-scraper.js        # Codeforces profile scraper
-│   │   └── *-actions.js                 # 30 domain server action files
-│   │
-│   ├── _hooks/                          # Custom React hooks
-│   ├── _styles/
-│   │   ├── global.css                   # CSS variables, component classes, scrollbar
-│   │   └── color.json                   # Design token palette
-│   │
-│   ├── [public routes]/                 # about/ blogs/ events/ gallery/ join/ contact/ …
-│   │
-│   ├── account/                         # All protected routes (/account/*)
-│   │   ├── _components/                 # AccountHeader, AccountSidebar, RoleContext, chat/
-│   │   ├── admin/                       # 23 pages
-│   │   ├── advisor/                     # 13 pages
-│   │   ├── executive/                   # 14 pages
-│   │   ├── member/                      # 14 pages
-│   │   ├── mentor/                      # 12 pages
-│   │   └── guest/                       # 10 pages
-│   │
-│   └── api/
-│       ├── auth/[...nextauth]/          # NextAuth handler
-│       ├── problem-solving/             # 32+ endpoints (core feature)
-│       ├── admin/                       # Admin REST endpoints
-│       ├── account/                     # Account management endpoints
-│       ├── image/                       # Image proxy (Drive + external URLs)
-│       ├── health/                      # Health check
-│       ├── cron/                        # Scheduled background jobs
-│       └── debug/                       # Dev-only diagnostics
-│
-├── browser-extension/                   # Chrome/Firefox extension (41+ platforms)
-├── docs/                                # This documentation
-├── public/                              # Static assets
-│   ├── logo.png, bg.webp
-│   └── placeholder-event.png / .svg
-└── supabase/                            # Supabase local config
-    ├── config.toml
-    └── README.md
+```
+┌─────────────────────────────────────────────────────────┐
+│  Pages & Components        app/**/page.js, _components/ │
+│    guard → fetch → render                               │
+└────────────┬───────────────────────────┬────────────────┘
+             │ reads                     │ writes
+             ▼                           ▼
+┌─────────────────────────┐  ┌──────────────────────────┐
+│  Data Access Layer      │◀─│  Server Actions          │
+│  services/data/*        │  │  actions/*-actions.js    │
+│  (barrel: data-service) │  │  'use server'            │
+└────────────┬────────────┘  └──────────────────────────┘
+             │
+             ▼
+┌─────────────────────────────────────────────────────────┐
+│  Integrations    supabase · google · todoist · llm      │
+└─────────────────────────────────────────────────────────┘
 ```
 
+**The rule that matters:** a layer may call downward, never upward, and never
+skip the DAL to reach the database.
+
+| Layer                  | May import                            | Must not                   |
+| ---------------------- | ------------------------------------- | -------------------------- |
+| Pages / components     | actions, DAL (server components only) | Supabase directly          |
+| Server actions         | DAL, services, utils                  | another action's internals |
+| DAL (`services/data/`) | integrations, `_cache`, `_internal`   | actions, components        |
+| Integrations           | external SDKs                         | anything above             |
+
+Rationale: [ADR 0003 — Strict Layering](../archive/architecture/system-design/09-adr/0003-strict-layering.md).
+
 ---
 
-## Core Patterns
+## Core patterns
 
-### 1. Server Components by default
+### 1. Server components by default
 
-Every file is a React Server Component unless it has `"use client"` at the top. Client components are used only when browser APIs, event listeners, or client-side state are required. This keeps the JS bundle small and moves work to the server.
+Pages are server components: they run the guard, fetch data, and render.
+`'use client'` is added only for state, effects, browser APIs, event handlers,
+or client-only libraries — and pushed as far down the tree as possible.
 
-### 2. Server Actions for all mutations
+See [Components](components.md).
 
-No `fetch()` calls for writes. Every form submission and data mutation is handled by a `"use server"` function in one of the `*-actions.js` files. Mutations work with progressive enhancement — forms work without JS.
+### 2. Server actions for all mutations
+
+Every write from the UI goes through a `'use server'` function in
+`app/_lib/actions/`. API routes exist only for clients that cannot call actions
+(extension, cron, OAuth, streaming).
+
+See [Server Actions](server-actions.md).
 
 ### 3. Centralized data access
 
-All database queries live in `data-service.js`. Components and server actions call named functions — no raw Supabase queries scattered across the codebase.
+All database work goes through `app/_lib/services/data/`, imported from the
+`data-service.js` barrel. No page, component, or action queries Supabase
+directly — that is what makes caching, replica routing, and query review
+possible.
 
-```js
-// ✅ correct
-import { getEventById } from '@/app/_lib/data-service';
-const event = await getEventById(id);
+See [Data Service](data-service.md).
 
-// ❌ wrong — raw query in a component
-const { data } = await supabase.from('events').select('*').eq('id', id);
-```
+### 4. Two Supabase clients
 
-### 4. Dual Supabase clients
+`supabase` (anon, RLS enforced) is the default. `supabaseAdmin` (service role)
+**bypasses RLS** and is reserved for genuinely privileged work — and when used,
+every filter must come from a session-derived ID.
 
-```js
-// app/_lib/supabase.js
+### 5. A guard at every entry point
 
-export const supabase      // anon key — respects RLS — used for reads in RSCs
-export const supabaseAdmin // service role — bypasses RLS — server actions/API routes only
-// Never import supabaseAdmin in any component or page file
-```
+There is **no `middleware.js`**. Authorization is enforced individually:
 
-### 5. Role guard at every layer
+| Context       | Guard               | On failure  |
+| ------------- | ------------------- | ----------- |
+| Page          | `requireRole`       | redirect    |
+| Server action | `requireActionAuth` | `{ error }` |
+| API route     | `requireApiAuth`    | 401 / 403   |
 
-```text
-layout.js / page.js (RSC)
-  └── requireRole('admin')
-        ├── checks session exists
-        ├── checks role membership
-        └── checks account_status === 'active'
+Every guard checks session → role → `account_status === 'active'`.
 
-*-actions.js (server action)
-  └── requireActionAuth('admin')   ← re-verified at mutation time
+See [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md).
 
-app/api/* (API route)
-  └── requireApiAuth('admin')      ← verified per request
+### 6. Layered caching
 
-Supabase RLS                       ← database-level row security
-```
+| Layer       | Mechanism                 | Scope                                 |
+| ----------- | ------------------------- | ------------------------------------- |
+| Request     | React `cache()`           | One request — identity lookups        |
+| Shared      | Upstash Redis cache-aside | Cross-request, inert until configured |
+| Route       | `revalidatePath` / ISR    | Rendered output                       |
+| Precomputed | `leaderboard_cache`       | Expensive aggregates, cron-rebuilt    |
 
-React `cache()` in `auth-guard.js` deduplicates the DB lookup when both `layout.js` and `page.js` call `requireRole()` in the same request.
+TTL is the safety net; invalidation on write is the primary mechanism.
 
-### 6. Caching strategy
-
-| Data type | Strategy |
-|---|---|
-| Public pages | `unstable_cache` in `public-actions.js` (ISR-style, revalidates on mutation) |
-| Protected pages | No cache — always fresh, user-specific |
-| DB deduplication | `React.cache()` in `auth-guard.js` |
+See [Caching](../archive/architecture/system-design/04-caching.md).
 
 ---
 
-## Security Model
+## Security model
 
-```text
-┌──────────────────────────────────────────────────────┐
-│  Layer 1: layout.js / page.js                        │
-│  requireRole(role) — blocks wrong role or inactive   │
-│  account before the page even renders                │
-├──────────────────────────────────────────────────────┤
-│  Layer 2: *-actions.js                               │
-│  requireActionAuth(role) — re-verifies at mutation   │
-│  time so direct action calls are also blocked        │
-├──────────────────────────────────────────────────────┤
-│  Layer 3: app/api/*                                  │
-│  requireApiAuth(role) — protects REST endpoints      │
-├──────────────────────────────────────────────────────┤
-│  Layer 4: Supabase RLS                               │
-│  Row-level security enforced at the database —       │
-│  last line of defence even if app logic is bypassed  │
-└──────────────────────────────────────────────────────┘
-```
+| Control          | Where                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Authentication   | NextAuth v5, Google OAuth                                                                          |
+| Authorization    | Three guards + Postgres RLS                                                                        |
+| Account status   | `account_status` checked in every guard                                                            |
+| Identity         | Always from the session, never the request payload                                                 |
+| Input validation | Zod schemas in [`config/validation-schemas.js`](../../app/_lib/config/validation-schemas.js)       |
+| Sanitization     | `sanitizeText` / `sanitizeRichText` in [`utils/validation.js`](../../app/_lib/utils/validation.js) |
+| Mass-assignment  | `pickAllowedFields` whitelisting                                                                   |
+| Rate limiting    | [`utils/rate-limiter.js`](../../app/_lib/utils/rate-limiter.js) on public surfaces                 |
+| SSRF             | Host allowlist on the image proxy                                                                  |
+| Secrets          | Server-only env vars; `NEXT_PUBLIC_` is public by definition                                       |
+| Audit            | `activity_logs` via `createLogger`, plus security and system logs                                  |
 
-Additionally:
-- **Rate limiting** — `rate-limiter.js` protects public forms (5/15 min) and API routes (100/min)
-- **Input sanitization** — all user HTML goes through `sanitizeRichText()` before storage
-- **Zod validation** — all server action inputs are validated via schemas in `schemas.js`
-- **Security headers** — set in `next.config.mjs`: HSTS, X-Frame-Options DENY, XSS protection, CSP
+**Defense in depth.** RLS is a backstop, not the only control — `supabaseAdmin`
+bypasses it entirely. Application-layer checks are the primary defense.
 
 ---
 
-## Data Flow
+## Data flow
 
 ### Page render
 
-```text
-Browser → RSC layout.js
-            └── requireRole()
-                  └── data-service.js → supabase (RLS) → DB
-                        └── render HTML → stream to browser
+```
+request → requireRole()  ── fail → redirect
+             │ pass
+             ▼
+        data-service (cache → replica/primary)
+             │
+             ▼
+        server component renders → HTML streamed
 ```
 
-### Form submission / mutation
+### Mutation
 
-```text
-User action → Server Action (*-actions.js)
-                  ├── requireActionAuth()   — auth check
-                  ├── Zod schema.parse()    — input validation
-                  ├── sanitizeRichText()    — HTML sanitization
-                  ├── rateLimit()           — rate check
-                  ├── data-service.js       — supabaseAdmin → DB
-                  └── revalidatePath() / redirect()
+```
+form → server action
+         ├── requireActionAuth()   → { error } on failure
+         ├── Zod validate           → { error } on failure
+         ├── sanitize
+         ├── data-service write
+         │      └── dbWrite: Supabase → outbox → invalidate
+         ├── revalidatePath()
+         └── return { success }
 ```
 
-### Problem solving sync
+### Async work
 
-```text
-Browser Extension → /api/problem-solving/bulk-import
-                        ├── extension token verification
-                        ├── per-user rate limiting
-                        └── problem-solving-services.js → DB
-
-Sync button → fullSyncAction()
-                  ├── platform handles
-                  ├── problem-solving-services.js (submissions, ratings, contests)
-                  ├── CLIST API for enriched contest data
-                  └── AI analysis queue
 ```
+write path → enqueue(type, payload)
+                    │
+        /api/jobs/drain → job-worker → handler (idempotent)
+                                          ├── success → complete
+                                          └── failure → retry → dead-letter
+```
+
+At-least-once delivery: handlers **must** be idempotent. See
+[Async & Resilience](../archive/architecture/system-design/05-async-and-resilience.md).
 
 ---
 
-## Key Config Files
+## Resilience
 
-| File | Purpose |
-|---|---|
-| `next.config.mjs` | Security headers, image `remotePatterns`, 2GB body limit, server external packages |
-| `tailwind.config.mjs` | Custom color tokens, fonts (Inter, Space Grotesk, JetBrains Mono), animations |
-| `jsconfig.json` | `@/` alias maps to project root |
-| `eslint.config.mjs` | `next/core-web-vitals` + `eslint-config-prettier` |
-| `supabase/config.toml` | Local Supabase ports, auth settings, storage limits |
+| Concern             | Mechanism                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| Flaky external APIs | [Circuit breaker](../../app/_lib/utils/circuit-breaker.js) — fail fast when a dependency is down |
+| Transient failures  | Retry with timeout in the job worker                                                             |
+| Poison jobs         | Retry budget, then dead-letter                                                                   |
+| Replication         | Outbox with idempotent apply                                                                     |
+| Health              | `/api/health` (liveness), `/api/health/ready` (readiness)                                        |
+| Errors              | Sentry via `instrumentation.js` / `instrumentation-client.js`                                    |
+| Product analytics   | PostHog                                                                                          |
 
 ---
 
-## Related Documentation
+## Key configuration
 
-- [Project Structure](./project-structure.md) — detailed file tree
-- [Data Service](./data-service.md) — how the DB layer works
-- [Server Actions](./server-actions.md) — mutation patterns
-- [API Routes](../reference/api-routes.md) — REST endpoint reference
-- [Bootcamps](../features/bootcamps.md) — bootcamp feature: data model, server actions, role panels, sync gaps
-- [Bootcamps — Panels](../features/bootcamps-panels.md) — per-role (admin/executive/advisor/mentor/member) functionality walkthrough
-- [Bootcamps — Security](../features/bootcamps-security.md) — auth helpers, role enforcement, audit notes
-- [Daily Activity](../features/daily-activity.md) — member planner: data model, read-only feed, two-way Google/Todoist sync
-- [Database Schema](../reference/database-schema.md) — table catalogue
+| File                   | Controls                                                           |
+| ---------------------- | ------------------------------------------------------------------ |
+| `next.config.mjs`      | Images, headers, redirects, Sentry wrapper                         |
+| `vercel.json`          | Region (`sin1`), API `no-store` headers, cron declarations         |
+| `tailwind.config.mjs`  | Design tokens and theme                                            |
+| `eslint.config.mjs`    | Lint rules                                                         |
+| `supabase/config.toml` | Local stack                                                        |
+| `app/_lib/config/`     | Runtime config — validation schemas, role dashboards, sidebar, SEO |
+
+---
+
+## Known inconsistencies
+
+Documented so they are not mistaken for the intended pattern:
+
+| Inconsistency          | Detail                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Guard usage in actions | The six `problem-solving-actions/` modules use `requireRole` (the redirecting page guard) instead of `requireActionAuth`. |
+| API auth style         | 50 of 78 routes authenticate with `auth()` inline rather than the shared `requireApiAuth` / `requireApiSession` guards.   |
+| Cron scheduling        | `vercel.json` declares `"crons": []`; cron routes are driven by an external scheduler.                                    |
+| Tests                  | `npm test` intentionally fails — no suite is configured yet.                                                              |
+
+New code should follow the documented pattern; migrate the rest opportunistically.
+
+---
+
+## Where to go next
+
+| Document                                                                     | Read it for                       |
+| ---------------------------------------------------------------------------- | --------------------------------- |
+| [Project Structure](project-structure.md)                                    | Where code lives                  |
+| [Data Service](data-service.md)                                              | The data-access layer             |
+| [Server Actions](server-actions.md)                                          | The mutation layer                |
+| [Components](components.md)                                                  | Component conventions             |
+| [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md) | The security model in depth       |
+| [Feature Catalog](../features/README.md)                                     | What the app actually does        |
+| [System Design](../archive/architecture/system-design/README.md)             | Where the architecture is heading |

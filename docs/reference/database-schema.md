@@ -1,243 +1,307 @@
-# Database
+# Database Schema
 
-PostgreSQL managed via Supabase with 45+ tables and Row Level Security (RLS) on every table.
+Supabase Postgres. **110 tables, every one with row-level security enabled.**
+
+Migrations in [`supabase/migrations/`](../../supabase/migrations/) are the
+source of truth. Schema changes are made by adding a migration, never by editing
+the database directly — see [Local Supabase](../archive/getting-started/local-supabase.md).
+
+> Table names here are verified against the schema snapshot. Where an older
+> name is in circulation, the note column says so.
 
 ---
 
-## Schema Management
+## Identity & access
 
-Schema is managed via the Supabase cloud project. The `/supabase` directory holds local configuration only.
+| Table                                                                                                 | Holds                                            |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `users`                                                                                               | Core account record                              |
+| `user_roles`                                                                                          | Role assignments — a user may hold several       |
+| `roles`                                                                                               | Role definitions                                 |
+| `permissions`                                                                                         | Permission catalog                               |
+| `role_permissions`                                                                                    | Role → permission mapping                        |
+| `admin_profiles`                                                                                      | Admin-specific profile data                      |
+| `advisor_profiles`                                                                                    | Advisor-specific profile data                    |
+| `mentor_profiles`                                                                                     | Mentor-specific profile data                     |
+| `member_profiles`                                                                                     | Member profile                                   |
+| `member_projects`, `member_experience`, `member_research`, `member_publications`, `member_references` | Profile CV sections (migration `20260725120000`) |
+| `member_statistics`                                                                                   | Per-member rollups                               |
+| `member_progress`                                                                                     | Progress tracking                                |
+| `join_requests`                                                                                       | Membership applications                          |
+| `account_messages`                                                                                    | Account-status message thread                    |
+| `activity_logs`                                                                                       | Audit trail                                      |
+
+### `users` — key columns
+
+| Column                                                    | Notes                                          |
+| --------------------------------------------------------- | ---------------------------------------------- |
+| `id`                                                      | uuid, primary key                              |
+| `email`                                                   | Unique; the session identity                   |
+| `full_name`, `phone`, `avatar_url`                        | Profile basics                                 |
+| `account_status`                                          | **Gates all access** — guards require `active` |
+| `status_reason`, `status_changed_at`, `status_changed_by` | Status-change audit                            |
+| `suspension_expires_at`                                   | Timed suspension                               |
+| `email_verified`, `phone_verified`                        | Verification state                             |
+| `provider`                                                | Auth provider (`google`)                       |
+| `is_online`, `last_seen`                                  | Presence heartbeat — **not** a security gate   |
+| `extension_token`                                         | Browser-extension auth token                   |
+| `last_login`, `created_at`, `updated_at`                  | Timestamps                                     |
+
+`account_status` is the single most important column for access control: every
+guard checks it, so a status change takes effect on the user's next request.
+
+---
+
+## Events
+
+| Table                        | Holds                          |
+| ---------------------------- | ------------------------------ |
+| `events`                     | Event records                  |
+| `event_registrations`        | Member registrations           |
+| `event_registration_members` | Team members on a registration |
+| `event_organizers`           | Organizer assignments          |
+| `event_gallery`              | Photos attached to an event    |
+| `certificates`               | Issued certificates            |
+| `participation_records`      | Participation history          |
+
+---
+
+## Content
+
+| Table                                      | Holds                        |
+| ------------------------------------------ | ---------------------------- |
+| `blog_posts`                               | Posts                        |
+| `blog_comments`                            | Comments (moderated)         |
+| `achievements`                             | Club achievements            |
+| `member_achievements`                      | Member ↔ achievement links   |
+| `journey_items`                            | Achievement journey timeline |
+| `gallery_items`                            | Gallery photos               |
+| `committee_positions`, `committee_members` | Committee structure          |
+| `roadmaps`                                 | Learning-path roadmaps       |
+| `notices`                                  | Announcements                |
+| `notifications`                            | In-app notifications         |
+| `contact_submissions`                      | Contact-form submissions     |
+| `website_settings`                         | Site-wide key/value settings |
+
+---
+
+## Chat
+
+| Table                | Holds                                        |
+| -------------------- | -------------------------------------------- |
+| `chat_conversations` | Conversations — `direct`, `support`, `group` |
+| `chat_participants`  | Membership and read state                    |
+| `chat_messages`      | Message bodies and attachments               |
+
+> These are the real names. Earlier documentation referred to `conversations`,
+> `messages`, `message_reads`, and `conversation_participants` — none exist.
+
+See [Chat & Messaging](../features/00-shared/01-chat/README.md).
+
+---
+
+## Help Desk & discussions
+
+| Table                         | Holds                                      |
+| ----------------------------- | ------------------------------------------ |
+| `discussion_threads`          | Tickets — type, status, priority, assignee |
+| `discussion_replies`          | Replies                                    |
+| `discussion_votes`            | Votes                                      |
+| `discussion_categories`       | Categories                                 |
+| `discussion_activity`         | Activity trail                             |
+| `discussion_attachments`      | Attachments                                |
+| `faq_categories`, `faq_items` | FAQ content                                |
+
+Status, type, and priority values are constrained by DB check constraints that
+mirror [`discussion-config.js`](../../app/_lib/config/discussion-config.js) —
+change both together. See [Help Desk](../features/00-shared/02-discussions/README.md).
+
+---
+
+## Mentorship
+
+| Table                 | Holds                            |
+| --------------------- | -------------------------------- |
+| `mentorships`         | Mentor ↔ mentee pairings         |
+| `mentorship_sessions` | Sessions, Meet links, recordings |
+| `advisor_notes`       | Advisor notes (private)          |
+| `weekly_tasks`        | Assigned tasks                   |
+| `task_submissions`    | Submissions with scores          |
+
+---
+
+## Bootcamps
+
+| Table                           | Holds                          |
+| ------------------------------- | ------------------------------ |
+| `bootcamps`                     | Programs                       |
+| `courses`, `modules`, `lessons` | Curriculum hierarchy           |
+| `enrollments`                   | Member enrollment and access   |
+| `bootcamp_mentors`              | Assigned mentors               |
+| `bootcamp_help_requests`        | Help tickets                   |
+| `exam_submissions`              | Exam attempts                  |
+| `lesson_comments`               | Per-lesson discussion          |
+| `user_progress`                 | Lesson progress and watch time |
+| `learning_activity_daily`       | Daily learning activity        |
+| `batch_history`                 | Batch lifecycle                |
+
+Enums: `bootcamp_status`, `enrollment_status`, `video_source_type`.
+
+See [Bootcamps](../features/03-member/02-bootcamps/README.md).
+
+---
+
+## Problem solving
+
+| Table                                                 | Holds                                    |
+| ----------------------------------------------------- | ---------------------------------------- |
+| `platforms`                                           | Judge catalog                            |
+| `user_handles`                                        | Per-platform handles and verification    |
+| `problems`                                            | Normalized problems                      |
+| `tags`, `problem_tags`                                | Topic tagging                            |
+| `problem_analysis`, `problem_editorials`              | Analysis and editorials                  |
+| `submissions`                                         | Ingested submissions                     |
+| `user_solves`                                         | Distinct solves                          |
+| `unsolved_attempts`                                   | Attempted, not solved                    |
+| `solutions`, `solution_analysis`                      | Stored solutions and AI analysis         |
+| `contests`, `contest_participants`, `contest_history` | Contest data                             |
+| `external_contests`                                   | Upcoming contests (CLIST)                |
+| `rating_history`                                      | Rating over time                         |
+| `user_stats`, `user_platform_stats`, `user_tag_stats` | Rollups                                  |
+| `user_language_stats`, `user_tier_stats`              | Language and tier breakdowns             |
+| `user_daily_activity`                                 | Activity heatmap source                  |
+| `user_goals`                                          | Personal goals                           |
+| `leaderboard_cache`                                   | **Precomputed** rankings, rebuilt hourly |
+| `sync_jobs`, `sync_checkpoints`                       | Sync bookkeeping                         |
+| `languages`, `difficulty_tiers`                       | Reference data                           |
+| `badge_definitions`, `user_badges`                    | Badges                                   |
+| `api_cache`                                           | Cached external API responses            |
+
+See [Problem Solving](../features/03-member/01-problem-solving/README.md).
+
+---
+
+## Daily Activity
+
+| Table                         | Holds                                                |
+| ----------------------------- | ---------------------------------------------------- |
+| `todos`                       | Tasks — completion is the single `completed` boolean |
+| `todo_lists`                  | Projects                                             |
+| `todo_sections`               | Sections within a project                            |
+| `todo_labels`                 | Label catalog                                        |
+| `personal_events`             | Personal calendar events                             |
+| `google_calendar_connections` | Per-user Google OAuth tokens                         |
+| `feed_gcal_events`            | Cached calendar feed entries                         |
+| `todo_completions`            | **Deprecated** — dead table, no code reads it        |
+
+See [Daily Activity](../features/03-member/03-daily-activity/README.md).
+
+---
+
+## Resources
+
+| Table                               | Holds            |
+| ----------------------------------- | ---------------- |
+| `resources`                         | Resource records |
+| `resource_categories`               | Categories       |
+| `resource_tags`, `resource_tag_map` | Tagging          |
+| `resource_upvotes`                  | Upvotes          |
+| `resource_bookmarks`                | Bookmarks        |
+| `resource_completions`              | Completion state |
+| `resource_comments`                 | Comments         |
+| `resource_views`                    | View tracking    |
+
+---
+
+## Operations
+
+| Table            | Holds                                          |
+| ---------------- | ---------------------------------------------- |
+| `budget_entries` | Income and expense entries with approval state |
+
+Job-queue and replication-outbox tables are created by the
+`20260703130000_create_jobs_queue` and `20260709220000_create_replication_outbox`
+migrations. See [Async & Resilience](../archive/architecture/system-design/05-async-and-resilience.md).
+
+---
+
+## Row-level security
+
+**Every one of the 110 tables has RLS enabled.** Policies generally follow:
+
+| Pattern      | Rule                                     |
+| ------------ | ---------------------------------------- |
+| Owner-scoped | `user_id = auth.uid()`                   |
+| Public read  | Published/active rows readable by anyone |
+| Role-gated   | Writes restricted to staff roles         |
+| Service-role | Full access for `supabaseAdmin`          |
+
+### RLS is a backstop, not the only control
+
+`supabaseAdmin` runs as service role and **bypasses RLS entirely** — and much of
+the application uses it. Application-layer guards are therefore the primary
+access control; RLS catches what slips through.
+
+The `20260714120000_security_hardening_users_rls_definer_lockdown` migration
+tightened `users` policies and locked down `SECURITY DEFINER` functions —
+consult it before relaxing anything on `users`.
+
+---
+
+## Migration conventions
+
+Files are named `YYYYMMDDHHMMSS_description.sql` and applied in order.
 
 ```bash
-# Pull remote schema to local
-npx supabase db pull
-
-# Create a migration from local changes
-npx supabase db diff -f <migration_name>
-
-# Push migrations to remote
-npx supabase db push
+supabase migration new add_something   # create
+supabase db reset                      # replay all against local
+supabase db push                       # apply to remote
 ```
 
-See [Local Supabase Setup](../getting-started/local-supabase.md) for the full workflow.
+Rules:
+
+- One logical change per migration.
+- Never edit an applied migration — write a new one.
+- Adding a status/type value means updating the check constraint **and** the
+  matching config module.
+- Add indexes for new foreign keys; see
+  `20260703120000_add_missing_fk_indexes.sql` for precedent.
 
 ---
 
-## Table Catalogue
-
-### Users & Auth
-
-| Table | Key columns | Description |
-|---|---|---|
-| `users` | `id`, `email`, `full_name`, `avatar_url`, `account_status`, `is_active`, `last_login` | All users |
-| `user_roles` | `user_id`, `role_id` | Many-to-many role assignments |
-| `roles` | `name`, `description` | guest, member, mentor, executive, advisor, admin |
-| `permissions` | `name`, `category` | Permission definitions |
-| `role_permissions` | `role_id`, `permission_id` | Maps permissions to roles |
-
-`account_status` values: `pending` | `active` | `inactive` | `banned`
-
-### Member Profiles
-
-| Table | Key columns | Description |
-|---|---|---|
-| `member_profiles` | `user_id`, `student_id`, `batch`, `department`, `bio`, `social_links` | Extended member info |
-| `member_statistics` | `user_id`, `points`, `contest_count`, `event_count`, `problem_count` | Aggregated stats |
-| `member_progress` | `user_id`, `milestone`, `completed_at` | Individual milestone records |
-
-### Events
-
-| Table | Key columns | Description |
-|---|---|---|
-| `events` | `slug`, `category`, `start_date`, `end_date`, `venue`, `capacity`, `status`, `is_featured` | Event records |
-| `event_registrations` | `event_id`, `user_id`, `attended` | User registrations |
-| `event_organizers` | `event_id`, `user_id` | Organizer assignments |
-| `event_gallery` | `event_id`, `gallery_item_id` | Gallery linkage |
-
-`status` values: `draft` | `published` | `completed` | `cancelled`
-
-### Blog
-
-| Table | Key columns | Description |
-|---|---|---|
-| `blog_posts` | `slug`, `title`, `content` (HTML), `category`, `status`, `is_featured`, `views` | Posts |
-| `blog_comments` | `post_id`, `user_id`, `content`, `status` | Comments with approval |
-| `blog_likes` | `post_id`, `user_id` | Like associations |
-
-### Achievements
-
-| Table | Key columns | Description |
-|---|---|---|
-| `achievements` | `title`, `contest_name`, `result`, `year`, `category`, `is_team` | Achievement records |
-| `member_achievements` | `achievement_id`, `user_id` | Links members to achievements |
-
-### Notices & Notifications
-
-| Table | Key columns | Description |
-|---|---|---|
-| `notices` | `title`, `notice_type`, `priority`, `is_pinned`, `expires_at`, `views` | Club notices |
-| `notifications` | `user_id`, `type`, `message`, `is_read`, `created_at` | Per-user notifications |
-
-### Discussions
-
-| Table | Key columns | Description |
-|---|---|---|
-| `discussion_categories` | `name`, `slug`, `order` | Forum categories |
-| `discussion_threads` | `category_id`, `title`, `content`, `solved`, `locked`, `pinned`, `view_count` | Threads |
-| `discussion_replies` | `thread_id`, `parent_reply_id`, `content`, `is_solution` | Nested replies |
-| `discussion_votes` | `thread_id` or `reply_id`, `user_id`, `vote` | Up/down votes |
-
-### Mentorship
-
-| Table | Key columns | Description |
-|---|---|---|
-| `mentorships` | `mentor_id`, `mentee_id`, `status`, `started_at` | Assignments |
-| `mentorship_sessions` | `mentorship_id`, `date`, `topic`, `duration`, `outcome` | Session logs |
-| `mentor_notes` | `mentorship_id`, `content` | Private mentor notes |
-| `weekly_tasks` | `mentor_id`, `title`, `description`, `deadline`, `points` | Tasks |
-| `task_submissions` | `task_id`, `user_id`, `url`, `code`, `status`, `score`, `feedback` | Submissions |
-
-### Resources & Roadmaps
-
-| Table | Key columns | Description |
-|---|---|---|
-| `resources` | `title`, `url`, `resource_type`, `category`, `difficulty`, `is_free`, `upvotes` | Learning resources |
-| `resource_upvotes` | `resource_id`, `user_id` | Upvote associations |
-| `roadmaps` | `slug`, `title`, `category`, `content`, `status`, `view_count`, `is_featured` | Roadmaps |
-
-### Certificates & Committee
-
-| Table | Key columns | Description |
-|---|---|---|
-| `certificates` | `certificate_number`, `event_id`, `user_id`, `issued_at` | Issued certificates |
-| `committee_positions` | `name`, `category`, `order` | Position definitions |
-| `committee_members` | `position_id`, `user_id`, `year` | Year-based assignments |
-
-### Chat
-
-| Table | Key columns | Description |
-|---|---|---|
-| `conversations` | `type` (direct/support/group), `status` | Conversation records |
-| `conversation_participants` | `conversation_id`, `user_id` | Memberships |
-| `messages` | `conversation_id`, `user_id`, `content`, `type`, `edited_at`, `deleted_at` | Messages |
-| `message_reads` | `conversation_id`, `user_id`, `last_read_at` | Read receipts |
-
-### Problem Solving
-
-| Table | Key columns | Description |
-|---|---|---|
-| `platforms` | `name`, `slug`, `url`, `color` | CP platform registry |
-| `problems` | `platform_id`, `external_id`, `title`, `difficulty`, `url` | Problem master data |
-| `tags` | `name`, `parent_id` | Hierarchical problem tags |
-| `problem_tags` | `problem_id`, `tag_id` | Many-to-many mapping |
-| `problem_analysis` | `problem_id`, `analysis` (JSON), `ai_status` | AI analysis (1:1 with problems) |
-| `user_handles` | `user_id`, `platform_id`, `handle`, `verified`, `rating` | Platform handles |
-| `submissions` | `user_id`, `platform_id`, `external_submission_id`, `verdict`, `language`, `submitted_at` | Raw submissions |
-| `user_solves` | `user_id`, `problem_id`, `first_solved_at`, `best_time_ms` | Aggregated solved problems |
-| `solutions` | `user_id`, `problem_id`, `source_code`, `language`, `version_number` | Solution code |
-| `contest_history` | `user_id`, `platform_id`, `contest_name`, `rank`, `rating_change`, `problems_data` | Contest records |
-| `rating_history` | `user_id`, `platform_id`, `rating`, `recorded_at` | Rating over time |
-| `user_stats` | `user_id`, `total_solved`, `total_submissions`, `acceptance_rate` | Global stats |
-| `sync_jobs` | `user_id`, `platform_id`, `status`, `started_at`, `completed_at` | Sync job queue |
-
-### Other
-
-| Table | Key columns | Description |
-|---|---|---|
-| `join_requests` | `email`, `student_id`, `status`, `reviewed_by`, `rejection_reason` | Membership applications |
-| `contact_submissions` | `name`, `email`, `subject`, `message`, `status`, `ip_address` | Contact form |
-| `budget_entries` | `event_id`, `type` (income/expense), `amount`, `approved_by` | Event budget |
-| `gallery_items` | `url`, `caption`, `category`, `is_featured`, `display_order` | Photo gallery |
-| `settings` | `key`, `value`, `category` | Site-wide key-value settings |
-| `activity_logs` | `user_id`, `action`, `entity_type`, `entity_id`, `ip_address`, `created_at` | Full audit trail |
-| `security_events` | `user_id`, `event_type`, `severity`, `details`, `created_at` | Security event log |
-
----
-
-## Row Level Security (RLS)
-
-RLS is enabled on every table. General policy pattern:
-
-| Operation | Policy |
-|---|---|
-| SELECT on public data | `true` — anyone can read published content |
-| SELECT on own data | `auth.uid() = user_id` |
-| INSERT / UPDATE / DELETE | Via `supabaseAdmin` in server actions only |
-
-`supabaseAdmin` (service role key) is used **only** in server-side code (`_lib/`). It is never imported in any component or page file.
-
----
-
-## Key Relationships
-
-```text
-users
-  ├── user_roles ──────── roles ── role_permissions ── permissions
-  ├── member_profiles, member_statistics, member_progress
-  ├── event_registrations ─── events ─── event_organizers
-  ├── blog_posts ─── blog_comments, blog_likes
-  ├── discussion_threads ─── discussion_replies ─── discussion_votes
-  ├── mentorships ─── mentorship_sessions, mentor_notes
-  ├── task_submissions ─── weekly_tasks
-  ├── conversation_participants ─── conversations ─── messages ─── message_reads
-  ├── user_handles ─── submissions ─── user_solves ─── solutions
-  ├── contest_history, rating_history, user_stats
-  ├── certificates ─── events
-  ├── member_achievements ─── achievements
-  ├── resource_upvotes ─── resources
-  ├── notifications
-  └── activity_logs, security_events
-```
-
----
-
-## Database Triggers
-
-| Trigger | Table | Purpose |
-|---|---|---|
-| `trg_user_solves_insert` | `user_solves` | Updates `user_stats` on new solve |
-| `trg_daily_activity_on_solve` | `user_solves` | Updates `user_daily_activity` heatmap |
-| `trg_daily_activity_on_submission` | `submissions` | Updates `user_daily_activity` on submission |
-
----
-
-## Useful SQL
+## Useful queries
 
 ```sql
--- Promote a user to admin
-UPDATE users SET account_status = 'active' WHERE email = 'your@email.com';
-INSERT INTO user_roles (user_id, role_id)
-  SELECT u.id, r.id FROM users u, roles r
-  WHERE u.email = 'your@email.com' AND r.name = 'admin';
+-- Tables without RLS (should return zero rows)
+SELECT tablename FROM pg_tables
+WHERE schemaname = 'public' AND NOT rowsecurity;
 
--- Check all role assignments
-SELECT u.email, r.name AS role
-FROM users u
-JOIN user_roles ur ON ur.user_id = u.id
-JOIN roles r ON r.id = ur.role_id
-ORDER BY u.email;
+-- Policies on a table
+SELECT policyname, cmd, qual FROM pg_policies
+WHERE schemaname = 'public' AND tablename = 'users';
 
--- Club stats snapshot
-SELECT
-  (SELECT COUNT(*) FROM users WHERE account_status = 'active') AS active_users,
-  (SELECT COUNT(*) FROM events WHERE status = 'published')     AS published_events,
-  (SELECT COUNT(*) FROM blog_posts WHERE status = 'published') AS published_blogs,
-  (SELECT COUNT(*) FROM submissions)                           AS total_submissions;
+-- Table sizes, largest first
+SELECT relname, pg_size_pretty(pg_total_relation_size(relid)) AS size
+FROM pg_catalog.pg_statio_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 20;
 
--- Pending join requests
-SELECT full_name, email, student_id, batch, created_at
-FROM join_requests
-WHERE status = 'pending'
-ORDER BY created_at;
+-- Foreign keys missing an index
+SELECT c.conrelid::regclass AS table, a.attname AS column
+FROM pg_constraint c
+JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+WHERE c.contype = 'f'
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_index i
+    WHERE i.indrelid = c.conrelid AND a.attnum = i.indkey[0]
+  );
 ```
 
 ---
 
-## Supabase Storage
+## Related
 
-| Bucket | Purpose |
-|---|---|
-| `blog-images` | Blog post thumbnails and inline images |
-| `chat-files` | File attachments in chat conversations |
-
-Storage hostnames are configured in `next.config.mjs` under `remotePatterns`.
+| Document                                                                     | Covers                           |
+| ---------------------------------------------------------------------------- | -------------------------------- |
+| [Data Service](../architecture/data-service.md)                              | How the app queries these tables |
+| [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md) | The access model above RLS       |
+| [Local Supabase](../archive/getting-started/local-supabase.md)               | Running the stack locally        |
+| [Data Tier](../archive/architecture/system-design/03-data-tier.md)           | Replica and scaling design       |

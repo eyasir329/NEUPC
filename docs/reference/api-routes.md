@@ -1,259 +1,306 @@
-# API Routes
+# API Route Reference
 
-REST API endpoints under `app/api/`. All routes use Next.js Route Handlers.
+Every HTTP endpoint in NEUPC — **78 routes**, complete. Server-side mutations
+that back the UI mostly live in [server actions](../architecture/server-actions.md);
+these routes exist for clients that cannot call actions: the browser extension,
+cron schedulers, OAuth callbacks, streaming, and fetch-driven UI.
 
----
-
-## Authentication
-
-### `POST|GET /api/auth/[...nextauth]`
-
-NextAuth.js catch-all handler for Google OAuth sign-in, callback, session, and sign-out.
-
-**File:** `app/api/auth/[...nextauth]/route.js`
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/auth/signin` | Sign-in page redirect |
-| `GET /api/auth/callback/google` | Google OAuth callback |
-| `GET /api/auth/session` | Return current session (JSON) |
-| `POST /api/auth/signout` | Sign out and clear JWT |
+> All API responses are sent with `Cache-Control: no-store, must-revalidate`
+> (set in `vercel.json`). Do not rely on HTTP caching for API data.
 
 ---
 
-## Health Check
+## Authentication at a glance
 
-### `GET /api/health`
+| Mechanism                               | Routes | How it works                                                          |
+| --------------------------------------- | ------ | --------------------------------------------------------------------- |
+| `auth()` inline                         | 50     | Route calls `auth()` directly and checks the session/ownership itself |
+| `requireApiAuth('admin')`               | 6      | Shared guard, admin only                                              |
+| `requireApiAuth(['admin','executive'])` | 5      | Shared guard, either role                                             |
+| `CRON_SECRET`                           | 5      | Shared-secret header, no user context                                 |
+| Extension token                         | 4      | Scoped token, verified by `extension-auth.js`                         |
+| `requireApiSession`                     | 3      | Any active signed-in user                                             |
+| **Public**                              | 5      | Intentionally unauthenticated                                         |
 
-Lightweight monitoring endpoint for uptime services (UptimeRobot, Vercel, load balancers).
+Guard semantics are documented in
+[Roles & Access Control](../features/06-admin/01-roles-and-access/README.md).
 
-**File:** `app/api/health/route.js`
+> **Convention note.** Most routes predate the shared guards and authenticate
+> with `auth()` inline. New routes should prefer `requireApiAuth` /
+> `requireApiSession` — they return correct 401/403 responses and check
+> `account_status` consistently. See [Adding a route](#adding-a-route).
 
-**Response:**
+### The five public routes
 
-```json
-{
-  "status": "ok",
-  "timestamp": "2026-03-17T00:00:00.000Z",
-  "uptime": 3600,
-  "version": "0.1.0",
-  "environment": "production"
-}
-```
-
-**Headers:** `Cache-Control: no-store, no-cache, must-revalidate`
-
----
-
-## Image Proxy
-
-### `GET /api/image/[id]`
-
-Proxies images from Google Drive and external URLs through the app's own domain. Solves CSP, CORS, and hostname-whitelist issues.
-
-**File:** `app/api/image/[id]/route.js`
-
-**Modes:**
-
-| Pattern | Purpose |
-|---|---|
-| `/api/image/{driveFileId}` | Proxy a Google Drive file by its file ID |
-| `/api/image/proxy?url={encoded}` | Proxy any external image URL |
-
-**Behavior:**
-- Caches for 7 days (`Cache-Control: public, max-age=604800, immutable`)
-- Falls back to placeholder image (`/placeholder-event.svg`) if upstream fails
-- Tries Google CDN first, then Drive thumbnail as fallback
+| Route                            | Why it is public                               |
+| -------------------------------- | ---------------------------------------------- |
+| `/api/auth/[...nextauth]`        | NextAuth handler — must be reachable pre-login |
+| `/api/health`                    | Liveness probe                                 |
+| `/api/health/ready`              | Readiness probe                                |
+| `/api/image/[id]`                | Image proxy, host-allowlisted against SSRF     |
+| `/api/problem-solving/user/[id]` | Public member problem-solving profile          |
 
 ---
 
 ## Account
 
-### `POST /api/account/heartbeat`
-
-Client calls this every 60 seconds while the tab is open to track online status.
-
-**File:** `app/api/account/heartbeat/route.js`
-
-**Auth:** Required (session-based)
-
-**What it does:**
-- Updates `users.last_seen` timestamp
-- Sets `users.is_online = true` (unless account is blocked/suspended)
-
-**Response:** `{ ok: true }` or `{ error: "..." }`
-
----
-
-### `GET /api/account/events/[eventId]/registrations`
-
-Returns registrations for an event (for the current user's context).
-
-**File:** `app/api/account/events/[eventId]/registrations/route.js`
-
----
-
-### `GET /api/account/messages`
-
-Returns messages for the authenticated user's chat conversations.
-
-**File:** `app/api/account/messages/route.js`
-
----
-
-### `GET /api/account/status-reason`
-
-Returns the account status reason for the current user.
-
-**File:** `app/api/account/status-reason/route.js`
+| Route                                         | Methods   | Auth    | Purpose                                         |
+| --------------------------------------------- | --------- | ------- | ----------------------------------------------- |
+| `/api/account/heartbeat`                      | POST      | session | Presence heartbeat, sets `is_online`            |
+| `/api/account/messages`                       | GET, POST | session | Bidirectional account-status message thread     |
+| `/api/account/status-reason`                  | GET, PUT  | session | Read/set the reason on an account status change |
+| `/api/account/events/[eventId]/registrations` | GET       | session | Registrations for an event the caller may view  |
 
 ---
 
 ## Admin
 
-### `GET /api/admin/users`
+All require `admin`, or `admin` + `executive` where noted.
 
-Returns the full user list with filters.
+| Route                                                        | Methods | Auth             | Purpose                           |
+| ------------------------------------------------------------ | ------- | ---------------- | --------------------------------- |
+| `/api/admin/users`                                           | GET     | admin, executive | List users                        |
+| `/api/admin/users/create`                                    | POST    | admin, executive | Create a user                     |
+| `/api/admin/users/actions`                                   | POST    | admin, executive | Bulk/lifecycle user actions       |
+| `/api/admin/users/[userId]`                                  | PUT     | admin, executive | Update name, email, role          |
+| `/api/admin/users/[userId]/edit`                             | POST    | admin            | Field-whitelisted profile edit    |
+| `/api/admin/blogs/[blogId]/comments`                         | GET     | session          | Comments for moderation           |
+| `/api/admin/events/[eventId]/registrations`                  | GET     | session          | Event registrations               |
+| `/api/admin/events/[eventId]/registrations/[registrationId]` | PATCH   | session          | Confirm, mark attended, or cancel |
+| `/api/admin/upload/thumbnail`                                | POST    | admin            | Upload bootcamp thumbnail         |
+| `/api/admin/upload/video`                                    | POST    | admin, executive | Upload bootcamp lesson video      |
 
-**File:** `app/api/admin/users/route.js`
-
-**Auth:** `admin` role required
-
----
-
-### `POST /api/admin/users/create`
-
-Create a new user manually.
-
-**File:** `app/api/admin/users/create/route.js`
-
----
-
-### `GET /api/admin/users/[userId]`
-
-Get a specific user's full profile.
-
-**File:** `app/api/admin/users/[userId]/route.js`
+> `/api/admin/users/[userId]/edit` whitelists the fields it will write — extend
+> the whitelist deliberately, never pass the body through.
 
 ---
 
-### `PUT /api/admin/users/[userId]/edit`
+## Authentication
 
-Update a user's profile, status, or roles.
-
-**File:** `app/api/admin/users/[userId]/edit/route.js`
-
----
-
-### `POST /api/admin/users/actions`
-
-Bulk user actions (suspend, activate, ban, delete).
-
-**File:** `app/api/admin/users/actions/route.js`
+| Route                     | Methods   | Auth   | Purpose                            |
+| ------------------------- | --------- | ------ | ---------------------------------- |
+| `/api/auth/[...nextauth]` | GET, POST | public | NextAuth v5 handler (Google OAuth) |
 
 ---
 
-### `GET /api/admin/blogs/[blogId]/comments`
+## Code Runner
 
-Returns all comments for a blog post (including pending).
+| Route               | Methods | Auth                | Purpose                     |
+| ------------------- | ------- | ------------------- | --------------------------- |
+| `/api/code/execute` | POST    | `requireApiSession` | Execute a code snippet      |
+| `/api/code/explain` | POST    | `requireApiSession` | AI explanation of a snippet |
+| `/api/code/format`  | POST    | `requireApiSession` | Format source code          |
 
-**File:** `app/api/admin/blogs/[blogId]/comments/route.js`
-
----
-
-### `GET /api/admin/events/[eventId]/registrations`
-
-Returns all registrations for an event.
-
-**File:** `app/api/admin/events/[eventId]/registrations/route.js`
+Backs `/account/member/code-runner`.
 
 ---
 
-### `PUT /api/admin/events/[eventId]/registrations/[registrationId]`
+## Cron
 
-Update a specific registration (confirm, mark attended).
+Protected by the `CRON_SECRET` shared secret — no user session. Invoked by an
+external scheduler (`vercel.json` declares `"crons": []`).
 
-**File:** `app/api/admin/events/[eventId]/registrations/[registrationId]/route.js`
+| Route                          | Methods | Cadence         | Purpose                                    |
+| ------------------------------ | ------- | --------------- | ------------------------------------------ |
+| `/api/cron/fetch-submissions`  | GET     | ~15 min         | Pull new submissions for connected handles |
+| `/api/cron/update-leaderboard` | GET     | hourly          | Rebuild `leaderboard_cache`                |
+| `/api/cron/daily-tasks`        | GET     | daily 00:00 UTC | Counters, badges, streaks, cleanup         |
+| `/api/cron/replicate-outbox`   | GET     | frequent        | Drain replication outbox → InsForge        |
+| `/api/cron/renew-drive-watch`  | GET     | periodic        | Renew Google Drive watch channels          |
+| `/api/jobs/drain`              | GET     | frequent        | Run queued background jobs                 |
 
----
-
-## Code Execution
-
-### `POST /api/code/execute`
-
-Executes code snippets via the [Wandbox](https://wandbox.org) online compiler API. Used in blog code blocks for interactive code execution.
-
-**File:** `app/api/code/execute/route.js`
-
-**Auth:** Required (any authenticated user)
-
-**Supported languages:** C, C++, C#, Go, Java, JavaScript, PHP, Python, Ruby, Rust, TypeScript
-
-**Request body:**
-
-```json
-{
-  "language": "python",
-  "code": "print('Hello, World!')",
-  "stdin": ""
-}
-```
-
-**Limits:** Code max 20,000 chars, stdin max 5,000 chars.
-
-**Response:**
-
-```json
-{
-  "result": {
-    "language": "python",
-    "version": "cpython-3.12.7",
-    "output": "Hello, World!",
-    "compile": null,
-    "run": { "stdout": "Hello, World!", "stderr": "", "code": 0 }
-  }
-}
-```
+All are idempotent and safe to re-run — see
+[Async & Resilience](../archive/architecture/system-design/05-async-and-resilience.md).
 
 ---
 
-### `POST /api/code/explain`
+## Health
 
-AI-powered code explanation (if configured).
+| Route               | Methods | Auth   | Purpose                            |
+| ------------------- | ------- | ------ | ---------------------------------- |
+| `/api/health`       | GET     | public | Liveness — process is up           |
+| `/api/health/ready` | GET     | public | Readiness — dependencies reachable |
 
-**File:** `app/api/code/explain/route.js`
-
----
-
-### `POST /api/code/format`
-
-Code formatting endpoint.
-
-**File:** `app/api/code/format/route.js`
+Use `/api/health/ready` for load-balancer and deploy gating; `/api/health` for
+a bare liveness probe.
 
 ---
 
-## Debug (Development Only)
+## Media
 
-### `GET /api/debug/users`
+| Route                   | Methods | Auth    | Purpose                                                 |
+| ----------------------- | ------- | ------- | ------------------------------------------------------- |
+| `/api/image/[id]`       | GET     | public  | Image proxy — Drive files and allowlisted external URLs |
+| `/api/video/[lessonId]` | GET     | session | Stream a bootcamp lesson video                          |
 
-Returns user data for debugging. **Only available in development.**
-
-**File:** `app/api/debug/users/route.js`
+The image proxy serves through our own domain to avoid CSP, CORS, hostname
+whitelist, and URL-expiry problems, caching 7 days. Its
+`ALLOWED_PROXY_HOSTS` list is a **security control**: without it the route is
+an open SSRF proxy into internal services and cloud metadata endpoints. Add
+hosts only with that in mind.
 
 ---
 
-## Auth Guards for API Routes
+## Integrations (OAuth)
 
-All protected API routes use `requireApiSession()` from `app/_lib/api-guard.js`:
+| Route                                        | Methods | Auth    | Purpose                       |
+| -------------------------------------------- | ------- | ------- | ----------------------------- |
+| `/api/integrations/google-calendar/connect`  | GET     | session | Begin Google Calendar OAuth   |
+| `/api/integrations/google-calendar/callback` | GET     | session | OAuth callback, stores tokens |
+| `/api/integrations/todoist/connect`          | GET     | session | Begin Todoist OAuth           |
+| `/api/integrations/todoist/callback`         | GET     | session | OAuth callback, stores tokens |
+
+---
+
+## Webhooks
+
+| Route                           | Methods | Auth      | Purpose                                                 |
+| ------------------------------- | ------- | --------- | ------------------------------------------------------- |
+| `/api/webhooks/drive-recording` | POST    | signature | Google Drive change notification for session recordings |
+
+---
+
+## Member — Daily Activity
+
+All scoped to the calling member; the owner is resolved from the session, never
+from the payload.
+
+| Route                                        | Methods                  | Purpose                    |
+| -------------------------------------------- | ------------------------ | -------------------------- |
+| `/api/member/daily-activity/todos`           | GET, POST, PATCH, DELETE | Member todos               |
+| `/api/member/daily-activity/projects`        | GET, POST, DELETE        | Todo lists / projects      |
+| `/api/member/daily-activity/sections`        | GET, POST, PATCH, DELETE | Sections within projects   |
+| `/api/member/daily-activity/labels`          | GET, POST                | Todo labels                |
+| `/api/member/daily-activity/personal-events` | GET, POST, PATCH, DELETE | Personal calendar events   |
+| `/api/member/daily-activity/feed`            | GET                      | Read-only aggregated feed  |
+| `/api/member/daily-activity/contests`        | GET                      | Upcoming external contests |
+
+`feed` merges published events, internal and external contests, bootcamp
+sessions, assignment deadlines, and Google Calendar entries into one task-shaped
+list. Feed items are **read-only** — they have no write endpoint by design.
+
+See [Daily Activity](../features/03-member/03-daily-activity/README.md).
+
+---
+
+## Problem Solving
+
+The largest group — 30+ routes. Feature overview:
+[Problem Solving](../features/03-member/01-problem-solving/README.md).
+
+### Sync & ingestion
+
+| Route                                       | Methods   | Auth                | Purpose                         |
+| ------------------------------------------- | --------- | ------------------- | ------------------------------- |
+| `/api/problem-solving/sync`                 | POST      | session             | Trigger a sync                  |
+| `/api/problem-solving/sync-status`          | GET, POST | extension / session | Poll or report sync progress    |
+| `/api/problem-solving/extension-sync`       | POST      | extension token     | Extension submission push       |
+| `/api/problem-solving/extension-token`      | GET, POST | session             | Issue/rotate an extension token |
+| `/api/problem-solving/bulk-import`          | POST      | session             | Bulk history import             |
+| `/api/problem-solving/import-codeforces`    | POST      | session             | Codeforces-specific import      |
+| `/api/problem-solving/existing-submissions` | GET, POST | session             | Dedupe check before ingest      |
+| `/api/problem-solving/clist`                | GET, POST | extension / session | CLIST aggregator proxy          |
+
+### Handles & profile
+
+| Route                                 | Methods           | Auth    | Purpose                        |
+| ------------------------------------- | ----------------- | ------- | ------------------------------ |
+| `/api/problem-solving/connect-handle` | GET, POST, DELETE | session | Manage judge handles           |
+| `/api/problem-solving/user/[id]`      | GET               | public  | Public problem-solving profile |
+| `/api/problem-solving/goals`          | GET, POST         | session | Personal goals                 |
+| `/api/problem-solving/favorites`      | GET, POST, DELETE | session | Favourite problems             |
+
+### Problems, submissions, solutions
+
+| Route                                       | Methods           | Auth            | Purpose                 |
+| ------------------------------------------- | ----------------- | --------------- | ----------------------- |
+| `/api/problem-solving/problems`             | GET               | session         | Browse problems         |
+| `/api/problem-solving/submissions`          | GET, POST         | session         | Submission history      |
+| `/api/problem-solving/solutions`            | GET, POST, DELETE | session         | Stored solutions        |
+| `/api/problem-solving/solutions/auto-fetch` | POST              | extension token | Auto-capture a solution |
+| `/api/problem-solving/solutions/reanalyze`  | POST              | session         | Re-run AI analysis      |
+| `/api/problem-solving/community`            | GET               | session         | Community solutions     |
+| `/api/problem-solving/notes`                | GET, POST, DELETE | session         | Per-problem notes       |
+| `/api/problem-solving/tags`                 | GET, POST, DELETE | session         | Problem tags            |
+
+### AI
+
+| Route                                     | Methods   | Auth            | Purpose                      |
+| ----------------------------------------- | --------- | --------------- | ---------------------------- |
+| `/api/problem-solving/ai-analyze`         | GET, POST | session         | Analyze a solution           |
+| `/api/problem-solving/ai-analyze/notes`   | PUT       | session         | Generate/refine notes        |
+| `/api/problem-solving/ai-format`          | POST, PUT | session         | Format code                  |
+| `/api/problem-solving/analyze`            | GET, POST | extension token | Problem analysis (extension) |
+| `/api/problem-solving/analyze-problem`    | POST      | session         | Analyze a problem statement  |
+| `/api/problem-solving/analyze-submission` | POST      | session         | Analyze one submission       |
+| `/api/problem-solving/format-description` | POST      | session         | Clean a scraped statement    |
+| `/api/problem-solving/recommendations`    | GET       | session         | Suggested next problems      |
+| `/api/problem-solving/similar`            | GET       | session         | Similar problems             |
+
+### Leaderboard & admin extraction
+
+| Route                                              | Methods | Auth    | Purpose                         |
+| -------------------------------------------------- | ------- | ------- | ------------------------------- |
+| `/api/problem-solving/leaderboard`                 | GET     | session | Ranked leaderboard (from cache) |
+| `/api/problem-solving/extract/all`                 | GET     | admin   | Export all problem-solving data |
+| `/api/problem-solving/extract/leaderboard`         | GET     | admin   | Export leaderboard              |
+| `/api/problem-solving/extract/platform/[platform]` | GET     | admin   | Export one platform             |
+| `/api/problem-solving/extract/user/[userId]`       | GET     | admin   | Export one user                 |
+| `/api/problem-solving/validate-schema`             | GET     | session | Schema sanity check             |
+
+---
+
+## Resources
+
+Read-only; writes go through `resource-actions.js`.
+
+| Route                       | Methods | Auth    | Purpose        |
+| --------------------------- | ------- | ------- | -------------- |
+| `/api/resources`            | GET     | session | List resources |
+| `/api/resources/[id]`       | GET     | session | One resource   |
+| `/api/resources/search`     | GET     | session | Search         |
+| `/api/resources/categories` | GET     | session | Category list  |
+| `/api/resources/tags`       | GET     | session | Tag list       |
+
+---
+
+## Adding a route
+
+1. **Prefer a server action.** If the caller is our own React UI, an action is
+   simpler and gets validation and revalidation for free. Add a route only for
+   non-action clients: extension, cron, OAuth, streaming, third-party fetch.
+2. **Use a shared guard** — `requireApiAuth(roles)` or `requireApiSession()` —
+   and return its `NextResponse` unchanged on failure.
+3. **Derive identity from the guard**, never from the request body.
+4. **Validate input** with a Zod schema from
+   [`validation-schemas.js`](../../app/_lib/config/validation-schemas.js).
+5. **Add a `@file` JSDoc header** — this reference is maintained from those
+   headers plus route inspection.
+6. **Update this document.**
 
 ```js
-import { requireApiSession, isAuthError } from '@/app/_lib/api-guard';
+/**
+ * @file Short description of what this endpoint does.
+ * @module api/your/route
+ */
+import { NextResponse } from 'next/server';
+import { requireApiAuth } from '@/app/_lib/auth/api-guard';
 
 export async function POST(request) {
-  const authResult = await requireApiSession();
-  if (isAuthError(authResult)) return authResult; // 401 response
-
-  // Proceed with authenticated logic
+  const gate = await requireApiAuth(['admin', 'executive']);
+  if (gate instanceof NextResponse) return gate;
+  const { user } = gate;
+  // ...
 }
 ```
+
+---
+
+## Related
+
+| Document                                                                     | Covers                        |
+| ---------------------------------------------------------------------------- | ----------------------------- |
+| [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md) | Guards and the role model     |
+| [Server Actions](../architecture/server-actions.md)                          | The primary mutation layer    |
+| [Feature Catalog](../features/README.md)                                     | Features these routes serve   |
+| [Database Schema](database-schema.md)                                        | Tables behind these endpoints |

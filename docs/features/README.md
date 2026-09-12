@@ -1,302 +1,426 @@
-# Feature Modules
+# Feature Catalog
 
-Every feature in NEUPC, the roles that access it, and the server actions that power it.
+Every feature in NEUPC: what it does, who can reach it, and the code that
+implements it. Each row links a feature to its **routes**, **server actions**,
+and **API endpoints** so you can go from "what" to "where" in one hop.
 
----
-
-## Public Website
-
-All public pages are server-rendered with ISR caching via `public-actions.js`. No authentication required.
-
-| Route | Description | Data source |
-|---|---|---|
-| `/` | Homepage — featured events, blogs, achievements, club stats | `public-actions.js` |
-| `/events` + `/events/[slug]` | Published events list and detail with registration | `public-actions.js` |
-| `/blogs` + `/blogs/[slug]` | Blog posts with Giscus comments and syntax highlighting | `public-actions.js` |
-| `/achievements` | Club awards — filter by year, category | `public-actions.js` |
-| `/committee` | Current committee positions and members | `public-actions.js` |
-| `/gallery` | Photo albums — filter by event, category | `public-actions.js` |
-| `/roadmaps` + `/roadmaps/[slug]` | Learning path roadmaps | `public-actions.js` |
-| `/join` | Membership application form | `guest-actions.js` |
-| `/contact` | Contact form with email notification | `contact-actions.js` |
+> **Verified against the codebase** — 118 page routes, 78 API routes,
+> 62 server-action modules, 6 roles. If a symbol is named here, it exists.
 
 ---
 
-## Blog & Content Management
+## How to read this page
 
-**Roles:** Executive (own posts), Admin (all posts)
+Two halves, serving different needs:
 
-**Editor:** TipTap v3 with StarterKit, TextAlign, Highlight, Color, Link, Image, CodeBlockLowlight, CharacterCount, Typography, Placeholder.
+| Part                                                                  | Use it to                                                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Feature folders](#feature-folders) · [Index by role](#index-by-role) | Find the deep dive for a feature, or see everything one role can reach         |
+| [The narrative sections below](#1-public-website)                     | Read the whole surface in prose — every route, action, and endpoint in context |
 
-| Feature | Description |
-|---|---|
-| Create / edit posts | Title, slug (auto-generated), excerpt, thumbnail, category, tags |
-| Rich text editor | Full WYSIWYG with syntax highlighting, tables, images, code blocks |
-| Status control | Draft → Published toggle |
-| Featured toggle | Pins post to homepage featured section |
-| View / like tracking | Automatic view count, user like toggle |
-| Comment moderation | Approve, reject, delete, bulk actions |
+The folders group by **primary audience**; the narrative below groups by
+**access tier**. They cover the same features from different angles.
 
-**Server actions:** `blog-actions.js`, `executive-actions.js`
+## Feature folders
 
----
+Features are grouped by **who uses them**. Cross-role features come first in
+`00-shared/`; the rest run from least to most privileged. Open a folder for its index, or a feature folder for its deep dive.
 
-## Events
+```text
+docs/features/
+├── README.md          ← you are here (catalog + role index)
+├── _TEMPLATE.md       the shape every feature doc follows
+├── 00-shared/         several roles at once — start here
+│   ├── 01-chat/  02-discussions/  03-notifications/
+│   └── 04-events/  05-achievements/
+├── 01-public/         no account needed
+│   ├── 01-homepage/  02-contact/  03-committee/
+├── 02-guest/          signed in, not yet a member
+│   └── 01-membership/
+├── 03-member/         the core member experience
+│   ├── 01-problem-solving/  02-bootcamps/  03-daily-activity/
+│   └── 04-code-runner/  05-member-profile/  06-resources/
+├── 05-staff/          mentor · executive · advisor
+│   ├── 01-mentorship/  02-content-management/
+│   └── 03-gallery/  04-budget/
+└── 06-admin/          platform administration
+    ├── 01-roles-and-access/  02-administration/
+    └── 03-shared-configuration/
+```
 
-**Roles:** Executive (create/manage), Admin (all), Member/Guest (register)
+> **A feature lives under its _primary_ audience, not its only one.** Most
+> features touch three or more roles — bootcamps has panels for five. Each doc's
+> _Access control_ section is authoritative on who can reach what; the folder is
+> a navigation aid. Genuinely cross-role features live in
+> [`00-shared/`](00-shared/).
 
-| Feature | Description |
-|---|---|
-| Create / edit events | Title, slug, category, date range, venue, capacity, registration deadline |
-| Registration | Member registration with attendance tracking |
-| Organizer assignment | Multiple organizers per event |
-| Gallery linkage | Link gallery items to events |
-| Status control | Draft → Published → Completed |
+### [00 · Shared](00-shared/) — several roles at once
 
-**Server actions:** `event-actions.js`, `member-events-actions.js`
+| #   | Feature                                              | Covers                                              |
+| --- | ---------------------------------------------------- | --------------------------------------------------- |
+| 01  | [Chat & Messaging](00-shared/01-chat/)               | Realtime DMs, support inbox, permission matrix      |
+| 02  | [Help Desk & Discussions](00-shared/02-discussions/) | Ticketed help desk, triage workflow, kanban         |
+| 03  | [Notifications & Email](00-shared/03-notifications/) | In-app notifications, transactional mail            |
+| 04  | [Events & Registration](00-shared/04-events/)        | Events, team registration, attendance, certificates |
+| 05  | [Achievements](00-shared/05-achievements/)           | Competition results, participation, journey         |
 
----
+### [01 · Public](01-public/) — no account
 
-## Problem Solving Tracker
+| #   | Feature                                      | Covers                              |
+| --- | -------------------------------------------- | ----------------------------------- |
+| 01  | [Homepage](01-public/01-homepage/)           | Root page rendering and data flow   |
+| 02  | [Contact & Enquiries](01-public/02-contact/) | Public contact form and staff inbox |
+| 03  | [Committee](01-public/03-committee/)         | Positions and officeholders         |
 
-**Roles:** Member (own data), Admin (all users)
+### [02 · Guest](02-guest/) — signed in, not yet a member
 
-The core feature of the platform. Tracks submissions across 41+ competitive programming platforms.
+| #   | Feature                                            | Covers                                  |
+| --- | -------------------------------------------------- | --------------------------------------- |
+| 01  | [Membership & Onboarding](02-guest/01-membership/) | Application flow from visitor to member |
 
-| Feature | Description |
-|---|---|
-| Platform handles | Connect handles for 41+ platforms with verification |
-| Auto-sync | Browser extension captures submissions in real time |
-| Manual sync | "Sync All Platforms" button triggers full platform sync |
-| Submission history | All submissions with verdict, language, runtime, memory |
-| Rating history | Rating changes over time per platform |
-| Contest history | Contest participation with rank, score, problem breakdown |
-| Leaderboard | Club-wide ranking by solved count, rating, activity |
-| AI analysis | Per-solution AI analysis (complexity, approach, improvements) |
-| Problem tags | Tag-based filtering and browsing |
-| Daily activity | Heatmap of daily problem-solving activity |
-| Statistics | Total solved, acceptance rate, platform distribution |
+### [03 · Member](03-member/)
 
-**Supported platforms:** Codeforces, AtCoder, LeetCode, Toph, CSES, CodeChef, TopCoder, HackerRank, Kattis, LightOJ, UVA, SPOJ, VJudge, CS Academy, E-Olymp, USACO, DMOJ, HackerEarth, Beecrowd, BAPSOJ, DimiKOJ, LOJ, COJ, Timus, ACMP, Codewars, Exercism, Project Euler, Google Code Jam, Facebook Hacker Cup, LeetCode CN, Luogu, ACWing, POJ, HDU, ZOJ, BZOJ, 51NOD, AIZU, Yosupo Judge, Library Checker
+| #   | Feature                                             | Covers                                                |
+| --- | --------------------------------------------------- | ----------------------------------------------------- |
+| 01  | [Problem Solving](03-member/01-problem-solving/)    | Multi-platform submission tracking, sync, leaderboard |
+| 02  | [Bootcamps](03-member/02-bootcamps/)                | Curriculum, enrollment, lessons, exams                |
+|     | ↳ [Panels](03-member/02-bootcamps/01-panels.md)     | Role-specific bootcamp views                          |
+|     | ↳ [Security](03-member/02-bootcamps/02-security.md) | Bootcamp access-control model                         |
+| 03  | [Daily Activity](03-member/03-daily-activity/)      | Todo/calendar workspace and external sync             |
+| 04  | [Code Runner](03-member/04-code-runner/)            | In-browser playground — run, format, AI tutor         |
+| 05  | [Member Profile](03-member/05-member-profile/)      | CV-style profile, sections, live-data widgets         |
+| 06  | [Resource Library](03-member/06-resources/)         | Curated resources, tagging, upvotes, submissions      |
 
-**Server actions:** `problem-solving-actions.js`, `problem-solving-services.js`  
-**API routes:** `app/api/problem-solving/` (32+ endpoints)
+### [05 · Staff](05-staff/) — mentor · executive · advisor
 
----
+| #   | Feature                                               | Covers                                               |
+| --- | ----------------------------------------------------- | ---------------------------------------------------- |
+| 01  | [Mentorship](05-staff/01-mentorship/)                 | Mentor pairing, sessions, weekly tasks               |
+| 02  | [Content Management](05-staff/02-content-management/) | Blogs, roadmaps, notices                             |
+| 03  | [Media & Gallery](05-staff/03-gallery/)               | Photo albums, event galleries, image proxy           |
+| 04  | [Budget](05-staff/04-budget/)                         | Event finances — executive records, advisor approves |
 
-## Browser Extension
+### [06 · Admin & Platform](06-admin/)
 
-Chrome and Firefox extension that auto-syncs submissions from 41+ platforms to NEUPC.
-
-| Feature | Description |
-|---|---|
-| Auto-detect | Detects submission pages automatically |
-| Real-time sync | Sends submission data to NEUPC immediately after judging |
-| Bulk import | Import full submission history from supported platforms |
-| Token auth | Secure token-based authentication tied to user account |
-| Local caching | Prevents duplicate submissions with local deduplication |
-
-See [Browser Extension README](../../browser-extension/README.md) for installation and platform list.
-
----
-
-## Real-Time Chat
-
-**Roles:** All authenticated users
-
-| Feature | Description |
-|---|---|
-| Direct messages | One-on-one conversations |
-| Support chat | Member-to-executive/admin support channel |
-| Group conversations | Multi-participant conversations |
-| File attachments | File sharing within conversations |
-| Read receipts | Per-user read tracking |
-| Message editing | Edit and delete sent messages |
-
-Powered by **Supabase Realtime** — live updates without polling.
-
-**Server actions:** `chat-actions.js`
-
----
-
-## Mentorship
-
-**Roles:** Mentor (manage mentees), Member (view own mentorship)
-
-| Feature | Description |
-|---|---|
-| Assignments | Admin/Advisor assigns mentors to members |
-| Session logs | Mentors log sessions — date, topic, duration, notes, outcome |
-| Weekly tasks | Mentors assign tasks with deadlines and point values |
-| Task submissions | Members submit task solutions with URL, code, notes |
-| Feedback | Mentors review and score submissions |
-| Private notes | Mentor-only notes per mentee |
-| Recommendations | Mentors write recommendations for mentees |
-
-**Server actions:** `mentor-actions.js`, `member-tasks-actions.js`
+| #   | Feature                                                   | Covers                                       |
+| --- | --------------------------------------------------------- | -------------------------------------------- |
+| 01  | [Roles & Access Control](06-admin/01-roles-and-access/)   | The 6 roles, 3 guards, route protection      |
+| 02  | [Administration](06-admin/02-administration/)             | Users, roles, applications, settings, export |
+| 03  | [Shared Configuration](06-admin/03-shared-configuration/) | Sidebar, vocabularies, colours, SEO, env     |
 
 ---
 
-## Discussion Forum
+## Index by role
 
-**Roles:** All authenticated users
+Every feature each role can reach, since folders show primary audience only.
 
-| Feature | Description |
-|---|---|
-| Thread creation | Create threads in categorized forums |
-| Nested replies | Multi-level reply threads |
-| Voting | Upvote/downvote threads and replies |
-| Solution marking | Mark a reply as the accepted solution |
-| Pin / lock | Executive and Admin can pin or lock threads |
-| Categories | Configurable discussion categories |
+| Role          | Features                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **guest**     | [Membership](02-guest/01-membership/) · [Events](00-shared/04-events/) (register) · [Achievements](00-shared/05-achievements/) · [Notifications](00-shared/03-notifications/) · all [public](01-public/) pages. **No chat.**                                                                                                                         |
+| **member**    | Everything in [03-member](03-member/) · [Chat](00-shared/01-chat/) · [Discussions](00-shared/02-discussions/) · [Notifications](00-shared/03-notifications/) · [Events](00-shared/04-events/) · [Achievements](00-shared/05-achievements/) · mentee side of [Mentorship](05-staff/01-mentorship/)                                                    |
+| **mentor**    | [Mentorship](05-staff/01-mentorship/) (owner) · [Bootcamps](03-member/02-bootcamps/) mentor panel · [Resources](03-member/06-resources/) (curate) · [Chat](00-shared/01-chat/) · [Discussions](00-shared/02-discussions/)                                                                                                                            |
+| **executive** | [Content](05-staff/02-content-management/) · [Events](00-shared/04-events/) · [Gallery](05-staff/03-gallery/) · [Budget](05-staff/04-budget/) (record) · [Achievements](00-shared/05-achievements/) · [Committee](01-public/03-committee/) · [Contact inbox](01-public/02-contact/) · [Membership](02-guest/01-membership/) review · user management |
+| **advisor**   | [Budget](05-staff/04-budget/) (**approve**) · [Membership](02-guest/01-membership/) review · [Bootcamps](03-member/02-bootcamps/) analytics · [Committee](01-public/03-committee/) · [Achievements](00-shared/05-achievements/) · advisor notes                                                                                                      |
+| **admin**     | Everything in [06-admin](06-admin/) plus every content and community module                                                                                                                                                                                                                                                                          |
 
-**Server actions:** `discussion-actions.js`
+--- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| 01 | [Roles & Access Control](06-admin/01-roles-and-access/README.md) | The 6 roles, 3 guards, route protection |
+| 02 | [Administration](06-admin/02-administration/README.md) | Users, roles, applications, settings, export, monitoring |
+| 03 | [Budget](05-staff/04-budget/README.md) | Event finances — executive records, advisor approves |
+| 04 | [Shared Configuration](06-admin/03-shared-configuration/README.md) | Sidebar, vocabularies, colours, SEO, env validation |
+| 05 | [Membership & Onboarding](02-guest/01-membership/README.md) | Application flow from visitor to member |
 
----
-
-## Certificates
-
-**Roles:** Executive (issue), Member (view own)
-
-| Feature | Description |
-|---|---|
-| Issue certificates | Linked to specific events with unique certificate numbers |
-| Verification | Public certificate verification by certificate number |
-| PDF generation | Downloadable certificate files |
-
-**Server actions:** `event-actions.js`, `executive-actions.js`
+> **Adding a feature doc?** Copy [`_TEMPLATE.md`](_TEMPLATE.md) to
+> `docs/features/<feature>/README.md`, fill it in, and add a row above.
+> Sub-topics go in the same folder as siblings (see `bootcamps/`).
 
 ---
 
-## Resources
+## 1. Public Website
 
-**Roles:** Mentor/Executive (create), All authenticated (browse, upvote)
+Server-rendered, no authentication. Read paths go through
+[`public-actions.js`](../../app/_lib/actions/public-actions.js).
 
-| Feature | Description |
-|---|---|
-| Resource library | Links with title, description, URL, category, difficulty, free/paid |
-| Upvoting | Community upvotes surface the best resources |
-| Featured toggle | Admin/Mentor can feature resources |
-| Filtering | Filter by category, difficulty, free/paid, platform |
+| Route                                         | Feature                                                | Implementation                                          |
+| --------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
+| `/`                                           | Homepage — featured events, blogs, achievements, stats | `public-actions.js`                                     |
+| `/events`, `/events/[eventId]`                | Event listing and detail with registration CTA         | `public-actions.js`, `public-list-actions.js`           |
+| `/blogs`, `/blogs/[blogId]`                   | Blog index and post view                               | `public-actions.js`                                     |
+| `/achievements`                               | Club awards, filterable by year and category           | `public-actions.js`                                     |
+| `/committee`                                  | Committee positions and members                        | `public-actions.js`                                     |
+| `/gallery`                                    | Photo albums                                           | `public-actions.js`                                     |
+| `/roadmaps`, `/roadmaps/[roadmapId]`          | Learning-path roadmaps                                 | `public-actions.js`                                     |
+| `/user/[username]`                            | Public member profile                                  | `public-actions.js`                                     |
+| `/join`                                       | Membership application form                            | `submitMembershipApplicationAction` (`user-actions.js`) |
+| `/contact`                                    | Contact form                                           | `submitContactFormAction` (`contact-actions.js`)        |
+| `/about`, `/developers`, `/privacy`, `/terms` | Static content pages                                   | —                                                       |
+| `/login`, `/verify-email`                     | Authentication entry points                            | `actions.js`, `user-actions.js`                         |
 
-**Server actions:** `resource-actions.js`, `member-resources-actions.js`
-
----
-
-## Roadmaps
-
-**Roles:** Executive/Admin (create/edit), All (browse)
-
-| Feature | Description |
-|---|---|
-| Learning paths | Structured roadmaps with rich content |
-| Categories | Organized by topic/skill area |
-| View tracking | Automatic view count |
-| Featured toggle | Surface on homepage |
-
-**Server actions:** `roadmap-actions.js`
-
----
-
-## Achievements
-
-**Roles:** Executive/Admin (create), All (browse)
-
-| Feature | Description |
-|---|---|
-| Achievement records | Contest name, result, year, category, participants |
-| Team achievements | Support for team and individual achievements |
-| Year/category filter | Filter on public achievement page |
-| Member linking | Link achievements to member profiles |
-
-**Server actions:** `achievement-actions.js`
+**Public engagement writes.** A few mutations are reachable without a staff
+role: `incrementViewAction` / `likePostAction` (blogs), `addCommentAction` and
+`deleteOwnCommentAction` (blogs), `addRoadmapCommentAction` /
+`editRoadmapCommentAction` / `deleteOwnRoadmapCommentAction` (roadmaps), and
+`incrementRoadmapViewAction`. All still resolve the caller from the session —
+never from client input.
 
 ---
 
-## Gallery
+## 2. Member Features
 
-**Roles:** Executive (upload), All (browse)
+15 routes under `/account/member`. All require an active account with the
+`member` role.
 
-| Feature | Description |
-|---|---|
-| Photo uploads | Images with caption, category, event linkage |
-| Featured toggle | Featured items on homepage |
-| Event filtering | Filter by associated event |
-| Display order | Manual ordering control |
+### Problem Solving Tracker
 
-**Server actions:** `gallery-actions.js`
+The platform's flagship feature — see the [deep dive](03-member/01-problem-solving/README.md).
 
----
+| Capability                         | Implementation                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| Connect / disconnect judge handles | `connectHandleAction`, `disconnectHandleAction`                          |
+| Manual and full sync               | `syncSubmissionsAction`, `syncPlatformAction`, `fullSyncAction`          |
+| Contest & rating history           | `syncContestHistoryAction`, `syncRatingHistoryAction`                    |
+| Dashboard aggregates               | `getProblemSolvingData`, `getMemberProblemSolvingData`                   |
+| Problem browsing & notes           | `getUserAllProblems`, `getProblemDetailsAction`, `saveProblemNoteAction` |
+| AI Q&A on a problem                | `chatAboutProblemAction`                                                 |
+| Leaderboard & tag stats            | `getLeaderboardAction`, `getTagStatisticsAction`                         |
+| Upcoming contests                  | `getUpcomingContestsAction`                                              |
 
-## Bootcamps
+**Routes:** `/account/member/problem-solving`, `/account/member/problem-solving/[userId]`
+**Actions:** [`problem-solving-actions/`](../../app/_lib/actions/problem-solving-actions/) (7 modules)
+**API:** 30+ endpoints under `/api/problem-solving/` — see [API Reference](../reference/api-routes.md#problem-solving)
 
-**Roles:** Admin (create/manage), Member (enroll/view)
+### Daily Activity
 
-| Feature | Description |
-|---|---|
-| Bootcamp programs | Structured learning programs with modules |
-| Enrollment | Members enroll in bootcamps |
-| Progress tracking | Track completion per module |
+A personal todo + calendar workspace with two-way external sync. See the
+[deep dive](03-member/03-daily-activity/README.md).
 
-**Server actions:** `bootcamp-actions.js`
+| Capability                        | Implementation                                                |
+| --------------------------------- | ------------------------------------------------------------- |
+| Todos, projects, sections, labels | `/api/member/daily-activity/{todos,projects,sections,labels}` |
+| Personal calendar events          | `/api/member/daily-activity/personal-events`                  |
+| Read-only aggregated feed         | `/api/member/daily-activity/feed`                             |
+| Upcoming contests feed            | `/api/member/daily-activity/contests`                         |
+| Google Calendar sync              | `google-calendar-actions.js`, `google-item-actions.js`        |
+| Todoist sync                      | `todoist-actions.js`                                          |
+| Completion pull-back              | `pullAllCompletionsAction` (`daily-activity-sync-actions.js`) |
 
----
+The `feed` endpoint merges published events, internal and external contests,
+bootcamp sessions, assignment deadlines, and Google Calendar entries into the
+task shape the UI renders. Feed items are never editable.
 
-## Notices
+### Bootcamps (member view)
 
-**Roles:** Executive/Admin (create), All authenticated (view)
+| Capability                   | Implementation                                                     |
+| ---------------------------- | ------------------------------------------------------------------ |
+| Browse and enroll            | `getMyEnrollments`, `enrollUser`, `cancelEnrollment`               |
+| Lesson playback and progress | `getLessonContent`, `updateLessonProgress`, `updateWatchTimeDelta` |
+| Completion tracking          | `markLessonComplete`, `markLessonIncomplete`                       |
+| Personal lesson notes        | `saveLessonNotes`                                                  |
+| Lesson discussion            | `member-lesson-comments-actions.js`                                |
+| Task submission              | `submitTaskAction`, `uploadTaskAttachmentAction`                   |
+| Exams                        | `submitExamSubmission`, `getExamSubmission`                        |
+| Help tickets                 | `submitHelpTicketAction`, `getMemberHelpTickets`                   |
+| Practice problems            | `togglePracticeProblemSolved`                                      |
 
-| Feature | Description |
-|---|---|
-| Club notices | Pinnable announcements with expiry dates |
-| Priority levels | Normal, urgent, critical |
-| View tracking | Automatic view count |
+**Routes:** `/account/member/bootcamps`, `/[bootcampId]`, `/[bootcampId]/[lessonId]`
 
-**Server actions:** `notice-actions.js`
+### Other member capabilities
 
----
-
-## Budget Management
-
-**Roles:** Executive (create entries), Advisor/Admin (approve)
-
-| Feature | Description |
-|---|---|
-| Income/expense tracking | Per-event budget entries |
-| Approval workflow | Advisor approval for expenses |
-| Reports | Budget summary by event |
-
-**Server actions:** `executive-actions.js`
-
----
-
-## Admin Back-Office
-
-**Role:** Admin only
-
-| Section | Description |
-|---|---|
-| Users | View, activate, deactivate, manage roles |
-| Applications | Review and approve/reject join requests |
-| Roles | Manage role definitions and permissions |
-| Security | Security event log, suspicious activity |
-| Settings | Site-wide key-value settings |
-| System Logs | Full audit trail of all actions |
-| Export | Export users, events, blogs, contacts, activity logs as CSV |
-| Analytics | Traffic, engagement, member stats |
-| Problem Solving Extraction | Admin-level sync and data tools |
-| All content modules | Full access to blogs, events, gallery, committee, roadmaps, resources, bootcamps, achievements, notices, discussions |
-
-**Server actions:** `admin-actions.js`, `export-actions.js`, `role-actions.js`, `settings-actions.js`
+| Feature               | Route                       | Implementation                                                                 |
+| --------------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| Code runner           | `/code-runner`              | `/api/code/{execute,explain,format}`                                           |
+| Discussions           | `/discussions`              | `discussion-actions.js`                                                        |
+| Events & registration | `/events`, `/participation` | `member-events-actions.js`, `member-contests-actions.js`                       |
+| Resources             | `/resources`                | `member-resources-actions.js`, `member-resource-submit-action.js`              |
+| Profile               | `/profile`                  | `member-profile-actions.js`, `member-sections-actions.js`, `avatar-actions.js` |
+| Notifications         | `/notifications`            | `notification-actions.js`                                                      |
+| Settings              | `/settings`                 | `member-settings-actions.js`                                                   |
 
 ---
 
-## Analytics & Logging
+## 3. Staff Features
 
-| Feature | Description | Where |
-|---|---|---|
-| Page view tracking | Tracks views on public pages | `analytics-service.js` |
-| Event tracking | Custom analytics events | `analytics-service.js` |
-| Activity log | Full audit trail of user actions | `helpers.js → activity_logs` |
-| Security events | Auth failures, suspicious activity | `security-service.js` |
-| System logs | Internal system events | `system-logs-service.js` |
+### Executive (23 routes)
+
+Content, events, and membership operations. Executive mutations are namespaced
+with an `exec` prefix in
+[`executive-actions.js`](../../app/_lib/actions/executive-actions.js) (32 exports).
+
+| Area                       | Actions                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| Events                     | `execCreateEventAction`, `execUpdateEventAction`, `execDeleteEventAction`                   |
+| Registrations & attendance | `execUpdateRegistrationAction`, `execMarkAttendedAction`                                    |
+| Contests                   | `execCreateContestAction`, `execUpdateContestAction`, `execDeleteContestAction`             |
+| Blogs                      | `execCreateBlogAction`, `execUpdateBlogAction`, `execDeleteBlogAction`                      |
+| Gallery                    | `execAddGalleryItemAction`, `execBulkAddGalleryAction`, `execUpdateGalleryItemAction`       |
+| Notices                    | `execCreateNoticeAction`, `execUpdateNoticeAction`, `execDeleteNoticeAction`                |
+| Membership                 | `execApproveJoinRequestAction`, `execRejectJoinRequestAction`                               |
+| Certificates               | `execCreateCertificateAction`, `execBulkCreateCertificatesAction`                           |
+| Budget                     | `execCreateBudgetEntryAction`, `execUpdateBudgetEntryAction`, `execDeleteBudgetEntryAction` |
+
+Executives also reach shared modules: `blog-actions.js`, `event-actions.js`,
+`gallery-actions.js`, `roadmap-actions.js`, `resource-actions.js`,
+`application-actions.js`, `user-actions.js`.
+
+### Mentor (13 routes)
+
+Mentee guidance — [`mentor-actions.js`](../../app/_lib/actions/mentor-actions.js) (23 exports).
+
+| Area                    | Actions                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Weekly tasks            | `createWeeklyTaskAction`, `updateWeeklyTaskAction`, `deleteWeeklyTaskAction`                       |
+| Submission review       | `reviewTaskSubmissionAction`                                                                       |
+| Session scheduling      | `scheduleSessionAction`, `updateScheduledSessionAction`, `cancelSessionAction`, `endSessionAction` |
+| Session logging         | `createMentorshipSessionAction`, `logPastSessionAction`, `updateSessionNotesAction`                |
+| Attendance & recordings | `saveSessionAttendanceAction`, `uploadSessionRecordingAction`                                      |
+| Mentee progress         | `getMemberProgressAction`, `saveMentorNotesAction`, `updateMentorshipStatusAction`                 |
+| Curated resources       | `createResourceAction`, `deleteResourceAction`                                                     |
+
+Bootcamp mentoring is separate:
+[`bootcamp-actions/mentorship.js`](../../app/_lib/actions/bootcamp-actions/mentorship.js).
+
+### Advisor (16 routes)
+
+Oversight and approvals — [`advisor-actions.js`](../../app/_lib/actions/advisor-actions.js).
+
+| Area                  | Actions                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| Join-request approval | `approveJoinRequestAction`, `rejectJoinRequestAction`                              |
+| Profile approval      | `approveMemberProfileAction`                                                       |
+| Budget approval       | `approveBudgetEntryAction`                                                         |
+| Private notes         | `createAdvisorNoteAction`, `toggleAdvisorNotePinAction`, `deleteAdvisorNoteAction` |
+| Bootcamp analytics    | `getAdvisorBootcampAnalytics`, `getAdvisorBootcampStudents`                        |
+
+Advisor-only pages: `/club-overview`, `/approvals`, `/analytics`, `/reports`, `/achievements`.
+
+---
+
+## 4. Administration
+
+24 routes under `/account/admin`, `admin` role required.
+
+| Section             | Route                                                                                                                   | Implementation                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Users               | `/users`, `/users/create`, `/users/[userId]/edit`                                                                       | `user-actions.js` (16 exports)         |
+| Roles & permissions | `/roles`                                                                                                                | `role-actions.js`                      |
+| Applications        | `/applications`                                                                                                         | `application-actions.js`               |
+| Security            | `/security`                                                                                                             | `security-service.js`                  |
+| System logs         | `/system-logs`                                                                                                          | `system-logs-service.js`               |
+| Settings            | `/settings`                                                                                                             | `settings-actions.js`                  |
+| Data export         | `/export`                                                                                                               | `export-actions.js` (10 CSV exporters) |
+| Analytics           | `/analytics`                                                                                                            | `analytics-service.js`                 |
+| PostHog             | `/posthog`                                                                                                              | `posthog-insights-service.js`          |
+| Inbox               | `/inbox`                                                                                                                | `chat-actions.js`                      |
+| Content modules     | `/blogs`, `/events`, `/gallery`, `/committee`, `/roadmaps`, `/resources`, `/bootcamps`, `/recognitions`, `/discussions` | respective action modules              |
+
+### User lifecycle
+
+`user-actions.js` owns account state transitions: `suspendUserAction`,
+`activateUserAction`, `banUserAction`, `lockUserAction`, `deleteUserAction`,
+`changeUserRoleAction`, `approveMemberAction`, `approveMembershipAction`,
+`rejectGuestAction`, `rejectMemberAction`, `verifyUserEmailAction`,
+`sendCustomEmailAction`.
+
+Every guard checks `account_status === 'active'`, so suspending or banning a
+user takes effect on their next request — see
+[Roles & Access Control](06-admin/01-roles-and-access/README.md).
+
+### Export
+
+`export-actions.js` emits CSV for users, join requests, blogs, events,
+achievements, gallery, contacts, notices, activity logs, and resources.
+
+---
+
+## 5. Platform Services
+
+Cross-cutting subsystems that back multiple features.
+
+| Service            | Purpose                                | Module                                             |
+| ------------------ | -------------------------------------- | -------------------------------------------------- |
+| Chat               | Realtime DMs and support inbox         | [`chat-actions.js`](00-shared/01-chat/README.md)   |
+| Notifications      | In-app notification feed               | `notification-actions.js`, `data/notifications.js` |
+| Email              | Transactional mail                     | `email-service.js`                                 |
+| Job queue          | Async work, at-least-once with retries | `job-worker.js`, `job-handlers.js`                 |
+| Replication outbox | Supabase → InsForge mirroring          | `db/outbox.js`, `db/router.js`                     |
+| Caching            | Cache-aside over Upstash Redis         | `services/data/_cache.js`                          |
+| Rate limiting      | Sliding-window, per-process            | `utils/rate-limiter.js`                            |
+| Circuit breaker    | Fail-fast for flaky externals          | `utils/circuit-breaker.js`                         |
+| Security events    | Auth failures, suspicious activity     | `security-service.js`                              |
+| System logs        | Internal audit trail                   | `system-logs-service.js`                           |
+
+### Scheduled jobs
+
+Four cron routes under `/api/cron/`, each protected by `CRON_SECRET`:
+
+| Route                | Cadence         | Purpose                                    |
+| -------------------- | --------------- | ------------------------------------------ |
+| `fetch-submissions`  | ~15 min         | Pull new submissions for connected handles |
+| `update-leaderboard` | hourly          | Rebuild the leaderboard cache              |
+| `daily-tasks`        | daily 00:00 UTC | Counters, badges, streaks, cleanup         |
+| `replicate-outbox`   | frequent        | Drain the replication outbox into InsForge |
+
+> **Note:** `vercel.json` currently declares `"crons": []`. These routes are
+> invoked by an external scheduler, not by Vercel Cron. If you move scheduling
+> into Vercel, register the cadences above there.
+
+Also scheduled/triggered: `/api/cron/renew-drive-watch` (Google Drive watch
+renewal) and `/api/jobs/drain` (job-queue runner).
+
+### Integrations
+
+| Integration            | Module                                     | Used by                         |
+| ---------------------- | ------------------------------------------ | ------------------------------- |
+| Supabase               | `integrations/supabase.js`                 | Everything (source of truth)    |
+| InsForge               | `db/insforge.js`, `db/insforge-client.js`  | Replication mirror              |
+| Google Calendar        | `integrations/google-calendar.js`          | Daily Activity                  |
+| Google Drive           | `integrations/gdrive.js`                   | Bootcamp video, recordings      |
+| Google Meet            | `integrations/google-meet.js`              | Mentor sessions                 |
+| Google Cloud Storage   | `integrations/gcs.js`                      | Media storage                   |
+| Todoist                | `integrations/todoist.js`                  | Daily Activity                  |
+| Codeforces scraper     | `integrations/codeforces-scraper.js`       | Problem Solving                 |
+| LLM / text / image gen | `integrations/{llm,text-gen,image-gen}.js` | AI analysis, content generation |
+
+### Browser extension
+
+A companion Chrome/Firefox extension auto-syncs submissions from supported
+judges. It authenticates with a scoped token
+(`/api/problem-solving/extension-token`) and posts to
+`/api/problem-solving/extension-sync`; server-side auth lives in
+`auth/extension-auth.js`. See the
+[extension README](../../browser-extension/README.md).
+
+---
+
+## Feature → code index
+
+Quick reverse lookup from a feature to its primary module.
+
+| Feature            | Primary action module                                                        |
+| ------------------ | ---------------------------------------------------------------------------- |
+| Achievements       | `achievement-actions.js`                                                     |
+| Applications       | `application-actions.js`                                                     |
+| Auth / role switch | `actions.js`                                                                 |
+| Avatars            | `avatar-actions.js`                                                          |
+| Blogs              | `blog-actions.js`                                                            |
+| Bootcamps          | `bootcamp-actions/` (14 modules)                                             |
+| Budget             | `executive-actions.js`                                                       |
+| Chat               | `chat-actions.js`                                                            |
+| Committee          | `committee-actions.js`                                                       |
+| Contact            | `contact-actions.js`                                                         |
+| Daily Activity     | `google-calendar-actions.js`, `todoist-actions.js`, `google-item-actions.js` |
+| Discussions        | `discussion-actions.js`                                                      |
+| Events             | `event-actions.js`, `member-events-actions.js`                               |
+| Export             | `export-actions.js`                                                          |
+| Gallery            | `gallery-actions.js`                                                         |
+| Guest panel        | `guest-actions.js`                                                           |
+| Mentorship         | `mentor-actions.js`, `member-tasks-actions.js`                               |
+| Notices            | `notice-actions.js`                                                          |
+| Notifications      | `notification-actions.js`                                                    |
+| Problem Solving    | `problem-solving-actions/` (7 modules)                                       |
+| Public pages       | `public-actions.js`, `public-list-actions.js`                                |
+| Resources          | `resource-actions.js`, `member-resources-actions.js`                         |
+| Roadmaps           | `roadmap-actions.js`, `roadmap-comment-actions.js`                           |
+| Roles              | `role-actions.js`                                                            |
+| Settings           | `settings-actions.js`, `member-settings-actions.js`                          |
+| Users              | `user-actions.js`                                                            |

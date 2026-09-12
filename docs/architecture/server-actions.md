@@ -1,350 +1,219 @@
 # Server Actions
 
-All mutations in the app are handled by `"use server"` functions in `app/_lib/*-actions.js` files.
+Server actions are the **primary mutation layer**. Every write the React UI
+performs goes through a `'use server'` function in
+[`app/_lib/actions/`](../../app/_lib/actions/) — 40 top-level modules plus 22 in split directories, 422 exported
+actions.
 
-**Pattern every action follows:**
+API routes exist only for clients that cannot call actions: the browser
+extension, cron, OAuth callbacks, streaming, and fetch-driven UI. See the
+[API Reference](../reference/api-routes.md).
+
+---
+
+## Why actions over API routes
+
+An action is a function call from the client that runs on the server. Compared
+with a `fetch` to a route handler you get:
+
+- no URL, request parsing, or response serialization to write
+- progressive enhancement — a `<form action={...}>` works before hydration
+- `revalidatePath` in the same call, so the UI refreshes without a second round trip
+- type-adjacent call sites: rename the function and every caller breaks at build
+
+The cost is that an action is a **public HTTP endpoint** whether or not the UI
+exposes it. Anything reachable from the client must authenticate and validate
+as rigorously as a route would.
+
+---
+
+## The canonical pattern
 
 ```js
 'use server';
 
-export async function doSomethingAction(formData) {
-  // 1. Verify auth + role
-  await requireRole('admin');
+import { requireActionAuth } from '@/app/_lib/auth/action-guard';
+import { sanitizeRichText } from '@/app/_lib/utils/validation';
+import { createSomething } from '@/app/_lib/services/data-service';
+import { revalidatePath } from 'next/cache';
 
-  // 2. Validate input
-  const parsed = schema.parse(Object.fromEntries(formData));
+export async function createSomethingAction(formData) {
+  // 1. Authenticate + authorize. Never redirect from an action.
+  const gate = await requireActionAuth(['executive', 'admin']);
+  if (gate.error) return { error: gate.error };
+  const { user } = gate;
 
-  // 3. Sanitize if needed
-  const safeContent = sanitizeRichText(parsed.content);
+  // 2. Validate shape
+  const parsed = somethingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: 'Invalid input.' };
 
-  // 4. Rate limit if applicable
-  const { limited } = rateLimit(userId, { limit: 10, windowMs: 60_000 });
-  if (limited) throw new Error('Too many requests');
+  // 3. Sanitize anything that will be rendered
+  const content = sanitizeRichText(parsed.data.content);
 
-  // 5. Mutate via data-service
-  await createSomething(safeContent);
+  // 4. Mutate through the data layer — identity from `user`, not the payload
+  await createSomething({ ...parsed.data, content, authorId: user.id });
 
-  // 6. Revalidate or redirect
+  // 5. Revalidate affected routes
   revalidatePath('/account/admin/something');
+
+  return { success: true };
 }
 ```
 
----
+### 1. Authenticate — with the right guard
 
-## Action Files
+| Guard                      | Use when                              |
+| -------------------------- | ------------------------------------- |
+| `requireActionAuth(roles)` | The action requires specific roles    |
+| `requireActionSession()`   | Any active signed-in user may call it |
 
-### `actions.js` — Auth
+Both come from
+[`action-guard.js`](../../app/_lib/auth/action-guard.js) and **return**
+`{ error }` on failure rather than throwing or redirecting.
 
-| Function | Description |
-|---|---|
-| `signInAction` | Trigger Google OAuth sign-in |
-| `signOutAction` | Sign out, clear session |
-| `switchRoleAction(role, path)` | Switch active role + redirect |
-| `setRoleAction(role)` | Update active role in session |
+> **Do not use `requireRole` in an action.** It is the _page_ guard from
+> `auth-guard.js` and calls `redirect()`. Inside an action that aborts the call
+> with a redirect the client cannot render as a form error, losing the user's
+> input.
+>
+> **Known inconsistency:** the six modules under
+> [`problem-solving-actions/`](../../app/_lib/actions/problem-solving-actions/)
+> currently import `requireRole` from `auth-guard`. They predate the action
+> guard. Follow the pattern above in new code; migrate those when touching them.
 
----
+### 2. Validate
 
-### `blog-actions.js` — Blog CMS (Admin/Executive)
+Schemas live in
+[`validation-schemas.js`](../../app/_lib/config/validation-schemas.js):
+`emailSchema`, `idSchema`, `uuidSchema`, `urlSchema`, `baseStringSchema`,
+`blogSchema`, `commentSchema`, `userProfileSchema`.
 
-| Function | Description |
-|---|---|
-| `createBlogAction` | Create blog post with TipTap content |
-| `updateBlogAction` | Update post fields |
-| `deleteBlogAction` | Permanently delete a post |
-| `updateBlogStatusAction` | Toggle draft ↔ published |
-| `toggleBlogFeaturedAction` | Pin/unpin from homepage |
-| `uploadBlogImageAction` | Upload thumbnail to Supabase Storage |
-| `toggleCommentApprovalAction` | Approve or unapprove a comment |
-| `deleteCommentAction` | Delete a blog comment |
+Prefer `safeParse` and return an error over `parse`, which throws and surfaces
+as an unhandled server error.
 
----
+### 3. Sanitize
 
-### `event-actions.js` — Event Admin (Admin)
+From [`utils/validation.js`](../../app/_lib/utils/validation.js):
 
-| Function | Description |
-|---|---|
-| `createEventAction` | Create a new event |
-| `updateEventAction` | Edit event details |
-| `deleteEventAction` | Delete event |
-| `updateEventStatusAction` | Set status: draft / published / archived |
-| `toggleEventFeaturedAction` | Feature on homepage |
+| Helper                                                      | Use for                         |
+| ----------------------------------------------------------- | ------------------------------- |
+| `sanitizeText`                                              | Plain-text fields               |
+| `sanitizeRichText`                                          | HTML from the editor            |
+| `stripHtml` / `escapeHtml`                                  | Removing or neutralizing markup |
+| `pickAllowedFields`                                         | Whitelisting an update payload  |
+| `isValidEmail` / `isValidUrl` / `isValidUUID` / `isValidId` | Format checks                   |
 
----
+Sanitize on the **way in**, so stored content is already safe. `pickAllowedFields`
+is the guard against mass-assignment: never spread a request body into an update.
 
-### `executive-actions.js` — Executive Operations
+### 4. Derive identity from the session
 
-| Domain | Functions |
-|---|---|
-| Events | `execCreateEventAction`, `execUpdateEventAction`, `execDeleteEventAction`, `execUpdateRegistrationAction`, `execMarkAttendedAction` |
-| Contests | `execCreateContestAction`, `execUpdateContestAction`, `execDeleteContestAction` |
-| Blogs | `execCreateBlogAction`, `execUpdateBlogAction`, `execDeleteBlogAction`, `execUploadBlogImageAction` |
-| Gallery | `execAddGalleryAction`, `execBulkAddGalleryAction`, `execUpdateGalleryAction`, `execDeleteGalleryAction` |
-| Notices | `execCreateNoticeAction`, `execUpdateNoticeAction`, `execDeleteNoticeAction` |
-| Join Requests | `execApproveJoinRequestAction`, `execRejectJoinRequestAction` |
-| Certificates | `execCreateCertificateAction`, `execBulkCreateCertificatesAction` |
-| Profile | `execUpdateProfileAction` |
+The rule from [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md):
+use `user.id` from the guard, never a `userId` in the payload.
 
----
+### 5. Revalidate
 
-### `user-actions.js` — User Management (Admin)
-
-| Function | Description |
-|---|---|
-| `suspendUserAction` | Suspend account (no login) |
-| `activateUserAction` | Re-activate suspended account |
-| `banUserAction` | Ban user permanently |
-| `lockUserAction` | Lock account temporarily |
-| `deleteUserAction` | Delete user record |
-| `changeUserRoleAction` | Assign new primary role |
-| `updateUserAction` | Update user fields |
-| `approveMemberAction` | Approve pending member |
-| `approveMembershipAction` | Approve membership application |
-| `rejectGuestAction` | Reject guest application |
-| `rejectMemberAction` | Reject member profile |
-| `submitMembershipApplicationAction` | Guest submits join request |
+`revalidatePath(path)` for pages, `revalidateTag(tag)` where tags are used.
+Revalidate every route that displays the changed data — a create that appears on
+both a list and a dashboard needs both paths.
 
 ---
 
-### `application-actions.js` — Membership Applications (Admin)
+## Return values, not exceptions
 
-| Function | Description |
-|---|---|
-| `approveApplicationAction` | Approve with optional note |
-| `rejectApplicationAction` | Reject with reason |
-| `resetApplicationAction` | Reset to pending |
-| `deleteApplicationAction` | Delete record |
-| `bulkApproveApplicationsAction` | Approve multiple |
-| `bulkRejectApplicationsAction` | Reject multiple |
-| `bulkDeleteApplicationsAction` | Delete multiple |
+Actions return plain objects the client renders:
 
----
+```js
+return { error: 'You do not have permission to perform this action.' };
+return { success: true, id: created.id };
+```
 
-### `member-events-actions.js` — Event Registration (Member)
-
-| Function | Description |
-|---|---|
-| `registerForEventAction` | Register for an event |
-| `cancelEventRegistrationAction` | Cancel registration |
+An uncaught throw becomes an opaque server error with no useful message in
+production. Reserve throwing for genuinely unexpected failures, and let the
+error boundary handle those.
 
 ---
 
-### `member-contests-actions.js` — Contests (Member)
+## Rate limiting
 
-| Function | Description |
-|---|---|
-| `joinContestAction` | Join a contest |
-| `leaveContestAction` | Leave a contest |
+Actions reachable by unauthenticated or low-trust callers should rate limit
+with [`utils/rate-limiter.js`](../../app/_lib/utils/rate-limiter.js):
 
----
+```js
+const { limited } = rateLimit(key, { limit: 5, windowMs: 60_000 });
+if (limited) return { error: 'Too many requests. Please wait.' };
+```
 
-### `member-discussions-actions.js` — Forum (Member)
+Currently applied in `contact-actions.js` and `member-settings-actions.js` —
+the public contact form and verification-email resend, the two obvious abuse
+targets.
 
-| Function | Description |
-|---|---|
-| `createThreadAction` | Create a discussion thread |
-| `deleteThreadAction` | Delete own thread |
-| `markThreadSolvedAction` | Mark thread as solved |
-| `createReplyAction` | Add a reply |
-| `deleteReplyAction` | Delete own reply |
-| `markSolutionAction` | Mark reply as accepted solution |
-| `voteThreadAction` | Upvote/downvote a thread |
-| `voteReplyAction` | Upvote/downvote a reply |
-| `fetchThreadDetailAction` | Fetch thread + replies |
+The limiter is **in-process**: each serverless instance holds its own window, so
+it mitigates bursts rather than enforcing a global quota. For a hard limit, back
+it with Redis.
 
 ---
 
-### `member-tasks-actions.js` — Task Submissions (Member)
+## Module organization
 
-| Function | Description |
-|---|---|
-| `submitTaskAction` | Submit a weekly task (URL, code, notes) |
+One module per domain, named `<domain>-actions.js`, with exports suffixed
+`Action`.
 
----
+Two domains grew large enough to split into directories behind a barrel:
 
-### `member-profile-actions.js` — Profile (Member)
+| Barrel                             | Modules                          |
+| ---------------------------------- | -------------------------------- |
+| `bootcamp-actions.js`              | `bootcamp-actions/` — 14 modules |
+| `problem-solving-actions/index.js` | 7 modules                        |
 
-| Function | Description |
-|---|---|
-| `updateMemberInfoAction` | Update basic user info |
-| `updateMemberProfileAction` | Update extended member profile |
+Import from the barrel; the split is internal. Files prefixed `_`
+(`_helpers.js`) are module-private.
 
----
+### Role-prefixed actions
 
-### `member-resources-actions.js` — Resources (Member)
-
-| Function | Description |
-|---|---|
-| `upvoteResourceAction` | Toggle upvote on a resource |
-
----
-
-### `mentor-actions.js` — Mentorship Management (Mentor)
-
-| Function | Description |
-|---|---|
-| `createWeeklyTaskAction` | Assign new weekly task |
-| `updateWeeklyTaskAction` | Edit task details |
-| `deleteWeeklyTaskAction` | Delete task |
-| `reviewTaskSubmissionAction` | Accept or reject a submission with feedback |
-| `createResourceAction` | Create a shared resource |
-| `deleteResourceAction` | Delete a resource |
-| `createMentorshipSessionAction` | Log a mentorship session |
-| `updateSessionNotesAction` | Update session notes/outcome |
-| `deleteSessionAction` | Delete session record |
-| `saveMentorNotesAction` | Save private notes per mentee |
-| `updateMentorshipStatusAction` | Change status: active/completed/paused |
+`executive-actions.js` prefixes its exports with `exec`
+(`execCreateEventAction`). Where a role's rules differ materially from the
+generic action, a separate function is clearer — and safer — than one function
+branching on role.
 
 ---
 
-### `advisor-actions.js` — Advisor Approvals
+## Logging
 
-| Function | Description |
-|---|---|
-| `approveJoinRequestAction` | Approve a join request |
-| `rejectJoinRequestAction` | Reject a join request |
-| `approveMemberProfileAction` | Approve member profile update |
-| `approveBudgetEntryAction` | Approve a budget entry |
+Auditable actions log through `createLogger` from
+[`utils/helpers.js`](../../app/_lib/utils/helpers.js):
 
----
+```js
+const logActivity = createLogger('chat');
+```
 
-### `achievement-actions.js` — Achievements (Admin)
-
-| Function | Description |
-|---|---|
-| `createAchievementAction` | Create achievement record |
-| `updateAchievementAction` | Edit achievement |
-| `deleteAchievementAction` | Delete achievement |
-| `addAchievementMemberAction` | Link a member to an achievement |
-| `removeAchievementMemberAction` | Unlink member |
+Entries land in `activity_logs` and surface in the admin system-log view. Log
+destructive and administrative operations; skip routine reads.
 
 ---
 
-### `gallery-actions.js` — Gallery (Admin)
+## Checklist for a new action
 
-| Function | Description |
-|---|---|
-| `addGalleryItemAction` | Add single gallery item |
-| `bulkAddGalleryItemsAction` | Add multiple items at once |
-| `updateGalleryItemAction` | Edit item details |
-| `deleteGalleryItemAction` | Delete item |
-| `toggleGalleryFeaturedAction` | Feature/unfeature item |
-
----
-
-### `notice-actions.js` — Notices (Executive/Admin)
-
-| Function | Description |
-|---|---|
-| `createNoticeAction` | Post a notice |
-| `updateNoticeAction` | Edit notice |
-| `deleteNoticeAction` | Delete notice |
-| `toggleNoticePinAction` | Pin/unpin notice |
+- [ ] `'use server'` at the top of the module
+- [ ] Name ends in `Action`
+- [ ] Guarded with `requireActionAuth` / `requireActionSession`
+- [ ] Returns `{ error }` — never redirects, never throws for expected failures
+- [ ] Input validated with a Zod schema
+- [ ] Rendered content sanitized
+- [ ] Identity taken from the guard, not the payload
+- [ ] Updates whitelisted with `pickAllowedFields`
+- [ ] Writes go through the data layer, not raw Supabase
+- [ ] `revalidatePath` for every affected route
+- [ ] Destructive operations logged
 
 ---
 
-### `contact-actions.js` — Contact Submissions (Admin)
+## Related
 
-| Function | Description |
-|---|---|
-| `submitContactFormAction` | Public: submit contact form |
-| `updateContactStatusAction` | Update submission status |
-| `markContactReadAction` | Mark as read |
-| `deleteContactSubmissionAction` | Delete a submission |
-| `bulkUpdateContactStatusAction` | Bulk status update |
-| `bulkDeleteContactSubmissionsAction` | Bulk delete |
-
----
-
-### `notification-actions.js` — Notifications
-
-| Function | Description |
-|---|---|
-| `getNotificationsAction` | Fetch paginated notifications |
-| `markAsReadAction` | Mark single notification read |
-| `markAllAsReadAction` | Mark all read |
-| `deleteNotificationAction` | Delete a notification |
-
----
-
-### `role-actions.js` — Role Management (Admin)
-
-| Function | Description |
-|---|---|
-| `updateRoleDescriptionAction` | Edit role description |
-| `toggleRolePermissionAction` | Enable/disable permission for a role |
-| `assignRoleToUserAction` | Add role to user |
-| `removeRoleFromUserAction` | Remove role from user |
-
----
-
-### `resource-actions.js` — Resource Library (Admin)
-
-| Function | Description |
-|---|---|
-| `createResourceAction` | Create a resource |
-| `updateResourceAction` | Edit resource |
-| `deleteResourceAction` | Delete resource |
-| `toggleResourceFeaturedAction` | Feature/unfeature |
-| `toggleResourceFreeAction` | Toggle free/paid flag |
-
----
-
-### `settings-actions.js` — Site Settings (Admin)
-
-| Function | Description |
-|---|---|
-| `saveSettingsAction` | Save one or more settings |
-| `resetCategoryAction` | Reset a settings category to defaults |
-
----
-
-### `export-actions.js` — Data Export (Admin)
-
-| Function | Exports |
-|---|---|
-| `exportUsersAction` | User list |
-| `exportJoinRequestsAction` | Join requests |
-| `exportBlogsAction` | Blog posts |
-| `exportEventsAction` | Events |
-| `exportAchievementsAction` | Achievements |
-| `exportGalleryAction` | Gallery items |
-| `exportContactsAction` | Contact submissions |
-| `exportNoticesAction` | Notices |
-| `exportActivityLogsAction` | Activity logs |
-| `exportResourcesAction` | Resources |
-
----
-
-### `chat-actions.js` — Chat System
-
-| Function | Description |
-|---|---|
-| `syncGroupMembershipsAction` | Sync user group memberships |
-| `getConversationsAction` | List all conversations for current user |
-| `getUnreadCountAction` | Get total unread message count |
-| `createDirectConversationAction` | Start a 1:1 conversation |
-| `createSupportConversationAction` | Open a support ticket |
-| `claimSupportConversationAction` | Claim a support ticket (executive/admin) |
-| `getSupportInboxAction` | Get unclaimed support tickets |
-| `getMessagesAction(id, cursor, limit)` | Paginated message history |
-| `sendMessageAction` | Send a text message |
-| `sendFileMessageAction` | Send a file attachment |
-| `editMessageAction` | Edit own message |
-| `deleteMessageAction` | Delete own message |
-| `closeConversationAction` | Close and archive a conversation |
-| `markConversationReadAction` | Mark conversation as read |
-| `getChatableUsersAction(search)` | Search users to start a chat with |
-
----
-
-### `guest-actions.js`
-
-| Function | Description |
-|---|---|
-| `updateGuestInfoAction` | Update guest profile info |
-
----
-
-### `public-actions.js` — SSR Caching
-
-No `"use server"` directive. Wraps `data-service.js` read functions in `unstable_cache` for ISR-style caching on public pages. Used by `Header.js`, `Footer.js`, and homepage sections.
+| Document                                                                     | Covers                            |
+| ---------------------------------------------------------------------------- | --------------------------------- |
+| [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md) | Guards and the role model         |
+| [Data Service](data-service.md)                                              | The layer actions write through   |
+| [Architecture Overview](README.md)                                           | Layering rules                    |
+| [Feature Catalog](../features/README.md)                                     | Which actions power which feature |
+| [API Reference](../reference/api-routes.md)                                  | When to use a route instead       |

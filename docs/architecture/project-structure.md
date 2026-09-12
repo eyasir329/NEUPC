@@ -1,266 +1,261 @@
 # Project Structure
 
-Detailed walkthrough of the NEUPC codebase file organization.
+Where code lives and why. File counts are from the current tree — they indicate
+weight, not exact numbers, and will drift as the app grows.
 
 ---
 
-## Root Directory
+## Repository root
 
 ```text
-neupc/
-├── app/                    # Next.js App Router — all pages, components, and server logic
-├── docs/                   # Developer documentation (this folder)
-├── public/                 # Static assets (images, icons, SVGs)
-├── scripts/                # Utility scripts
-│
-├── next.config.mjs         # Next.js config — security headers, image domains
-├── tailwind.config.mjs     # Tailwind CSS v4 theme — colors, fonts, animations
-├── postcss.config.mjs      # PostCSS config — uses @tailwindcss/postcss
-├── jsconfig.json           # Path alias: @/ → project root
-├── eslint.config.mjs       # ESLint — next/core-web-vitals + prettier
-├── .prettierrc             # Prettier formatting rules
-├── vercel.json             # Vercel deployment config
-├── package.json            # Dependencies and npm scripts
-└── .env.example            # Environment variable template
+NEUPC/
+├── app/                  Next.js App Router — all application code
+├── browser-extension/    Chrome/Firefox extension (separate build)
+├── docs/                 This documentation
+├── public/               Static assets served at /
+├── scripts/              Maintenance and one-off scripts
+├── supabase/             Local stack config, migrations, SQL snapshots
+├── .github/              CI workflows
+├── next.config.mjs       Next config (images, headers, Sentry)
+├── tailwind.config.mjs   Tailwind v4 theme
+├── vercel.json           Region, API cache headers, cron declarations
+├── instrumentation.js    Server-side Sentry init
+└── instrumentation-client.js  Client-side Sentry/PostHog init
 ```
 
 ---
 
-## App Directory — `app/`
-
-The heart of the application. Uses Next.js **App Router** conventions.
-
-### Root Files
-
-| File                 | Purpose                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| `layout.js`          | Root layout — global CSS, fonts, providers (toast, role context, page transition), header/footer |
-| `page.js`            | Homepage — server component that fetches and renders all homepage sections                       |
-| `error.js`           | Global error boundary                                                                            |
-| `loading.js`         | Global loading skeleton                                                                          |
-| `not-found.js`       | Custom 404 page                                                                                  |
-| `icon.png`           | Favicon                                                                                          |
-| `robots.js`          | Dynamic `robots.txt` generator                                                                   |
-| `sitemap.js`         | Dynamic `sitemap.xml` generator                                                                  |
-| `opengraph-image.js` | Edge-rendered Open Graph image                                                                   |
-
----
-
-### Private Directories (Not Routes)
-
-Directories prefixed with `_` are excluded from routing by Next.js convention.
-
-#### `app/_lib/` — Server-Side Logic
-
-The brain of the application. Contains **58 files** covering:
-
-| Category        | Key Files                                                                   | Description                                                         |
-| --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Auth**        | `auth.js`, `auth.config.js`, `auth-guard.js`                                | NextAuth config, session callbacks, `requireRole()`/`requireAuth()` |
-| **Data**        | `data-service.js`                                                           | Central data layer — 292 exported functions                         |
-| **Actions**     | `*-actions.js` (30+ files)                                                  | All server actions (`"use server"`) for mutations                   |
-| **Public Data** | `public-actions.js`                                                         | Cached SSR fetchers for public pages (`unstable_cache`)             |
-| **Database**    | `supabase.js`                                                               | Supabase client initialization (anon + service role)                |
-| **Validation**  | `validation.js`, `schemas.js`                                               | Input sanitization, Zod schemas                                     |
-| **Security**    | `rate-limiter.js`, `security-service.js`, `action-guard.js`, `api-guard.js` | Rate limiting, security logging, permission wrappers                |
-| **Email**       | `email-service.js`                                                          | Gmail API email dispatch                                            |
-| **Media**       | `gdrive.js`, `gcs.js`, `image-gen.js`                                       | Google Drive integration, image generation                          |
-| **Config**      | `sidebarConfig.js`, `roleDashboardConfig.js`                                | Per-role UI configuration                                           |
-| **Utils**       | `helpers.js`, `utils.js`, `hooks.js`, `seo.js`                              | Utilities, custom hooks, SEO helpers                                |
-| **Logging**     | `analytics-service.js`, `system-logs-service.js`                            | Analytics and system log services                                   |
-
-#### `app/_components/` — Shared Components
-
-| Directory   | Count    | Description                                          |
-| ----------- | -------- | ---------------------------------------------------- |
-| `ui/`       | 37 files | Reusable UI components (Button, Modal, Avatar, etc.) |
-| `sections/` | 11 files | Homepage sections (Hero, Events, Blogs, etc.)        |
-| `motion/`   | 7 files  | Framer Motion animation wrappers                     |
-| `chat/`     | 10 files | Real-time chat system components                     |
-
-See [components.md](components.md) for the full catalog.
-
-#### `app/_styles/` — Global Styles
-
-| File         | Description                                                  |
-| ------------ | ------------------------------------------------------------ |
-| `global.css` | CSS variables, component classes, scrollbar, prose overrides |
-| `color.json` | Color palette configuration                                  |
-
----
-
-### Public Route Directories
-
-Each folder under `app/` creates a route. All public pages are **server components** that fetch data and render a corresponding client component.
+## `app/` — the application
 
 ```text
 app/
-├── about/              → /about              Club mission and vision
-├── achievements/       → /achievements       Achievement records and timeline
-├── blogs/              → /blogs              Blog post listing
-│   └── [blogId]/       → /blogs/:slug        Blog post detail with comments
-├── committee/          → /committee          Current leadership committee
-├── contact/            → /contact            Contact form and FAQ
-├── developers/         → /developers         Development team and tech stack
-├── events/             → /events             Events listing
-│   └── [eventId]/      → /events/:slug       Event detail with registration
-├── gallery/            → /gallery            Photo gallery
-├── join/               → /join               Join/sign-up CTA
-├── login/              → /login              Google OAuth sign-in
-├── privacy/            → /privacy            Privacy policy
-├── roadmaps/           → /roadmaps           Learning path roadmaps
-│   └── [roadmapId]/    → /roadmaps/:slug     Roadmap detail
-├── terms/              → /terms              Terms of service
-└── verify-email/       → /verify-email       Email verification
+├── (public routes)       /, /about, /events, /blogs, /gallery, …
+├── account/              All authenticated dashboards      (~729 files)
+├── api/                  78 HTTP route handlers
+├── _lib/                 Server logic: actions, services, auth, db (~176 files)
+├── _components/          Shared React components           (~93 files)
+├── _hooks/               Shared client hooks               (4 files)
+├── _styles/              Global CSS
+├── layout.js             Root layout
+├── page.js               Homepage
+├── error.js              Route error boundary
+├── global-error.js       Root error boundary
+├── loading.js            Root loading UI
+├── not-found.js          404 page
+├── opengraph-image.js    Dynamic OG image
+├── robots.js             robots.txt
+└── sitemap.js            sitemap.xml
 ```
+
+### The underscore convention
+
+Directories prefixed with `_` are **private folders** — Next.js excludes them
+from routing. `_lib`, `_components`, `_hooks`, and `_styles` therefore live
+inside `app/` without creating URLs.
+
+The same applies at any depth: `app/account/admin/_components/` holds components
+scoped to the admin panel and produces no `/account/admin/_components` route.
 
 ---
 
-### Authenticated Area — `app/account/`
+## `app/account/` — role dashboards
 
-All routes under `/account/` are **protected** by server-side guards (`requireRole()`) in each layout and page.
+The bulk of the application. One directory per role, each guarded by
+`requireRole` (see [Roles & Access Control](../features/06-admin/01-roles-and-access/README.md)).
 
 ```text
 app/account/
-├── _components/            # Dashboard-specific shared components (16 files)
-├── layout.js               # Account layout — sidebar, header, chat FAB
-├── page.js                 # Role selection hub (/account)
-│
-├── guest/                  # Guest dashboard (7 pages)
-│   ├── layout.js           # requireRole('guest')
-│   ├── page.js             # Dashboard overview
-│   ├── events/             # Browse events
-│   ├── membership-application/  # Submit join request
-│   ├── notifications/      # Notifications
-│   ├── participation/      # Participation history
-│   ├── profile/            # Basic profile
-│   └── settings/           # Account settings
-│
-├── member/                 # Member dashboard (14 pages)
-│   ├── layout.js           # requireRole('member')
-│   ├── achievements/       # Personal achievements
-│   ├── certificates/       # Issued certificates
-│   ├── contests/           # Contest participation
-│   ├── discussions/        # Forum threads
-│   ├── events/             # Event registration
-│   ├── gallery/            # Photo gallery
-│   ├── notices/            # Club announcements
-│   ├── notifications/      # Notifications
-│   ├── participation/      # Full history
- │   ├── bootcamps/          # CP problem list
-│   ├── profile/            # Full profile
-│   ├── resources/          # Learning resources
-│   ├── roadmap/            # Roadmaps
-│   └── settings/           # Settings
-│
-├── mentor/                 # Mentor dashboard (8 pages)
-│   ├── assigned-members/   # Manage mentees
-│   ├── recommendations/    # Write recommendations
-│   ├── resources/          # Create resources
-│   ├── sessions/           # Log sessions
-│   └── tasks/              # Assign/review tasks
-│
-├── executive/              # Executive dashboard (10 pages)
-│   ├── blogs/manage/       # Blog CMS
-│   ├── certificates/       # Issue certificates
-│   ├── contests/manage/    # Contest management
-│   ├── events/manage/      # Event management
-│   ├── gallery/manage/     # Gallery management
-│   ├── members/            # Member directory
-│   ├── notices/create/     # Post notices
-│   ├── registrations/      # Registration management
-│   └── reports/            # Reports
-│
-├── advisor/                # Advisor dashboard (9 pages)
-│   ├── achievements/       # Review achievements
-│   ├── analytics/          # Platform analytics
-│   ├── approvals/          # Approve applications
-│   ├── budget/             # Budget management
-│   ├── club-overview/      # Club summary
-│   ├── committee/          # Committee overview
-│   ├── events/             # Event oversight
-│   └── reports/            # Reports
-│
-└── admin/                  # Admin dashboard (16+ pages)
-    ├── achievements/       # CRUD achievements
-    ├── analytics/          # Full analytics
-    ├── applications/       # Membership applications
-    ├── blogs/              # All blog management
-    ├── contact-submissions/ # Contact form inbox
-    ├── events/             # Event management
-    ├── export/             # Data export (CSV/JSON)
-    ├── gallery/            # Gallery management
-    ├── notices/            # Notice board
-    ├── resources/          # Resource library
-    ├── roles/              # Role/permission matrix
-    ├── security/           # Security event log
-    ├── settings/           # Site-wide settings
-    ├── system-logs/        # Activity logs
-    └── users/              # User management + CRUD
+├── page.js           Role hub — routes users to their dashboard
+├── _components/      Shared across all roles
+│   ├── ui/           Dashboard primitives
+│   ├── events/  blogs/  users/  discussions/  …  domain component groups
+├── guest/            7 pages
+├── member/          15 pages
+├── mentor/          13 pages
+├── advisor/         16 pages
+├── executive/       23 pages
+└── admin/           24 pages
 ```
+
+Each role directory follows the same shape:
+
+```text
+<role>/
+├── page.js               Dashboard root
+├── _components/          Components scoped to this role
+└── <feature>/
+    ├── page.js           Server component — guard, fetch, render
+    └── _components/      Client components for this feature
+```
+
+**Why the duplication is deliberate.** Several roles have a `discussions` or
+`events` page, and they are not the same page: an admin's event view exposes
+controls a member's must not. Shared presentation lives in
+`app/account/_components/`; the per-role directory holds the parts that legitimately
+differ. Consolidating them behind role conditionals is how access bugs get
+written.
 
 ---
 
-### API Routes — `app/api/`
+## `app/_lib/` — server logic
+
+The layered core. See the [Architecture Overview](README.md) for the rules that
+govern how these layers may call each other.
+
+```text
+app/_lib/
+├── actions/       Server actions — the mutation layer (40 modules + 2 split dirs)
+│   ├── bootcamp-actions/          14 modules behind a barrel
+│   ├── problem-solving-actions/    7 modules behind a barrel
+│   └── *.js                       one module per domain
+├── services/      Business logic and external orchestration
+│   ├── data/                      the data-access layer (DAL), 31 modules
+│   ├── data-service.js            DAL barrel — import from here
+│   ├── problem-solving-services/  17 platform adapters + aggregator
+│   └── *.js                       email, jobs, analytics, security, …
+├── auth/          Session, guards, extension auth
+├── db/            Multi-DB router, outbox, InsForge client, health
+├── integrations/  External API clients (Google, Todoist, LLM, Supabase)
+├── config/        Static config and validation schemas
+├── resources/     Resource-domain constants, queries, schemas
+└── utils/         Helpers, validation, rate limiter, circuit breaker
+```
+
+### The barrel pattern
+
+Two large modules were split into directories but kept a single import path:
+
+| Barrel                                       | Implementation               |
+| -------------------------------------------- | ---------------------------- |
+| `actions/bootcamp-actions.js`                | `actions/bootcamp-actions/*` |
+| `actions/problem-solving-actions/index.js`   | sibling modules              |
+| `services/data-service.js`                   | `services/data/*`            |
+| `services/problem-solving-services/index.js` | sibling modules              |
+
+Import from the barrel (`@/app/_lib/services/data-service`), not the internal
+file. The split is an implementation detail; the barrel is the public API and
+keeps call sites stable when modules move.
+
+### Service helpers
+
+Not every module in `services/` is a feature service — several are helpers a
+single feature leans on:
+
+| Module                                                                                   | Purpose                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`avatar-upload.js`](../../app/_lib/services/avatar-upload.js)                           | Server-side avatar upload. **Deliberately not a server action** — it fetches arbitrary URLs and can write to any `userId`, so it must never be client-callable. |
+| [`problem-solving-extraction.js`](../../app/_lib/services/problem-solving-extraction.js) | All-time stats extraction across platforms, behind the admin `/api/problem-solving/extract/*` routes                                                            |
+| [`roadmap-content.js`](../../app/_lib/services/roadmap-content.js)                       | Canonical roadmap content shape and tolerant parsing for public + member UIs                                                                                    |
+| [`block-migrations.js`](../../app/_lib/services/block-migrations.js)                     | Converts legacy inline-styled `html` blocks into `markdown` so the canonical renderer can handle them                                                           |
+
+The `avatar-upload.js` note is the important one: its placement outside a
+`'use server'` module is a security decision, not an oversight. Moving it into
+an action would expose an endpoint that writes to arbitrary users.
+
+Files prefixed with `_` inside these directories (`_cache.js`, `_internal.js`,
+`_shared.js`, `_helpers.js`) are **module-private** — not exported through the
+barrel and not for use outside their directory.
+
+---
+
+## `app/_components/` — shared components
+
+```text
+app/_components/
+├── ui/          47 components — buttons, cards, modals, editor, nav
+├── sections/    13 homepage/marketing sections
+├── resources/   12 resource-library components
+├── chat/        10 chat UI components
+├── motion/       6 animation wrappers
+└── markdown/     5 markdown/rich-text renderers
+```
+
+Nothing sits loose at the top level — every component belongs to a category.
+Components used by exactly one route live in that route's `_components/`
+instead; promote to `app/_components/` on the second consumer.
+
+---
+
+## `app/api/` — route handlers
+
+78 handlers grouped by consumer. Full listing in the
+[API Reference](../reference/api-routes.md).
 
 ```text
 app/api/
-├── auth/[...nextauth]/     # NextAuth handler (Google OAuth)
-├── account/
-│   ├── heartbeat/          # Online status heartbeat
-│   ├── events/[eventId]/registrations/  # Event registration data
-│   ├── messages/           # Chat messages
-│   └── status-reason/      # Account status info
-├── admin/
-│   ├── users/              # User CRUD endpoints
-│   ├── blogs/[blogId]/comments/  # Blog comment management
-│   └── events/[eventId]/registrations/  # Registration management
-├── code/
-│   ├── execute/            # Code execution via Wandbox
-│   ├── explain/            # Code explanation
-│   └── format/             # Code formatting
-├── health/                 # Health check endpoint
-├── image/[id]/             # Image proxy (Drive + external URLs)
-└── debug/users/            # Dev-only user debug
+├── auth/[...nextauth]   NextAuth handler
+├── account/             Session-scoped account endpoints
+├── admin/               Admin operations
+├── member/daily-activity/   Todo/calendar CRUD + feed
+├── problem-solving/     30+ endpoints (sync, AI, leaderboard, extract)
+├── resources/           Read-only resource queries
+├── code/                Code runner (execute, explain, format)
+├── integrations/        OAuth connect + callback
+├── webhooks/            Inbound provider notifications
+├── cron/                Scheduled jobs (CRON_SECRET)
+├── jobs/drain           Job-queue runner
+├── health/              Liveness and readiness
+├── image/[id]           Image proxy
+└── video/[lessonId]     Lesson video streaming
 ```
-
-See [api-routes.md](../reference/api-routes.md) for full API documentation.
 
 ---
 
-## Documentation — `docs/`
+## `supabase/`
 
 ```text
-docs/
-├── README.md                    # Documentation index
-├── CONTRIBUTING.md              # Contribution guide
-├── getting-started/
-│   ├── index.md                 # Setup guide
-│   └── environment-variables.md # Env var reference
-├── architecture/
-│   ├── index.md                 # Core patterns and data flow
-│   ├── project-structure.md     # This file
-│   ├── components.md            # Component catalog
-│   ├── api-routes.md            # API routes reference
-│   ├── data-service.md          # 292 data-service functions
-│   └── server-actions.md        # 30+ server action files
-├── auth/
-│   └── authentication.md        # OAuth flow, session, guards
-├── product/
-│   ├── features.md              # Feature modules reference
-│   ├── roles-and-pages.md       # Role dashboard pages
-│   └── sitemap.md               # Full route inventory
-├── database/
-│   ├── index.md                 # Schema overview, 45+ tables
-│   └── schema.sql               # Raw SQL for schema setup
-├── security/
-│   └── index.md                 # 4-layer security model
-├── frontend/
-│   └── design-system.md         # Colors, typography, animations
-├── deployment/
-│   └── index.md                 # Deployment and CI/CD
-├── guides/
-│   ├── event-registration.md    # Event registration walkthrough
-│   └── adding-new-feature.md    # Step-by-step feature guide
-└── troubleshooting.md           # Common issues and fixes
+supabase/
+├── config.toml     Local stack configuration
+├── migrations/     Ordered schema migrations — the source of truth
+├── snippets/       Reusable SQL
+└── *.sql           Snapshots and dumps (git-ignored via .prettierignore)
 ```
+
+Schema changes are made by adding a migration, never by editing the database
+directly — see [Local Supabase](../archive/getting-started/local-supabase.md).
+
+---
+
+## Naming conventions
+
+| Kind                    | Convention                 | Example                    |
+| ----------------------- | -------------------------- | -------------------------- |
+| Route segment           | lowercase, hyphenated      | `problem-solving/`         |
+| Dynamic segment         | bracketed camelCase        | `[bootcampId]`             |
+| React component         | PascalCase `.js`           | `EventCard.js`             |
+| Action / service module | lowercase, hyphenated      | `member-events-actions.js` |
+| Server action export    | camelCase, `Action` suffix | `createEventAction`        |
+| Hook                    | `use` prefix               | `useProblemSolving.js`     |
+| Private folder          | `_` prefix                 | `_components/`             |
+| Module-private file     | `_` prefix                 | `_cache.js`                |
+
+The `Action` suffix is load-bearing: it marks a function as a `'use server'`
+entry point reachable from the client, which is exactly where auth and
+validation are required.
+
+---
+
+## Where to put new code
+
+| You are adding                     | Put it in                              |
+| ---------------------------------- | -------------------------------------- |
+| A page for one role                | `app/account/<role>/<feature>/page.js` |
+| A component used once              | that route's `_components/`            |
+| A component used twice or more     | `app/_components/<category>/`          |
+| A mutation                         | `app/_lib/actions/<domain>-actions.js` |
+| A database read                    | `app/_lib/services/data/<domain>.js`   |
+| An external API client             | `app/_lib/integrations/`               |
+| An endpoint for a non-React client | `app/api/`                             |
+| A schema change                    | a new `supabase/migrations/` file      |
+
+---
+
+## Related
+
+| Document                                 | Covers                       |
+| ---------------------------------------- | ---------------------------- |
+| [Architecture Overview](README.md)       | Layering rules and data flow |
+| [Data Service](data-service.md)          | The data-access layer        |
+| [Server Actions](server-actions.md)      | Mutation patterns            |
+| [Components](components.md)              | Component conventions        |
+| [Feature Catalog](../features/README.md) | Feature-to-code map          |
