@@ -1,6 +1,9 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+#
+# Rule of thumb: ignore SECRETS and GENERATED artifacts.
+# Never ignore source, schema, or CI config — those must survive a fresh clone.
 
-# dependencies
+# ── Dependencies ─────────────────────────────────────────────────────────────
 /node_modules
 /.pnp
 .pnp.*
@@ -10,147 +13,112 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# ── Build output & caches ────────────────────────────────────────────────────
 /.next/
 /out/
-
-/.devcontainer/
-
-/.claude/
-
-# next.js / tooling caches
-.next/cache/
+/build
+dist/
 .swc/
 .turbo/
 .cache/
 .parcel-cache/
+*.tsbuildinfo
+next-env.d.ts
 
-# logs (generic)
-*.log
-logs/
-
-/.vscode/
-
-# IDEs
-.idea/
-*.iml
-
-# Copilot workspace customizations (keep local; don't push)
-.github/copilot-instructions.md
-.github/hooks/
-.github/agents/
-/.github/
-
-
-# production
-/build
-dist/
-
-# misc
-.DS_Store
-Thumbs.db
+# ── Environment / secrets ────────────────────────────────────────────────────
+.env*
+!.env.example
+.env.scraper
 *.pem
 
-# temp / editor swap files
-*.swp
-*.swo
-*~
-
-
-# Copilot Next.js single-server helpers (keep local; don't push)
-scripts/copilot-stop-next-before-dev.mjs
-scripts/stop-next-dev.sh
-scripts/copilot-cleanup-on-stop.sh
-scripts/copilot-session-start.sh
-scripts/.next-dev-pids
-scripts/agent-next-dev.sh
-
-/scripts/
-
-# Copilot local session state
-.copilot/
-
-# debug
+# ── Logs & debug output ──────────────────────────────────────────────────────
+*.log
+logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+err.txt
 
-# test output
+# ── Test output ──────────────────────────────────────────────────────────────
+/coverage
 .nyc_output/
 *.lcov
 
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
+# ── Editors & OS ─────────────────────────────────────────────────────────────
+/.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
 
-# vercel
+# ── Local dev tooling ────────────────────────────────────────────────────────
+/.devcontainer/
 .vercel
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ── Local editor / assistant tooling in .github/ ─────────────────────────────
+# .github/workflows/ IS tracked (it is real CI). These siblings are per-developer
+# editor config that reference local-only helper scripts, so they stay local.
+/.github/hooks/
+/.github/agents/
+/.github/copilot-instructions.md
 
-# Scraper credentials and progress
-.env.scraper
-scripts/*-progress.json
-scripts/codeforces-scrape-progress.json
-
-scripts/
-# Sensitive database files
-supabase/
-supabase/remote_data.sql
-supabase/seed.sql
-supabase/migrations/
-supabase/local_chunks/
-*.sql.bak
-cloud_*.sql
-remote_*.sql
-
-# Debug / one-off scripts (root level)
-fix-*.js
-test-*.js
-verify-*.js
-add-*.js
-analyze-*.js
-remove-*.js
-spool-test.js
-proxy.js
-err.txt
-
-# Temporary dev notes
-QUICK_IMPORT_FIX_SUMMARY.md
-README-BEECROWD-TEST.md
-SPOJ_*.md
-
-# Server logs
-*.log
-next-server.log
-
-# CLAUDE.md (AI instructions, keep local only)
-CLAUDE.md
-
-# scratch / one-off debug scripts (keep local only)
-scratch/
-
-# planning docs (keep local only)
-plans/
-.env.local
-
-# InsForge & AI agent skills
+# ── AI agent / assistant local state ─────────────────────────────────────────
+# Local-only assistant config. AGENTS.md and CLAUDE.md ARE tracked (they are
+# project documentation); these are per-developer runtime state.
+/.claude/
+.copilot/
 .insforge
 .agent
 .agents
 .augment
-.claude
 .cline
-.github/copilot*
 .kilocode
 .qoder
 .qwen
 .roo
 .trae
 .windsurf
+.puku-cli/
+
+# ── Supabase ─────────────────────────────────────────────────────────────────
+# migrations/ and config.toml ARE tracked — they define the schema and are
+# required to rebuild the database. Only bulk DATA dumps are ignored: they are
+# large (~55MB) and contain production user data.
+supabase/*.sql
+supabase/local_chunks/
+supabase/snippets/
+*.sql.bak
+# Root-level dump files only — anchored with a leading slash so these do NOT
+# match migration filenames like `20260419214016_remote_schema.sql`.
+/cloud_*.sql
+/remote_*.sql
+
+# ── Scripts ──────────────────────────────────────────────────────────────────
+# scripts/ IS tracked — it holds operational tooling. Only generated progress
+# files, Python caches, and local agent helpers are ignored.
+scripts/**/__pycache__/
+scripts/*-progress.json
+scripts/.next-dev-pids
+scripts/copilot-*.mjs
+scripts/copilot-*.sh
+scripts/stop-next-dev.sh
+scripts/agent-next-dev.sh
+
+# ── Local-only working files ─────────────────────────────────────────────────
+# Scratch experiments and planning notes: local by design.
+scratch/
+plans/
+
+# ── Root-level one-off debug scripts ─────────────────────────────────────────
+/fix-*.js
+/test-*.js
+/verify-*.js
+/add-*.js
+/analyze-*.js
+/remove-*.js
+/spool-test.js
+/proxy.js

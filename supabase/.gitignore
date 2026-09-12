@@ -1,0 +1,36 @@
+# Supabase CLI local files
+.branches
+.temp
+snippets
+
+/.temp/
+
+# dotenvx
+.env.keys
+.env.local
+.env.*.local
+
+# NOTE: migrations/ is intentionally TRACKED.
+# It is the source of truth for the database schema — required to rebuild the
+# database from a fresh clone. Only bulk DATA dumps are ignored below.
+
+# Sensitive / generated data files
+remote_data.sql
+seed.sql
+
+# SQL data backups
+*.backup.sql
+*_data.sql
+*_dump.sql
+
+# SQL data chunks
+local_chunks/
+
+# Local full/pushready public dumps
+local_full_public_*.sql
+local_pushready_*.sql
+cloud_backup_public_*.sql
+
+# Local dev utility scripts (never commit)
+/split_sql.py
+truncate_all.sql

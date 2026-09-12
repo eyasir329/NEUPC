@@ -1,0 +1,91 @@
+name: Scheduled Jobs
+
+# Free-tier cron via GitHub Actions (replaces Vercel Cron, which needs Pro).
+# Each scheduled tick calls a CRON_SECRET-protected endpoint on the deployed app.
+#
+# Required repo settings (Settings → Secrets and variables → Actions):
+#   Variable  APP_URL      e.g. https://neupc.vercel.app   (no trailing slash)
+#   Secret    CRON_SECRET  same value as the app's CRON_SECRET env var
+#
+# NOTE on billing: on a PRIVATE repo, each run bills a 1-minute minimum against
+# the 2,000 min/month free tier — the 15-min drain alone is ~2,900 runs/month.
+# Options: make the repo public (Actions minutes are free), lengthen the drain
+# interval, or offload the frequent drain to a free pinger (cron-job.org).
+#
+# GitHub schedules are best-effort and can be delayed under load — fine for
+# these jobs. Adjust cron expressions to taste.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # jobs.drain    — every 15 min
+    - cron: '*/10 * * * *' # replicate-outbox → InsForge — every 10 min
+    - cron: '0 * * * *' # update-leaderboard — hourly
+    - cron: '0 */6 * * *' # fetch-submissions — every 6 hours
+    - cron: '0 0 * * *' # daily-tasks    — daily at 00:00 UTC
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which endpoint to hit manually'
+        required: true
+        default: 'drain'
+        type: choice
+        options: [drain, replicate, leaderboard, submissions, daily]
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  call-endpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate configuration
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::error::Repo variable APP_URL is not set."; exit 1
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Repo secret CRON_SECRET is not set."; exit 1
+          fi
+
+      - name: Determine target path
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "*/15 * * * *") echo "path=/api/jobs/drain" >> "$GITHUB_OUTPUT" ;;
+            "*/10 * * * *") echo "path=/api/cron/replicate-outbox" >> "$GITHUB_OUTPUT" ;;
+            "0 * * * *")    echo "path=/api/cron/update-leaderboard" >> "$GITHUB_OUTPUT" ;;
+            "0 */6 * * *")  echo "path=/api/cron/fetch-submissions" >> "$GITHUB_OUTPUT" ;;
+            "0 0 * * *")    echo "path=/api/cron/daily-tasks" >> "$GITHUB_OUTPUT" ;;
+            *)
+              # Manual dispatch → map the chosen input to a path.
+              case "${{ github.event.inputs.target }}" in
+                drain)       echo "path=/api/jobs/drain" >> "$GITHUB_OUTPUT" ;;
+                replicate)   echo "path=/api/cron/replicate-outbox" >> "$GITHUB_OUTPUT" ;;
+                leaderboard) echo "path=/api/cron/update-leaderboard" >> "$GITHUB_OUTPUT" ;;
+                submissions) echo "path=/api/cron/fetch-submissions" >> "$GITHUB_OUTPUT" ;;
+                daily)       echo "path=/api/cron/daily-tasks" >> "$GITHUB_OUTPUT" ;;
+              esac
+              ;;
+          esac
+
+      - name: Call endpoint
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PATH_TO_CALL: ${{ steps.pick.outputs.path }}
+        run: |
+          echo "Calling ${APP_URL}${PATH_TO_CALL}"
+          # -f: fail on HTTP >= 400 (surfaces auth/500s as a red run)
+          # --retry: ride out transient cold-start / network blips
+          http_code=$(curl -fsS -w '%{http_code}' -o /tmp/body.txt \
+            --retry 3 --retry-delay 5 --max-time 120 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}${PATH_TO_CALL}") || {
+              echo "::error::Request failed. Response body:"; cat /tmp/body.txt; exit 1;
+            }
+          echo "HTTP ${http_code}"
+          echo "Response: $(cat /tmp/body.txt)"

@@ -6,21 +6,24 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "NODE_OPTIONS='--max-old-space-size=1024' TURBOPACK_MEMORY_LIMIT=1024 next dev --turbopack",
-    "dev:lan": "NODE_OPTIONS='--max-old-space-size=1024' TURBOPACK_MEMORY_LIMIT=1024 next dev --turbopack -H 0.0.0.0",
+    "dev": "NODE_OPTIONS='--max-old-space-size=3072' TURBOPACK_MEMORY_LIMIT=3072 next dev --turbopack",
+    "dev:light": "NEXT_PUBLIC_DISABLE_ANALYTICS=1 NODE_OPTIONS='--max-old-space-size=3072' TURBOPACK_MEMORY_LIMIT=3072 next dev --turbopack",
+    "dev:lan": "NODE_OPTIONS='--max-old-space-size=3072' TURBOPACK_MEMORY_LIMIT=3072 next dev --turbopack -H 0.0.0.0",
     "dev:clean": "rm -rf .next/dev && npm run dev",
+    "clean:cache": "rm -rf .next && echo 'Cleared .next'",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,md}\"",
     "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,css,md}\"",
-    "typecheck": "tsc --noEmit 2>/dev/null || true",
+    "typecheck": "tsc --noEmit",
     "analyze": "ANALYZE=true next build",
     "prod:build": "NODE_ENV=production next build",
     "prod:start": "NODE_ENV=production next start",
     "precommit": "npm run lint && npm run format:check",
-    "test": "echo 'No tests specified' && exit 0"
+    "verify": "npm run lint && npm run format:check && npm run build",
+    "test": "echo 'ERROR: no test suite configured yet (Phase 2).' && exit 1"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",
