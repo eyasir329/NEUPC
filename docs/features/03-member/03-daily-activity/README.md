@@ -4,6 +4,27 @@ A per-member, Todoist-style planner backed by Supabase, with **two-way sync** to
 Google Calendar/Tasks and Todoist. This document is the canonical reference for
 how the feature is wired — read it before changing the sync layer.
 
+## Capabilities
+
+| Capability                       | Implementation                                                                      |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| Todos — CRUD                     | `/api/member/daily-activity/todos`                                                  |
+| Projects (lists)                 | `/api/member/daily-activity/projects`                                               |
+| Sections                         | `/api/member/daily-activity/sections`                                               |
+| Labels                           | `/api/member/daily-activity/labels`                                                 |
+| Personal calendar events         | `/api/member/daily-activity/personal-events`                                        |
+| Read-only aggregated feed        | `/api/member/daily-activity/feed`                                                   |
+| Upcoming contests                | `/api/member/daily-activity/contests`                                               |
+| Google Calendar connect / status | `getGoogleCalendarStatusAction`, `disconnectGoogleCalendarAction`                   |
+| Push to Google                   | `syncTodosToCalendarAction`                                                         |
+| Pull from Google                 | `pullFromGoogleAction`, `pullGoogleCompletionsAction`                               |
+| Google items                     | `google-item-actions.js` (7 actions)                                                |
+| Todoist connect / status         | `getTodoistStatusAction`, `disconnectTodoistAction`                                 |
+| Push / pull Todoist              | `pushTodosToTodoistAction`, `pullFromTodoistAction`, `pullTodoistCompletionsAction` |
+| Unified completion pull          | `pullAllCompletionsAction`                                                          |
+
+---
+
 ## Tabs
 
 | Tab      | Component      | Purpose                                                            |
@@ -55,6 +76,36 @@ Alongside editable todos, the page shows a read-only activity feed assembled by
 
 Feed items are surfaced via `/api/member/daily-activity/feed` and are **never
 editable** (except personal events, which round-trip through Google).
+
+## Access control
+
+Every route resolves the owner from the session and scopes the query to that
+`user_id` — a member can only ever read or write their own todos, projects,
+sections, labels, and events.
+
+| Surface                            | Who                                                              |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| All `/api/member/daily-activity/*` | the signed-in member, own data only                              |
+| OAuth connect / callback           | the signed-in member                                             |
+| Stored provider tokens             | `google_calendar_connections`, `todoist_connections`, per member |
+
+Provider tokens are per-user secrets. Never log them, and never return them to
+the client — the status actions return connection _state_, not credentials.
+
+---
+
+## Constraints and limits
+
+| Constraint            | Detail                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Mirror failures       | Best-effort — a failed push never fails the CRUD response                                                                             |
+| Last-write-wins guard | A remote change is skipped if the row's `updated_at` is newer than `*_synced_at` (+60s grace), so a fresh local edit is not clobbered |
+| Recurring todos       | Have no single done-state and are never mirrored as "completed"                                                                       |
+| Feed items            | Read-only by design; only `personal_events` round-trip                                                                                |
+| Todoist subtasks      | Presence in the active-tasks response _is_ the completion signal                                                                      |
+| Deprecated            | `todo_completions` is dead — do not reintroduce reads of it                                                                           |
+
+---
 
 ## Sync architecture
 
@@ -114,6 +165,19 @@ returns to the Daily Activity page with `?gcal=…` / `?todoist=…`, which the 
 surfaces as a toast and then strips from the URL. Tokens are stored per member in
 `google_calendar_connections` / `todoist_connections`.
 
+## Extending it
+
+1. New todo field → migration, then the `todos` route, then the mirror mappers
+   in `google-calendar.js` / `todoist.js` if it should sync.
+2. New feed source → `getDailyActivityFeed()` in
+   [`data/member-todos.js`](../../../../app/_lib/services/data/member-todos.js);
+   map it to the task-like shape the UI expects.
+3. New provider → follow the connect/callback + push/pull/status shape, and add
+   it to `pullAllCompletionsAction`.
+4. Keep the three sync layers consistent — local CRUD, push, pull.
+
+---
+
 ## File map
 
 All paths are from the repo root.
@@ -136,3 +200,14 @@ app/_lib/actions/
 app/_lib/integrations/{google-calendar.js,todoist.js}   provider API clients
 app/_lib/services/data/member-todos.js   read-only feed + Google status
 ```
+
+---
+
+## Related
+
+| Document                                                                 | Covers              |
+| ------------------------------------------------------------------------ | ------------------- |
+| [Audience index](../README.md)                                           | Member features     |
+| [Feature Catalog](../../README.md)                                       | All features        |
+| [Problem Solving](../01-problem-solving/)                                | Contest feed source |
+| [API Reference](../../../reference/api-routes.md#member--daily-activity) | Endpoint reference  |

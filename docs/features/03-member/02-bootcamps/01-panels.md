@@ -193,9 +193,9 @@ for future UI work or programmatic use:
 | Domain           | Actions                                                                                                                                                                                                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Enrollment ops   | `getBootcampEnrollments`, `getEnrollmentsWithProgress`, `adminAddEnrollment`, `adminUpdateEnrollmentStatus`, `adminApproveEnrollment`, `adminRejectEnrollment`, `adminRemoveEnrollment`, `searchUsersForEnrollment`, `adminGetStudentProgress` |
-| Tasks            | `createBootcampTask`, `updateBootcampTask`, `deleteBootcampTask`, `getBootcampTasks`, `reviewTaskSubmission`                                                                                                                                   |
-| Sessions         | `createBootcampSession`, `updateBootcampSession`, `deleteBootcampSession`, `getBootcampSessions`                                                                                                                                               |
-| Mentorship notes | `upsertBootcampMentorship`, `getBootcampMentorshipForUser`                                                                                                                                                                                     |
+| Tasks            | `createBootcampTaskAction`, `updateBootcampTaskAction`, `deleteBootcampTaskAction`, `getBootcampTasks`                                                                                                                                         |
+| Sessions         | `createBootcampSessionAction`, `updateBootcampSessionAction`, `getMentorBootcampSessions`, `getMemberBootcampSessions`                                                                                                                         |
+| Mentorship notes | `saveBootcampMentorshipNotesAction`, `getMentorBootcampMentorships`                                                                                                                                                                            |
 | Help tickets     | `getBootcampHelpTickets`, `replyAndResolveHelpTicketAction`                                                                                                                                                                                    |
 | Exam review      | `getExamSubmissionsForMentor`, `reviewExamSubmission`                                                                                                                                                                                          |
 | Analytics        | `getMentorStudentDetailedStats`                                                                                                                                                                                                                |
@@ -247,7 +247,7 @@ Server actions consumed include:
 - `getMemberBootcampTasks`, `submitTaskAction`
 - `getMemberBootcampSessions`
 - `getMemberHelpTickets`, `submitHelpTicketAction`
-- `getBootcampMentorshipForUser` (read-only)
+- `getMentorBootcampMentorships` (read-only)
 - `togglePracticeProblemSolved`
 
 ### 5.3 Lesson player (`[bootcampId]/[lessonId]/page.js`)
@@ -332,3 +332,14 @@ assigned to (`bootcamp_mentors`).
    source, formatters). Do not redefine.
 5. **JSDoc the server action**: `@param`, `@returns`, inline note on which
    auth helper / which role can call it.
+
+---
+
+## Related
+
+| Document                                                      | Covers                                    |
+| ------------------------------------------------------------- | ----------------------------------------- |
+| [Bootcamps overview](README.md)                               | Data model, action catalog, access matrix |
+| [Bootcamp security](02-security.md)                           | Auth helpers and audit findings           |
+| [Audience index](../README.md)                                | Member features                           |
+| [Roles & Access Control](../../06-admin/01-roles-and-access/) | The general guard model                   |

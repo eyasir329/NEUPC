@@ -19,6 +19,22 @@ rendered on the public committee page.
 
 ---
 
+## How it works
+
+```
+committee_positions          committee_members
+  (President, Treasurer…)      (who holds one, term, avatar)
+        │                              │
+        └──────────── public /committee page ───────────>
+                     rendered in display_order
+```
+
+A position is defined once and survives a change of officeholder; a member row
+records who currently holds it. That separation is why the public page can show
+the club's structure even where a seat is vacant.
+
+---
+
 ## Positions and members are separate
 
 `committee_positions` defines the roles that exist (President, Treasurer, …);
@@ -52,6 +68,17 @@ Managing is `admin`, with advisors viewing at `/account/advisor/committee` for
 oversight. The public `/committee` page is unauthenticated, served through
 [`public-actions.js`](../../../../app/_lib/actions/public-actions.js) with ISR — a
 change appears on the next revalidation.
+
+---
+
+## Constraints and limits
+
+| Constraint     | Detail                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Deletion order | Deleting a position with members attached orphans them — remove or reassign first                   |
+| Ordering       | `display_order` is explicit; an entry without it falls to the default sort                          |
+| Avatars        | Uploaded via `uploadCommitteeMemberAvatarAction`; deleting a member should remove the stored object |
+| ISR            | The public page revalidates on a schedule — call `revalidatePath('/committee')` after a change      |
 
 ---
 

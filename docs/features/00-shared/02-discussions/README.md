@@ -52,7 +52,47 @@ plus `acknowledged` for items noted but not actively worked.
 
 ---
 
-## Member actions
+## How it works
+
+### Ticket lifecycle
+
+```
+member                                    staff
+  │                                         │
+  ├── createDiscussionAction ──> new        │
+  │      (type · priority · platform)       │
+  │                                         ├── assignDiscussionAction
+  │                                         ├── updatePriorityAction
+  │                                         │
+  │   ┌── open ── investigating ── in_progress ──┐
+  │   │                                          │
+  │   └────────── acknowledged ──────────────────┤
+  │                                              │
+  ├── createReplyAction  ◄── staff reply ────────┤
+  │                                              │
+  └── markAcceptedAnswerAction            resolved ──> closed
+```
+
+Status moves are staff-driven (`updateStatusAction`); members contribute
+content and mark an accepted answer on their own thread.
+
+### Staff replies are distinct
+
+Staff responses go through `createStaffReply` in the data layer rather than the
+member `createReplyAction`, so they can be badged with a role and counted
+separately in `fetchStaffStatsAction`. A staff member replying through the
+member path would not appear in those metrics.
+
+### One table, several lenses
+
+`fetchKanbanAction`, `fetchFeatureRequestsAction`, `fetchReleaseLogAction`, and
+`fetchFAQsAction` all read `discussion_threads` — they are filtered views driven
+by `HELPDESK_TABS`, not separate systems. A ticket typed `feature_request`
+appears in the feature-request tab automatically.
+
+## Capabilities
+
+### Member actions
 
 | Action                                 | Purpose                                        |
 | -------------------------------------- | ---------------------------------------------- |
@@ -105,6 +145,28 @@ lenses over the same table.
 
 ---
 
+## Access control
+
+Every action authenticates with `requireActionSession()` — **23 call sites**, no
+exceptions. That checks session, user existence, and
+`account_status === 'active'`, but **not** role.
+
+Role is checked inside each action against `STAFF_ROLES` from the config:
+
+| Capability                              | Who                       |
+| --------------------------------------- | ------------------------- |
+| Create a ticket, reply, vote            | any active signed-in user |
+| Edit / delete own ticket or reply       | the author                |
+| Mark accepted answer                    | the thread author         |
+| Status, assignment, priority, pin, lock | `STAFF_ROLES`             |
+| Kanban and staff stats                  | `STAFF_ROLES`             |
+
+Because authorization is per-action rather than per-module, a new staff-only
+action must check `STAFF_ROLES` itself — adding it to this file grants nothing
+automatically.
+
+See [Roles & Access Control](../../06-admin/01-roles-and-access/).
+
 ## Validation and limits
 
 - Every action authenticates with `requireActionSession()` from the shared
@@ -112,9 +174,19 @@ lenses over the same table.
 - Plain fields are sanitized with `sanitizeText`, bodies with `sanitizeRichText`
   ([`utils/validation.js`](../../../../app/_lib/utils/validation.js)). Rich text is
   stored sanitized — never render it raw without the sanitizer having run.
-- Length caps come from `CHARACTER_LIMITS`, attachment rules from
-  `ATTACHMENT_LIMITS`, page size from `PAGINATION`. Read them from the config
-  rather than hard-coding.
+  Limits come from the config, not from hard-coded values:
+
+| Limit                | Value                                    |
+| -------------------- | ---------------------------------------- |
+| Title                | 10–200 characters                        |
+| Body                 | 20–50,000 characters                     |
+| Reply                | 10–20,000 characters                     |
+| Attachment size      | 10 MB                                    |
+| Attachments per post | 5                                        |
+| Attachment types     | JPEG, PNG, GIF, WebP, PDF, TXT, MD, JSON |
+
+Page size comes from `PAGINATION`. Read all of these from
+`discussion-config.js` rather than duplicating the numbers.
 
 ---
 
@@ -133,7 +205,9 @@ Unique view counting is handled by the
 
 ---
 
-## Adding a type or status
+## Extending it
+
+### Adding a type or status
 
 1. Add the key to the relevant map in `discussion-config.js`, with label, short
    label, description, icon, and colour classes.

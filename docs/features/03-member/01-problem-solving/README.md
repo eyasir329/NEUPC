@@ -11,6 +11,30 @@ and builds per-member statistics and a club-wide leaderboard.
 
 ---
 
+## Capabilities
+
+| Capability                                   | Implementation                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| Connect / disconnect a judge handle          | `connectHandleAction`, `disconnectHandleAction`                        |
+| Sync new submissions                         | `syncSubmissionsAction`                                                |
+| Sync one platform                            | `syncPlatformAction`                                                   |
+| Full sync (submissions + contests + ratings) | `fullSyncAction`                                                       |
+| Contest & rating history                     | `syncContestHistoryAction`, `syncRatingHistoryAction`                  |
+| Platform statistics                          | `fetchPlatformStatsAction`                                             |
+| Backfill contest names                       | `updateContestNamesAction`                                             |
+| Own dashboard                                | `getProblemSolvingData`                                                |
+| Another member's dashboard                   | `getMemberProblemSolvingData`, `getMemberProblemSolvingDataByUsername` |
+| Browse problems                              | `getUserAllProblems`, `getProblemDetailsAction`                        |
+| Submissions for a problem                    | `getProblemSubmissionsAction`                                          |
+| Private notes                                | `getProblemNoteAction`, `saveProblemNoteAction`                        |
+| AI Q&A on a problem                          | `chatAboutProblemAction`                                               |
+| Leaderboard                                  | `getLeaderboardAction`                                                 |
+| Tag statistics                               | `getTagStatisticsAction`, `updateMissingTagsAction`                    |
+| Upcoming contests                            | `getUpcomingContestsAction`                                            |
+| LeetCode data cleanup                        | `cleanupLeetCodeDataAction`                                            |
+
+---
+
 ## Platform support: two tiers
 
 This distinction matters and is easy to get wrong.
@@ -238,26 +262,47 @@ backfills problems ingested before their tags were known.
 
 ---
 
-## Operational notes
+## Access control
 
-**Idempotency.** Every ingestion path upserts on the submission's natural key.
-Re-running a sync, replaying a cron, or a duplicate extension post converges to
-the same state. Assume at-least-once delivery.
+Every action in `problem-solving-actions/` guards with `requireRole('member')` —
+**22 call sites**, consistently.
 
-**Rate limits.** Per-platform limits live in `_shared.js` (`RATE_LIMITS`).
-Batch sync honours them; a new adapter must declare its own rather than relying
-on a default.
+> **Known inconsistency.** `requireRole` is the _page_ guard from
+> `auth-guard.js`: it calls `redirect()` rather than returning an error. Inside a
+> server action that aborts the call in a way the client cannot render as a form
+> error. These six modules predate `requireActionAuth`; new code should use the
+> action guard, and these should migrate when touched. See
+> [Server Actions](../../../architecture/server-actions.md#1-authenticate--with-the-right-guard).
 
-**Failure isolation.** One failing platform must not abort a whole sync run.
-Adapters report per-platform outcomes and the orchestrator continues.
+| Surface                          | Who                                         |
+| -------------------------------- | ------------------------------------------- |
+| All member actions               | `member`                                    |
+| `/api/problem-solving/user/[id]` | **public** — profile data is world-readable |
+| `/api/problem-solving/extract/*` | `admin`                                     |
+| Extension sync endpoints         | scoped extension token, not a session       |
 
-**Schema versioning.** `isV2SchemaAvailable()` guards the v2 normalized tables
-so the code runs against environments that have not yet migrated. Do not
-address `V2_TABLES` directly without that check.
+Viewing another member's data is intentional — the leaderboard and public
+profiles depend on it. Notes are the exception: `getProblemNoteAction` and
+`saveProblemNoteAction` are scoped to the caller.
 
 ---
 
-## Adding a platform adapter
+## Constraints and limits
+
+| Constraint            | Detail                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Idempotency           | Every ingestion path upserts on the submission's natural key — re-running a sync converges rather than duplicating |
+| Rate limits           | Per-platform, declared in `_shared.js` (`RATE_LIMITS`); batch sync honours them                                    |
+| Leaderboard freshness | Precomputed hourly — expect up to an hour of staleness by design                                                   |
+| Failure isolation     | One failing platform must not abort a sync run; adapters report per-platform outcomes                              |
+| Schema versioning     | `isV2SchemaAvailable()` guards the v2 tables; never address `V2_TABLES` without it                                 |
+| AI calls              | Routed through the circuit breaker, so a provider outage fails fast                                                |
+
+---
+
+## Extending it
+
+### Adding a platform adapter
 
 1. Create `problem-solving-services/<platform>.js` exporting a service class
    that fetches and returns raw submissions.

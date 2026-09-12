@@ -49,14 +49,26 @@ Threat model: authenticated abuse (members, mentors), broken access control,
 stored XSS, file-upload abuse, IDOR. Not in scope: full pentest of NextAuth,
 Supabase RLS audit, network/transport.
 
-Findings are ranked by severity. **Nothing has been changed.** Each item lists
-the exact change I recommend and its tradeoff so you can pick what to apply.
+Findings are ranked by severity. Each item lists the exact change recommended
+and its tradeoff.
+
+> **Audit status.** This was a point-in-time review; the codebase has moved since.
+> Findings confirmed fixed are marked ✅ inline. Anything unmarked has **not**
+> been re-verified — check the current code before acting on it.
 
 ---
 
 ## CRITICAL
 
-### C1 — Broken auth on `/api/admin/upload/video`
+### C1 — Broken auth on `/api/admin/upload/video` ✅ FIXED
+
+> **Resolved since this audit.** Both
+> [`upload/video`](../../../../app/api/admin/upload/video/route.js) and
+> [`upload/thumbnail`](../../../../app/api/admin/upload/thumbnail/route.js) now
+> use the shared guard — `requireApiAuth(['admin','executive'])` and
+> `requireApiAuth('admin')` respectively. The `verifyAdmin` / Supabase-Auth code
+> below is **no longer in the codebase**; it is kept as the record of what was
+> wrong.
 
 [`app/api/admin/upload/video/route.js`](../../../../app/api/admin/upload/video/route.js)
 
@@ -419,3 +431,14 @@ A reasonable batched plan, lowest-risk fixes first:
 7. **H2, H3, M1, M4, M5** — design-level fixes; want your input first.
 
 I have not changed code. Tell me which to do.
+
+---
+
+## Related
+
+| Document                                                      | Covers                                    |
+| ------------------------------------------------------------- | ----------------------------------------- |
+| [Bootcamps overview](README.md)                               | Data model, action catalog, access matrix |
+| [Bootcamp panels](01-panels.md)                               | Per-role views and capability matrix      |
+| [Roles & Access Control](../../06-admin/01-roles-and-access/) | The general guard model                   |
+| [Server Actions](../../../architecture/server-actions.md)     | Guard patterns for actions                |

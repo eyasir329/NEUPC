@@ -98,6 +98,18 @@ unauthenticated.
 
 ---
 
+## Constraints and limits
+
+| Constraint     | Detail                                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Photo storage  | Uploads go to GCS / Supabase Storage; the delete actions remove the object — a new delete path must do the same or it orphans files |
+| Featured photo | Separate from the gallery so a card renders one image without loading the set                                                       |
+| Public read    | `member_achievements` is publicly readable (migration `20260710000000`) so profiles render for logged-out visitors                  |
+| Filtering      | The public page filters by year and category; both must be set for an achievement to appear as expected                             |
+| ISR            | Public pages revalidate on a schedule — a new achievement is not instantly visible                                                  |
+
+---
+
 ## Extending it
 
 1. New achievement field → migration, then create/update actions, then the form.

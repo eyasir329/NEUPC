@@ -226,7 +226,7 @@ actions: `requireAdminOrBootcampMentor`. Member-facing reads:
 - `getBootcampTasks` / `getMemberBootcampTasks`
 - `submitTaskAction` (member upload + submission)
 - `uploadTaskAttachmentAction`
-- `getBootcampSessions` / `getMemberBootcampSessions`
+- `getMentorBootcampSessions` / `getMemberBootcampSessions`
 - `getBootcampHelpTickets` / `getMemberHelpTickets`
 - `submitHelpTicketAction` (member)
 - `replyAndResolveHelpTicketAction` (mentor/admin)
@@ -440,3 +440,29 @@ this module.
    for the canonical pattern.
 6. **JSDoc public actions.** Include `@param`, `@returns`, and an inline note
    about access (which role / which auth helper).
+
+---
+
+## Constraints and limits
+
+| Constraint        | Detail                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `max_students`    | Cohort cap is **advisory** — no enforcement found in the enrollment path                                                       |
+| Cached aggregates | `total_lessons` / `total_duration` are denormalized; `recomputeBootcampTotals` must run after curriculum changes or they drift |
+| Video             | Drive-backed; streaming goes through `/api/video/[lessonId]`, and the Drive watch needs periodic renewal                       |
+| Lock flags        | `is_locked` on course/module/lesson gates sequencing, not access — an unlocked-but-unenrolled user is still refused            |
+| Mentor scope      | `requireAdminOrBootcampMentor(id)` checks assignment to _that_ bootcamp; `requireAdminOrMentor()` accepts any mentor           |
+| Known gaps        | See [§6 Synchronization gaps](#6-synchronization-gaps-audit-findings) and [security](02-security.md)                           |
+
+---
+
+## Related
+
+| Document                                                      | Covers                                     |
+| ------------------------------------------------------------- | ------------------------------------------ |
+| [Bootcamp panels](01-panels.md)                               | Per-role views and capability matrix       |
+| [Bootcamp security](02-security.md)                           | Auth helpers and audit findings            |
+| [Audience index](../README.md)                                | Member features                            |
+| [Feature Catalog](../../README.md)                            | All features                               |
+| [Mentorship](../../05-staff/01-mentorship/)                   | General club mentoring (a separate system) |
+| [Roles & Access Control](../../06-admin/01-roles-and-access/) | The general guard model                    |

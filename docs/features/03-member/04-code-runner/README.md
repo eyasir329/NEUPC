@@ -88,6 +88,19 @@ handle are returned unchanged rather than erroring.
 
 ---
 
+## Data model
+
+**None.** Code Runner is stateless — nothing a member types is persisted. There
+is no table, no history, and no saved-snippet feature. Each run posts to Wandbox
+and returns output; each explain call is a one-shot request.
+
+That is a deliberate scope boundary, not an omission. Adding persistence would
+mean storing user code, which changes both the privacy story (see
+[Execution runs off-platform](#execution-runs-off-platform)) and the retention
+obligations.
+
+---
+
 ## Access control
 
 `requireApiSession` — any active signed-in user. There is no role requirement

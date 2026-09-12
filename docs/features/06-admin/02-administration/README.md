@@ -90,6 +90,20 @@ achievements, gallery, contacts, notices, activity logs, resources.
 
 ---
 
+## Data model
+
+| Table                                                    | Holds                                              |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| `users`                                                  | Accounts — `account_status` is the access gate     |
+| `user_roles`, `roles`, `permissions`, `role_permissions` | The role/permission model                          |
+| `join_requests`                                          | Membership applications                            |
+| `website_settings`                                       | 168 runtime-editable settings across 16 categories |
+| `activity_logs`                                          | Audit trail written by `createLogger`              |
+| `account_messages`                                       | Account-status message thread                      |
+| `admin_profiles`, `advisor_profiles`, `mentor_profiles`  | Role-specific profile data                         |
+
+---
+
 ## Role-prefixed actions
 
 `executive-actions.js` mirrors many admin operations with an `exec` prefix —

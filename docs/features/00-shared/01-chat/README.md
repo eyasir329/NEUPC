@@ -81,7 +81,7 @@ for who is handling a request.
 
 ---
 
-## Actions
+## Capabilities
 
 | Action                            | Purpose                              |
 | --------------------------------- | ------------------------------------ |
@@ -102,6 +102,35 @@ for who is handling a request.
 | `syncGroupMembershipsAction`      | Reconcile system-group membership    |
 
 ---
+
+## Access control
+
+Chat does **not** use the shared action guard. `chat-actions.js` calls `auth()`
+directly and resolves roles itself, because the permission matrix is finer than
+a role list: the check is not "may this user chat" but "may role A open a
+conversation with role B".
+
+```js
+const session = await auth();          // identity
+const roles   = await getUserRoles(session.user.email);
+if (!canChat(initiatorRole, targetRole)) return { error: … };
+```
+
+That means the usual `account_status === 'active'` check is **not** applied by a
+guard here — chat relies on the surrounding page guard for it. Worth knowing if
+you add an entry point that is not behind a guarded page.
+
+Ownership rules on top of the matrix:
+
+| Action                                     | Restricted to                |
+| ------------------------------------------ | ---------------------------- |
+| `editMessageAction`, `deleteMessageAction` | The message author           |
+| `markConversationReadAction`               | A participant                |
+| `getMessagesAction`                        | A participant                |
+| `claimSupportConversationAction`           | Staff, and only if unclaimed |
+
+See [Roles & Access Control](../../06-admin/01-roles-and-access/) for the
+general model.
 
 ## Limits and validation
 
@@ -125,8 +154,22 @@ spam mitigation, not a hard quota.
 
 ### Message content
 
-- Maximum length **2000 characters**, enforced server-side.
+- Maximum length **2000 characters** (`MAX_MESSAGE_LENGTH`), enforced
+  server-side; over-length messages throw rather than truncate.
 - Content is sanitized before storage — never render message bodies as raw HTML.
+
+### Attachments
+
+`sendFileMessageAction` uploads to the `chat-attachments` storage bucket.
+
+| Limit         | Value                             |
+| ------------- | --------------------------------- |
+| Max file size | **10 MB** (`MAX_FILE_SIZE`)       |
+| Images        | JPEG, PNG, GIF, WebP              |
+| Documents     | PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX |
+
+Type is checked against `ALLOWED_FILE_TYPES` server-side. Deleting a message
+does not currently remove its stored object.
 
 ---
 

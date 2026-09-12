@@ -496,3 +496,16 @@ Before merge:
 ## 13) Summary
 
 The root page is implemented as a server-first, cache-optimized composition route that aggregates public content and settings into one stable view model. Its architecture is robust for high-read public traffic, with clear section boundaries, graceful fallbacks, and strong SEO foundations. The ER and DFD models above document exactly how root-page data is structured and moved through the system.
+
+---
+
+## Related
+
+| Document                                                                   | Covers                          |
+| -------------------------------------------------------------------------- | ------------------------------- |
+| [Audience index](../README.md)                                             | Public features                 |
+| [Feature Catalog](../../README.md)                                         | All features                    |
+| [Content Management](../../05-staff/02-content-management/)                | Blogs and roadmaps shown here   |
+| [Events](../../00-shared/04-events/)                                       | Featured events                 |
+| [Achievements](../../00-shared/05-achievements/)                           | Featured achievements           |
+| [Administration](../../06-admin/02-administration/README.md#site-settings) | Editable hero/about/footer copy |

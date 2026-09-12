@@ -94,6 +94,36 @@ in this list — they degrade gracefully when unset. Full reference:
 
 ---
 
+## Access control
+
+These modules are **code, not data** — they carry no runtime permissions and are
+readable by any code that imports them. Two consequences:
+
+- **Never put a secret in `config/`.** It is bundled and, for anything reachable
+  from a client component, shipped to the browser. Secrets belong in env vars
+  read server-side.
+- **`NEXT_PUBLIC_` variables are public by definition.** `env-check.js` lists
+  several; they are safe only because they are meant to be public (the Supabase
+  anon key is protected by RLS, not by secrecy).
+
+Changing any of these requires a **deploy**. Values that staff should change at
+runtime belong in `website_settings` instead — see
+[Administration](../02-administration/README.md#site-settings).
+
+---
+
+## Constraints and limits
+
+| Constraint             | Detail                                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Config ↔ DB constraint | `discussion-config.js`, `blog-config.js`, and `resources/constants.js` mirror Postgres check constraints — change both together or writes fail |
+| Sidebar ≠ access       | Removing a sidebar link hides it; only the route guard protects it                                                                             |
+| Colour palette         | Import `COLOR_PALETTE`; a local colour map is the duplication it replaced                                                                      |
+| SEO builders           | Use the builder for the content type rather than hand-writing `metadata`                                                                       |
+| Env validation         | `validateEnv()` covers required vars only; optional integrations degrade silently when unset                                                   |
+
+---
+
 ## Extending it
 
 1. **New shared value used by 2+ features** → put it in `config/`, not in a

@@ -15,6 +15,31 @@ review, progress views, and private notes.
 
 ---
 
+## Capabilities
+
+| Capability            | Role   | Implementation                                                             |
+| --------------------- | ------ | -------------------------------------------------------------------------- |
+| Schedule a session    | mentor | `scheduleSessionAction`                                                    |
+| Reschedule / edit     | mentor | `updateScheduledSessionAction`                                             |
+| Cancel / end          | mentor | `cancelSessionAction`, `endSessionAction`                                  |
+| Log a past session    | mentor | `logPastSessionAction`, `createMentorshipSessionAction`                    |
+| Session notes         | mentor | `updateSessionNotesAction`                                                 |
+| Attendance            | mentor | `saveSessionAttendanceAction`                                              |
+| Upload recording      | mentor | `uploadSessionRecordingAction`                                             |
+| Delete a session      | mentor | `deleteSessionAction`                                                      |
+| List upcoming / past  | mentor | `getMentorScheduledSessionsAction`, `getMentorPastScheduledSessionsAction` |
+| Assign a weekly task  | mentor | `createWeeklyTaskAction`                                                   |
+| Edit / delete a task  | mentor | `updateWeeklyTaskAction`, `deleteWeeklyTaskAction`                         |
+| Review a submission   | mentor | `reviewTaskSubmissionAction`                                               |
+| Submit a task         | member | `submitTaskAction` (`member-tasks-actions.js`)                             |
+| Mentee progress       | mentor | `getMemberProgressAction`                                                  |
+| Private notes         | mentor | `saveMentorNotesAction`                                                    |
+| Change pairing status | mentor | `updateMentorshipStatusAction`                                             |
+| Curate resources      | mentor | `createResourceAction`, `deleteResourceAction`                             |
+| Profile & preferences | mentor | `updateMentorProfileAction`, `saveMentorNotificationPrefsAction`           |
+
+---
+
 ## The relationship
 
 An admin or advisor assigns a mentor to a member, creating a `mentorships`
@@ -121,6 +146,39 @@ picks appear in the shared catalogue rather than a separate silo.
 
 ---
 
+## Access control
+
+`mentor-actions.js` calls `auth()` directly and resolves roles with
+`getUserRoles` rather than using `requireActionAuth`. Authorization is therefore
+per-action, and the important check is not just "is this a mentor" but **"is
+this mentor paired with this mentee"** — a mentor must not read or write another
+mentor's mentee.
+
+| Surface                           | Who                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| Session, task, and note actions   | the assigned `mentor`                                                         |
+| Task submission                   | the `member` who was assigned it                                              |
+| Mentee progress and private notes | the assigned mentor only                                                      |
+| Assigning mentors to members      | `admin` / `advisor` (see [Administration](../../06-admin/02-administration/)) |
+
+Private notes are stored per period on `member_progress` and are **never shown
+to the mentee**. Treat that as a contract: a change that surfaces them in a
+member-facing view breaks the mentor's expectation of candour.
+
+---
+
+## Constraints and limits
+
+| Constraint    | Detail                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Meet links    | Require `GOOGLE_MEET_REFRESH_TOKEN`; scheduling still works without it, but produces no link |
+| Meet auth     | OAuth2 **user** credentials only — the Meet API rejects service-account JWTs                 |
+| Drive watches | Recording notifications expire; `/api/cron/renew-drive-watch` keeps them alive               |
+| Recordings    | Stored in Drive, not in Postgres — deleting a session row does not delete the file           |
+| Session state | `cancel` and `end` are one-way in the UI                                                     |
+
+---
+
 ## Data model
 
 | Table                 | Holds                                                 |
@@ -130,6 +188,18 @@ picks appear in the shared catalogue rather than a separate silo.
 | `member_progress`     | Mentor's private per-period notes on a mentee         |
 | `weekly_tasks`        | Assigned tasks                                        |
 | `task_submissions`    | Member submissions with scores and feedback           |
+
+---
+
+## Extending it
+
+1. New session field → migration, then the schedule/update actions, then the
+   form.
+2. New task type → `weekly_tasks` plus the review flow; keep member submission
+   and mentor review as separate actions.
+3. **Bootcamp mentoring is a different system** — changes here do not affect
+   [`bootcamp-actions/mentorship.js`](../../../../app/_lib/actions/bootcamp-actions/mentorship.js).
+4. Anything that reads mentee data must verify the pairing, not just the role.
 
 ---
 

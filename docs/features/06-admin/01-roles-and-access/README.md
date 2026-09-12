@@ -188,7 +188,48 @@ since they run with no user context. See
 
 ---
 
-## Adding a protected surface
+## Data model
+
+| Table              | Holds                                                                        |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `users`            | The account. `account_status` gates all access; `is_online` is presence only |
+| `user_roles`       | Role assignments — a user may hold several                                   |
+| `roles`            | Role definitions and descriptions                                            |
+| `permissions`      | Permission catalog                                                           |
+| `role_permissions` | Role → permission mapping                                                    |
+
+Role assignment is managed from the admin panel (`assignRoleToUserAction`,
+`removeRoleFromUserAction`) — see
+[Administration](../02-administration/README.md#roles--permissions).
+
+---
+
+## Constraints and limits
+
+| Constraint                  | Detail                                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No middleware               | There is **no `middleware.js`** — every page, action, and route guards itself. A new entry point is unprotected until you add a guard              |
+| No inheritance              | `admin` does not satisfy a `member` check; list every accepting role explicitly                                                                    |
+| Status is the kill switch   | Suspension takes effect on the user's **next request**; there is no session to revoke                                                              |
+| `checkAccountStatus: false` | Skips the suspension check too — use it only with a stated reason                                                                                  |
+| Request-scoped cache        | `getUserRoles` / `getCachedUserByEmail` share one cache identity with `auth()`; re-wrapping them creates a second identity and re-runs the queries |
+| Cron and extension          | Authenticate by shared secret and scoped token respectively, not by session                                                                        |
+
+### Known inconsistencies
+
+Documented so they are not mistaken for the pattern:
+
+| Where                                                                                                                                    | Issue                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [`problem-solving-actions/`](../../../../app/_lib/actions/problem-solving-actions/)                                                      | 22 call sites use `requireRole` (the redirecting page guard) inside server actions                            |
+| [`chat-actions.js`](../../../../app/_lib/actions/chat-actions.js), [`mentor-actions.js`](../../../../app/_lib/actions/mentor-actions.js) | Call `auth()` directly instead of an action guard, so no `account_status` check is applied by the guard layer |
+| API routes                                                                                                                               | 50 of 78 authenticate with `auth()` inline rather than `requireApiAuth`                                       |
+
+---
+
+## Extending it
+
+### Adding a protected surface
 
 1. Choose the guard for your context (page / action / API).
 2. List the accepting roles explicitly — no inheritance.
