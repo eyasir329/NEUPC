@@ -353,13 +353,16 @@ single shared 300-second cache safe for every visitor.
 | A-6 | Honour `prefers-reduced-motion`          | CSS media query **and** `Hero` JS guard        | ✅     |
 | A-7 | Semantic landmarks                       | `<main>`, `<section>`, `<aside>` on the banner | ✅     |
 | A-8 | Colour contrast verified against WCAG AA | Not measured                                   | ⚡     |
+| A-9 | Skip link to main content                | Absent; `<main>` has no `id` target            | ⚡     |
 
 A-6 needs both mechanisms: the hero parallax runs through `useScroll` /
 `useTransform` in JavaScript, where a CSS media query cannot reach it. **Any new
 JS-driven animation needs its own guard.**
 
-A-8 is the one genuine gap — no axe or Lighthouse run is wired up, so contrast
-on accent text over dark surfaces is unverified.
+A-8 and A-9 are the genuine gaps. No axe or Lighthouse run is wired up, so
+contrast on accent text over dark surfaces is unverified; and there is no skip
+link, so keyboard users tab through the full header on every visit. See
+[Phase 3 §12](03-wireframes-and-ux.md#12-known-ux-gaps).
 
 ## 16. Responsive requirements
 
@@ -557,6 +560,7 @@ MoSCoW, applied to the current backlog rather than to already-shipped work.
 | FR-28 | Add automated coverage, starting with key parity | Should   | Every requirement here can regress silently                         |
 | AN-2  | Define the `/` → `/join` → `/login` funnel       | Should   | G-3 is the page's primary goal and is unmeasured                    |
 | A-8   | Verify colour contrast against WCAG AA           | Should   | Only unverified accessibility requirement                           |
+| A-9   | Add a skip link and a `<main>` id                | Should   | Keyboard users tab the full header on every visit                   |
 
 ## 25. Acceptance criteria
 

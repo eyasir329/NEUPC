@@ -103,14 +103,14 @@ exactly for a new CTA.
 
 ### Component states
 
-| State        | Implementation                                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| Default      | Per variant above                                                                               |
-| Hover        | Accent border + text; intensified glow on primary                                               |
-| Focus        | `focus-visible:ring-2`, section-matched ring colour                                             |
-| Touch target | `min-h-11` / `min-h-[44px]`                                                                     |
-| Empty        | Centred empty state per content section                                                         |
-| Degraded     | Three sections empty at once — see [Phase 3](03-wireframes-and-ux.md#empty-and-degraded-states) |
+| State        | Implementation                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| Default      | Per variant above                                                                                 |
+| Hover        | Accent border + text; intensified glow on primary                                                 |
+| Focus        | `focus-visible:ring-2`, section-matched ring colour                                               |
+| Touch target | `min-h-11` / `min-h-[44px]`                                                                       |
+| Empty        | Centred empty state per content section                                                           |
+| Degraded     | Three sections empty at once — see [Phase 3](03-wireframes-and-ux.md#8-empty-and-degraded-states) |
 
 Both the focus ring and the min-height are load-bearing: the ring is the
 keyboard affordance, the height is the mobile one. Keep both when adding a
@@ -175,7 +175,7 @@ const DEFAULT_STATS = [
 
 No Figma file or interactive prototype exists for this route — the design was
 authored directly in code. The wireframes in
-[Phase 3](03-wireframes-and-ux.md#wireframes) are derived from the shipped
+[Phase 3](03-wireframes-and-ux.md#3-wireframes) are derived from the shipped
 components, not from a prior design artefact.
 
 Stated plainly because the standard lifecycle expects a prototype here, and its
