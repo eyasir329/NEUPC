@@ -626,18 +626,18 @@ answered by accident rather than intent.
 
 ## 28. Risks
 
-| ID   | Risk                                                            | Likelihood | Impact | Mitigation                                             |
-| ---- | --------------------------------------------------------------- | ---------- | ------ | ------------------------------------------------------ |
-| R-1  | Participation records expose member data unintentionally        | Medium     | High   | FR-23 — add a visibility filter to the query           |
-| R-2  | A transient read error degrades the page for 300s               | Medium     | Medium | FR-22 — catch outside the cache boundary               |
-| R-3  | A payload field added to success but not fallback → `undefined` | Medium     | Medium | FR-28 — key-parity test                                |
-| R-4  | Content goes stale and the club looks inactive                  | High       | Medium | Track content freshness ([§26](#26-success-metrics))   |
-| R-5  | Conversion drops with no way to detect it                       | Medium     | High   | AN-2, AN-3 — funnel and CTA attribution                |
-| R-6  | `NEXT_PUBLIC_SITE_URL` unset → wrong canonical host indexed     | Low        | High   | Deployment checklist; consolidate the four copies      |
-| R-7  | JSON-LD drifts from admin-edited copy                           | High       | Low    | FR-24 — drive structured data from settings            |
-| R-8  | Unbounded achievement reads degrade as data grows               | Low        | Medium | FR-25 — database aggregate                             |
-| R-9  | A new JS animation ships without a reduced-motion guard         | Medium     | Medium | Documented in [Phase 4](04-ui-design-system.md#motion) |
-| R-10 | Contrast fails WCAG AA on accent text                           | Unknown    | Medium | A-8 — run axe or Lighthouse                            |
+| ID   | Risk                                                            | Likelihood | Impact | Mitigation                                               |
+| ---- | --------------------------------------------------------------- | ---------- | ------ | -------------------------------------------------------- |
+| R-1  | Participation records expose member data unintentionally        | Medium     | High   | FR-23 — add a visibility filter to the query             |
+| R-2  | A transient read error degrades the page for 300s               | Medium     | Medium | FR-22 — catch outside the cache boundary                 |
+| R-3  | A payload field added to success but not fallback → `undefined` | Medium     | Medium | FR-28 — key-parity test                                  |
+| R-4  | Content goes stale and the club looks inactive                  | High       | Medium | Track content freshness ([§26](#26-success-metrics))     |
+| R-5  | Conversion drops with no way to detect it                       | Medium     | High   | AN-2, AN-3 — funnel and CTA attribution                  |
+| R-6  | `NEXT_PUBLIC_SITE_URL` unset → wrong canonical host indexed     | Low        | High   | Deployment checklist; consolidate the four copies        |
+| R-7  | JSON-LD drifts from admin-edited copy                           | High       | Low    | FR-24 — drive structured data from settings              |
+| R-8  | Unbounded achievement reads degrade as data grows               | Low        | Medium | FR-25 — database aggregate                               |
+| R-9  | A new JS animation ships without a reduced-motion guard         | Medium     | Medium | Documented in [Phase 4](04-ui-design-system.md#6-motion) |
+| R-10 | Contrast fails WCAG AA on accent text                           | Unknown    | Medium | A-8 — run axe or Lighthouse                              |
 
 R-1 and R-5 are the two worth acting on first: one is a privacy exposure that is
 live now, the other means the page's primary goal is unmeasurable.

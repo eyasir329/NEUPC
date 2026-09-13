@@ -59,8 +59,8 @@ source, so it will not survive a re-render — keep structural edits in the
 | `src/wireframe-desktop.mmd` | `png/wireframe-desktop.png` | [Phase 3](../03-wireframes-and-ux.md#3-wireframes)                           |
 | `src/wireframe-mobile.mmd`  | `png/wireframe-mobile.png`  | [Phase 3](../03-wireframes-and-ux.md#3-wireframes)                           |
 | `src/page-skeleton.mmd`     | `png/page-skeleton.png`     | [Phase 3](../03-wireframes-and-ux.md#4-component-tree)                       |
-| `src/color-palette.mmd`     | `png/color-palette.png`     | [Phase 4](../04-ui-design-system.md#design-tokens)                           |
-| `src/motion-decisions.mmd`  | `png/motion-decisions.png`  | [Phase 4](../04-ui-design-system.md#motion)                                  |
+| `src/color-palette.mmd`     | `png/color-palette.png`     | [Phase 4](../04-ui-design-system.md#1-colour)                                |
+| `src/motion-decisions.mmd`  | `png/motion-decisions.png`  | [Phase 4](../04-ui-design-system.md#6-motion)                                |
 | `src/responsive-ladder.mmd` | `png/responsive-ladder.png` | [Phase 3](../03-wireframes-and-ux.md#6-responsive-behaviour)                 |
 | `src/seo-outputs.mmd`       | `png/seo-outputs.png`       | [Phase 6](../06-testing-deployment-maintenance.md#seo-and-crawlers)          |
 | `src/test-coverage.mmd`     | `png/test-coverage.png`     | [Phase 6](../06-testing-deployment-maintenance.md#testing)                   |

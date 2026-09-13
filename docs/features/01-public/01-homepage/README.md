@@ -43,7 +43,7 @@ Six phases, each a separate document.
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | New to the route                   | [Phase 2](02-dfd-use-cases-architecture.md)                                                                          |
 | Changing what the page displays    | [Phase 5](05-frontend-backend-database.md), then [Phase 6](06-testing-deployment-maintenance.md#manual-verification) |
-| Changing how it looks              | [Phase 4](04-ui-design-system.md#adding-a-section)                                                                   |
+| Changing how it looks              | [Phase 4](04-ui-design-system.md#10-adding-a-section)                                                                |
 | Debugging stale or missing content | [Phase 2 — caching](02-dfd-use-cases-architecture.md#7-caching-model)                                                |
 
 ## Known defects
