@@ -39,6 +39,8 @@ import {
   getSetting,
   getAllSettings,
   getActiveNotices,
+  getHomepageCounts,
+  getParticipationYears,
   getPublicJourneyItems,
 } from '@/app/_lib/services/data-service';
 
@@ -608,6 +610,21 @@ export const getPublicParticipations = unstable_cache(
   { revalidate: 300, tags: ['participations', 'achievements'] }
 );
 
+// Homepage-only: year + count for the Achievements stat band. Avoids pulling
+// photos, team_members and joined user rows that the homepage never reads.
+export const getPublicParticipationYears = unstable_cache(
+  async () => {
+    try {
+      const rows = await getParticipationYears();
+      return rows || [];
+    } catch {
+      return [];
+    }
+  },
+  ['public-participation-years'],
+  { revalidate: 300, tags: ['participations', 'achievements'] }
+);
+
 export const getPublicJourney = unstable_cache(
   async () => {
     try {
@@ -801,6 +818,8 @@ export const getHomePageData = unstable_cache(
         recentBlogs,
         joinData,
         settings,
+        counts,
+        notices,
       ] = await Promise.all([
         getHeroData(),
         getAboutData(),
@@ -808,11 +827,13 @@ export const getHomePageData = unstable_cache(
         getPublicFeaturedEvents(),
         getPublicRecentEvents(3),
         getPublicAchievements(),
-        getPublicParticipations(),
+        getPublicParticipationYears(),
         getPublicFeaturedBlogs(),
         getPublicRecentBlogs(6),
         getJoinPageData(),
         getAllPublicSettings(),
+        getHomepageCounts(),
+        getPublicNotices(),
       ]);
       return {
         hero,
@@ -825,6 +846,8 @@ export const getHomePageData = unstable_cache(
         featuredBlogs,
         recentBlogs,
         stats: about.stats || [],
+        counts,
+        notices,
         joinBenefits: joinData.benefits,
         settings,
       };
@@ -840,6 +863,8 @@ export const getHomePageData = unstable_cache(
         featuredBlogs: [],
         recentBlogs: [],
         stats: [],
+        counts: null,
+        notices: [],
         joinBenefits: [],
         settings: {},
       };

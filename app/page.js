@@ -4,6 +4,7 @@
  */
 
 import Hero from './_components/sections/Hero';
+import NoticeBanner from './_components/sections/NoticeBanner';
 import About from './_components/sections/About';
 import Events from './_components/sections/Events';
 import Achievements from './_components/sections/Achievements';
@@ -46,6 +47,8 @@ export default async function HomePage() {
     featuredBlogs,
     recentBlogs,
     stats,
+    counts,
+    notices,
     joinBenefits,
     settings,
   } = await getHomePageData();
@@ -57,8 +60,10 @@ export default async function HomePage() {
       <OrganizationJsonLd />
       <WebsiteJsonLd />
 
+      <NoticeBanner notices={notices} />
+
       {/* ── Hero ────────────────────────────────────────────────────── */}
-      <Hero data={hero} settings={settings} stats={stats} />
+      <Hero data={hero} settings={settings} stats={stats} counts={counts} />
 
       {/* ── About ───────────────────────────────────────────────────── */}
       <About data={about} settings={settings} />

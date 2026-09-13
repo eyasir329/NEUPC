@@ -52,8 +52,12 @@ const textVariant = {
 function About({ data = {}, settings = {} }) {
   const { title = DEFAULTS.title, description1 = DEFAULTS.description1 } =
     data;
-  const mission = settings?.homepage_mission || '';
-  const vision = settings?.homepage_vision || '';
+  // `about_mission` (via data) is the canonical key and also feeds /about.
+  // `homepage_mission` is a homepage-only override kept for back-compat: it
+  // wins when set, so existing content keeps rendering. Editing either key now
+  // has a visible effect here. See docs Phase 1 FR-19.
+  const mission = settings?.homepage_mission || data?.mission || '';
+  const vision = settings?.homepage_vision || data?.vision || '';
   const missionText = Array.isArray(mission)
     ? mission.filter(Boolean).join(' ') || DEFAULTS.mission
     : mission || DEFAULTS.mission;

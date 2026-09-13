@@ -39,16 +39,49 @@ const DEFAULTS = {
   university: 'Netrokona University',
 };
 
+// Shown only when neither live counts nor configured stats are available —
+// i.e. the degraded render. Kept deliberately unquantified so the page never
+// presents an invented figure as fact.
 const DEFAULT_STATS = [
-  { value: '150+', label: 'Members' },
-  { value: '40+', label: 'Contests' },
-  { value: '12', label: 'Awards' },
+  { value: '—', label: 'Members' },
+  { value: '—', label: 'Achievements' },
+  { value: '—', label: 'Participations' },
 ];
 
-function Hero({ data = {}, settings = {}, stats = [] }) {
+/** Live database counts, preferred over hand-maintained settings values. */
+function statsFromCounts(counts, labels = {}) {
+  if (!counts) return null;
+  const rows = [
+    { value: counts.members, label: labels.members || 'Members' },
+    { value: counts.achievements, label: labels.achievements || 'Achievements' },
+    {
+      value: counts.participations,
+      label: labels.participations || 'Participations',
+    },
+  ];
+
+  // Every count must be a real number, and at least one must be non-zero —
+  // an all-zero result means the reads failed or were blocked, not that the
+  // club has nothing. In that case fall through to configured stats.
+  const usable =
+    rows.every((r) => Number.isFinite(r.value)) &&
+    rows.some((r) => r.value > 0);
+
+  return usable ? rows.map((r) => ({ ...r, value: String(r.value) })) : null;
+}
+
+function Hero({ data = {}, settings = {}, stats = [], counts = null }) {
   const { department = DEFAULTS.department, university = DEFAULTS.university } =
     data;
-  const heroStats = stats.length > 0 ? stats.slice(0, 3) : DEFAULT_STATS;
+  // Live counts win; configured stats are the fallback; the em-dash placeholder
+  // is the last resort. See docs Phase 1 FR-17.
+  const heroStats =
+    statsFromCounts(counts, {
+      members: settings?.hero_stat_label_members,
+      achievements: settings?.hero_stat_label_achievements,
+      participations: settings?.hero_stat_label_participations,
+    }) ||
+    (stats.length > 0 ? stats.slice(0, 3) : DEFAULT_STATS);
   const [selectedNode, setSelectedNode] = useState(null);
   const [showCanvas, setShowCanvas] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);

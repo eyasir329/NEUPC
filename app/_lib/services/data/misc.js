@@ -380,3 +380,67 @@ export async function getPublicJourneyItems() {
     TTL.long
   );
 }
+
+/**
+ * Headline counts for the public homepage hero.
+ *
+ * Counts are computed in the database (`head: true`) rather than by fetching
+ * rows. The Achievements section separately loads full rows for its featured
+ * card; this exists so the hero does not have to.
+ */
+export async function getHomepageCounts() {
+  return cached(
+    key('stats', 'homepage-counts'),
+    async () => {
+      try {
+        const [members, achievements, participations, events] =
+          await Promise.all([
+            supabase
+              .from('member_profiles')
+              .select('*', { count: 'exact', head: true })
+              .eq('approved', true),
+            supabase
+              .from('achievements')
+              .select('*', { count: 'exact', head: true }),
+            // participation_records is RLS-restricted for anon; the public
+            // reader (getPublicParticipationRecords) uses admin for the same
+            // reason. Counting via `supabase` here silently returns 0.
+            supabaseAdmin
+              .from('participation_records')
+              .select('*', { count: 'exact', head: true }),
+            supabase
+              .from('events')
+              .select('*', { count: 'exact', head: true })
+              .in('status', ['upcoming', 'ongoing', 'completed']),
+          ]);
+
+        return {
+          members: members.count || 0,
+          achievements: achievements.count || 0,
+          participations: participations.count || 0,
+          events: events.count || 0,
+        };
+      } catch (error) {
+        console.error('[getHomepageCounts] failed:', error);
+        return null;
+      }
+    },
+    TTL.medium
+  );
+}
+
+/**
+ * Minimal participation rows for the homepage Achievements stat band.
+ *
+ * The full {@link getPublicParticipationRecords} select carries `photos`,
+ * `team_members`, `featured_photo` and a joined user row — needed by /gallery
+ * and /achievements, but the homepage reads only `year` and the row count.
+ */
+export async function getParticipationYears() {
+  const { data, error } = await supabaseAdmin
+    .from('participation_records')
+    .select('year')
+    .order('year', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
