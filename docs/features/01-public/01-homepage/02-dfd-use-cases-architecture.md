@@ -97,7 +97,7 @@ its own window elapses. Revalidate `homepage` to publish immediately.
 
 The `catch` in `getHomePageData` re-awaits `getHeroData()` and `getAboutData()`,
 so the page keeps its identity copy and drops the rest — which maps exactly onto
-the [MVP scope in Phase 1](01-idea-and-requirements.md#mvp-scope-in-hindsight).
+the [MVP scope in Phase 1](01-idea-and-requirements.md#23-mvp).
 
 Two properties to know:
 
