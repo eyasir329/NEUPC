@@ -240,7 +240,7 @@ names. See [§29](#29-requirement-traceability) for the full trace.
 | FR-15 | Metadata is a static module constant and JSON-LD is hardcoded, so neither reflects admin settings edits  |
 | FR-16 | The degraded result is itself cached 300s, so one transient error blanks three sections for five minutes |
 
-Detail: [Phase 5 — Known defects](05-frontend-backend-database.md#known-defects).
+Detail: [Phase 5 — Known defects](05-frontend-backend-database.md#8-known-defects).
 
 ## 10. Business rules
 

@@ -150,7 +150,7 @@ mismatch against Phase 1 AS-2.
 
 Fourteen fields. `settings` reaches all six sections; `stats` and `counts` reach
 two; the rest map one-to-one. Full prop contract:
-[Phase 5](05-frontend-backend-database.md#prop-contract).
+[Phase 5](05-frontend-backend-database.md#3-prop-contract).
 
 ## 7. Caching model
 

@@ -39,26 +39,26 @@ Six phases, each a separate document.
 
 ## Start here
 
-| If you are…                        | Read                                                                                                                 |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| New to the route                   | [Phase 2](02-dfd-use-cases-architecture.md)                                                                          |
-| Changing what the page displays    | [Phase 5](05-frontend-backend-database.md), then [Phase 6](06-testing-deployment-maintenance.md#manual-verification) |
-| Changing how it looks              | [Phase 4](04-ui-design-system.md#10-adding-a-section)                                                                |
-| Debugging stale or missing content | [Phase 2 — caching](02-dfd-use-cases-architecture.md#7-caching-model)                                                |
+| If you are…                        | Read                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| New to the route                   | [Phase 2](02-dfd-use-cases-architecture.md)                                                                            |
+| Changing what the page displays    | [Phase 5](05-frontend-backend-database.md), then [Phase 6](06-testing-deployment-maintenance.md#2-manual-verification) |
+| Changing how it looks              | [Phase 4](04-ui-design-system.md#10-adding-a-section)                                                                  |
+| Debugging stale or missing content | [Phase 2 — caching](02-dfd-use-cases-architecture.md#7-caching-model)                                                  |
 
 ## Known defects
 
-Verified against `33bba78`. Documented, not fixed. Full detail in
-[Phase 5](05-frontend-backend-database.md#known-defects).
+Verified against `50a2a37`. Documented, not fixed. Full detail in
+[Phase 5](05-frontend-backend-database.md#8-known-defects).
 
-| Defect                                                                   | Impact                                                         |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `About` reads `settings.homepage_mission`, not the `data.mission` passed | Editing `about_mission` silently no-ops on this route          |
-| `Blogs` declares a `blogs` prop that is never passed or read             | Dead prop implying a list that does not exist                  |
-| `Hero` falls back to hardcoded `DEFAULT_STATS`                           | Placeholder figures render as real data                        |
-| Degraded renders are cached 300s                                         | One transient error blanks three sections for five minutes     |
-| `getPublicParticipations` has no visibility filter                       | Every participation record is world-readable with member names |
-| No automated tests                                                       | All of the above can regress silently                          |
+| Defect                                                       | Impact                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| `Blogs` declares a `blogs` prop that is never passed or read | Dead prop implying a list that does not exist                  |
+| Metadata and JSON-LD cannot reflect settings                 | Club name in search results needs a deploy to change           |
+| `Join` imports the whole icon library                        | `import * as Icons` defeats tree-shaking                       |
+| Degraded renders are cached 300s                             | One transient error blanks three sections for five minutes     |
+| `getPublicParticipations` has no visibility filter           | Every participation record is world-readable with member names |
+| No automated tests                                           | All of the above can regress silently                          |
 
 ## Related
 
