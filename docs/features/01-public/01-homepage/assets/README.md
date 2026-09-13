@@ -45,22 +45,22 @@ source, so it will not survive a re-render — keep structural edits in the
 
 ## The diagrams
 
-| Source                      | Rendered                    | Embedded in                                                                |
-| --------------------------- | --------------------------- | -------------------------------------------------------------------------- |
-| `src/runtime-flow.mmd`      | `png/runtime-flow.png`      | [Phase 2](../02-dfd-use-cases-architecture.md#runtime-architecture)        |
-| `src/request-sequence.mmd`  | `png/request-sequence.png`  | [Phase 2](../02-dfd-use-cases-architecture.md#runtime-architecture)        |
-| `src/dfd-level-0.mmd`       | `png/dfd-level-0.png`       | [Phase 2](../02-dfd-use-cases-architecture.md#context-diagram-dfd-level-0) |
-| `src/dfd-level-1.mmd`       | `png/dfd-level-1.png`       | [Phase 2](../02-dfd-use-cases-architecture.md#context-diagram-dfd-level-0) |
-| `src/user-flow.mmd`         | `png/user-flow.png`         | [Phase 3](../03-wireframes-and-ux.md#user-flow)                            |
-| `src/cache-layers.mmd`      | `png/cache-layers.png`      | [Phase 2](../02-dfd-use-cases-architecture.md#caching-model)               |
-| `src/fallback-path.mmd`     | `png/fallback-path.png`     | [Phase 2](../02-dfd-use-cases-architecture.md#failure-behaviour)           |
-| `src/prop-flow.mmd`         | `png/prop-flow.png`         | [Phase 5](../05-frontend-backend-database.md#prop-contract)                |
-| `src/data-model.mmd`        | `png/data-model.png`        | [Phase 2](../02-dfd-use-cases-architecture.md#data-model)                  |
-| `src/wireframe-desktop.mmd` | `png/wireframe-desktop.png` | [Phase 3](../03-wireframes-and-ux.md#wireframes)                           |
-| `src/wireframe-mobile.mmd`  | `png/wireframe-mobile.png`  | [Phase 3](../03-wireframes-and-ux.md#wireframes)                           |
-| `src/page-skeleton.mmd`     | `png/page-skeleton.png`     | [Phase 3](../03-wireframes-and-ux.md#component-tree)                       |
-| `src/color-palette.mmd`     | `png/color-palette.png`     | [Phase 4](../04-ui-design-system.md#design-tokens)                         |
-| `src/motion-decisions.mmd`  | `png/motion-decisions.png`  | [Phase 4](../04-ui-design-system.md#motion)                                |
-| `src/responsive-ladder.mmd` | `png/responsive-ladder.png` | [Phase 3](../03-wireframes-and-ux.md#responsive-behaviour)                 |
-| `src/seo-outputs.mmd`       | `png/seo-outputs.png`       | [Phase 6](../06-testing-deployment-maintenance.md#seo-and-crawlers)        |
-| `src/test-coverage.mmd`     | `png/test-coverage.png`     | [Phase 6](../06-testing-deployment-maintenance.md#testing)                 |
+| Source                      | Rendered                    | Embedded in                                                                  |
+| --------------------------- | --------------------------- | ---------------------------------------------------------------------------- |
+| `src/runtime-flow.mmd`      | `png/runtime-flow.png`      | [Phase 2](../02-dfd-use-cases-architecture.md#6-runtime-architecture)        |
+| `src/request-sequence.mmd`  | `png/request-sequence.png`  | [Phase 2](../02-dfd-use-cases-architecture.md#6-runtime-architecture)        |
+| `src/dfd-level-0.mmd`       | `png/dfd-level-0.png`       | [Phase 2](../02-dfd-use-cases-architecture.md#2-context-diagram-dfd-level-0) |
+| `src/dfd-level-1.mmd`       | `png/dfd-level-1.png`       | [Phase 2](../02-dfd-use-cases-architecture.md#2-context-diagram-dfd-level-0) |
+| `src/user-flow.mmd`         | `png/user-flow.png`         | [Phase 3](../03-wireframes-and-ux.md#user-flow)                              |
+| `src/cache-layers.mmd`      | `png/cache-layers.png`      | [Phase 2](../02-dfd-use-cases-architecture.md#7-caching-model)               |
+| `src/fallback-path.mmd`     | `png/fallback-path.png`     | [Phase 2](../02-dfd-use-cases-architecture.md#8-failure-behaviour)           |
+| `src/prop-flow.mmd`         | `png/prop-flow.png`         | [Phase 5](../05-frontend-backend-database.md#prop-contract)                  |
+| `src/data-model.mmd`        | `png/data-model.png`        | [Phase 2](../02-dfd-use-cases-architecture.md#9-data-model)                  |
+| `src/wireframe-desktop.mmd` | `png/wireframe-desktop.png` | [Phase 3](../03-wireframes-and-ux.md#wireframes)                             |
+| `src/wireframe-mobile.mmd`  | `png/wireframe-mobile.png`  | [Phase 3](../03-wireframes-and-ux.md#wireframes)                             |
+| `src/page-skeleton.mmd`     | `png/page-skeleton.png`     | [Phase 3](../03-wireframes-and-ux.md#component-tree)                         |
+| `src/color-palette.mmd`     | `png/color-palette.png`     | [Phase 4](../04-ui-design-system.md#design-tokens)                           |
+| `src/motion-decisions.mmd`  | `png/motion-decisions.png`  | [Phase 4](../04-ui-design-system.md#motion)                                  |
+| `src/responsive-ladder.mmd` | `png/responsive-ladder.png` | [Phase 3](../03-wireframes-and-ux.md#responsive-behaviour)                   |
+| `src/seo-outputs.mmd`       | `png/seo-outputs.png`       | [Phase 6](../06-testing-deployment-maintenance.md#seo-and-crawlers)          |
+| `src/test-coverage.mmd`     | `png/test-coverage.png`     | [Phase 6](../06-testing-deployment-maintenance.md#testing)                   |

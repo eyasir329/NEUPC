@@ -52,7 +52,7 @@ Revert the deliberate throw before committing.
 **Caching.** Load `/`, change content in the admin UI, reload — it should _not_
 change. Revalidate `homepage` (or wait 300s) and reload — it should. If
 revalidating `settings` alone changes it, the
-[double-cache behaviour](02-dfd-use-cases-architecture.md#caching-model) has
+[double-cache behaviour](02-dfd-use-cases-architecture.md#7-caching-model) has
 changed and the docs need updating.
 
 **Reduced motion.** Enable the OS setting, reload, and confirm hero parallax is
@@ -168,13 +168,13 @@ Neither is instrumented today.
 
 ### After changing this route
 
-| Change                        | Verify                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| Added a field to the payload  | It exists in **both** success and fallback return objects                                     |
-| Changed a cache window or tag | Update [Phase 2](02-dfd-use-cases-architecture.md#caching-model) and the runtime-flow diagram |
-| Added or reordered a section  | Update the wireframes and page-skeleton diagram                                               |
-| Changed a design token        | Update the colour-palette diagram                                                             |
-| Published a copy change       | Revalidate `homepage`, not `settings` alone                                                   |
+| Change                        | Verify                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- |
+| Added a field to the payload  | It exists in **both** success and fallback return objects                                       |
+| Changed a cache window or tag | Update [Phase 2](02-dfd-use-cases-architecture.md#7-caching-model) and the runtime-flow diagram |
+| Added or reordered a section  | Update the wireframes and page-skeleton diagram                                                 |
+| Changed a design token        | Update the colour-palette diagram                                                               |
+| Published a copy change       | Revalidate `homepage`, not `settings` alone                                                     |
 
 ### Documentation upkeep
 

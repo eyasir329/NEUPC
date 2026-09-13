@@ -2,7 +2,8 @@ flowchart TB
   MAIN["main · relative min-h-screen overflow-x-clip"]
   MAIN --> SP["ScrollProgress · fixed"]
   SP --> JL["OrganizationJsonLd + WebsiteJsonLd · no visual output"]
-  JL --> H["Hero — min-h-100svh<br/>3D canvas · CTAs · stat row"]
+  JL --> NB["NoticeBanner — only when a public notice exists"]
+  NB --> H["Hero — min-h-100svh<br/>3D canvas · CTAs · stat row"]
   H --> A["About — py-24 sm:py-32"]
   A --> E["Events — py-20 sm:py-24 lg:py-32"]
   E --> AC["Achievements — py-20 sm:py-24 lg:py-32"]
@@ -22,5 +23,5 @@ flowchart TB
   classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
   class H,E,AC,J lime
   class A,B violet
-  class SP,ST,JL util
+  class SP,ST,JL,NB util
   class NOTE,ODD warn

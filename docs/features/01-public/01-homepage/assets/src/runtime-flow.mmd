@@ -3,7 +3,7 @@ flowchart TB
   P --> M["metadata · buildMetadata<br/>module scope · static"]
   P --> H["getHomePageData()<br/>unstable_cache 300s · tag: homepage"]
 
-  H --> PA["Promise.all — 11 parallel reads"]
+  H --> PA["Promise.all — 13 parallel reads"]
 
   PA --> SET
   PA --> CON
@@ -19,8 +19,9 @@ flowchart TB
   subgraph CON["content · 300s"]
     direction TB
     CE["getPublicUpcomingEvents(6)<br/>getPublicFeaturedEvents<br/>getPublicRecentEvents(3)<br/>tag: events"]
-    CA["getPublicAchievements · tag: achievements<br/>getPublicParticipations · tag: participations"]
+    CA["getPublicAchievements · tag: achievements<br/>getPublicParticipationYears · tag: participations"]
     CB["getPublicFeaturedBlogs<br/>getPublicRecentBlogs(6)<br/>tag: blogs"]
+    CC["getHomepageCounts · live counts<br/>getPublicNotices · 120s · tag: notices"]
   end
 
   SET --> DS["data layer · app/_lib/services/"]
@@ -37,5 +38,5 @@ flowchart TB
   classDef store fill:#0C0E16,stroke:#2A2E3F,color:#C8CDDE
   class H outer
   class S1,S2,S3,S4 settings
-  class CE,CA,CB content
+  class CE,CA,CB,CC content
   class DS,DB store

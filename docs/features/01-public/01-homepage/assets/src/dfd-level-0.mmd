@@ -6,7 +6,7 @@ flowchart LR
   D1[("Supabase PostgreSQL<br/>data store")]
 
   E1 -->|"HTTP GET /"| P0
-  P0 -->|"read requests<br/>(11 cached)"| DL["public-actions +<br/>data layer"]
+  P0 -->|"read requests<br/>(13 cached)"| DL["public-actions +<br/>data layer"]
   DL -->|"SQL queries"| D1
   D1 -->|"result sets"| DL
   DL -->|"view model"| P0

@@ -1,14 +1,14 @@
 flowchart TB
-  START["getHomePageData()"] --> TRY{"Promise.all<br/>11 reads"}
+  START["getHomePageData()"] --> TRY{"Promise.all<br/>13 reads"}
 
-  TRY -->|"all resolve"| OK["success object<br/>12 fields populated"]
+  TRY -->|"all resolve"| OK["success object<br/>14 fields populated"]
   TRY -->|"any throws"| CATCH["catch block"]
 
   CATCH --> RE1["await getHeroData()"]
   CATCH --> RE2["await getAboutData()"]
-  CATCH --> EMPTY["9 fields → [] / {}"]
+  CATCH --> EMPTY["11 fields → [] / {} / null"]
 
-  RE1 --> FB["fallback object<br/>12 fields"]
+  RE1 --> FB["fallback object<br/>14 fields"]
   RE2 --> FB
   EMPTY --> FB
 

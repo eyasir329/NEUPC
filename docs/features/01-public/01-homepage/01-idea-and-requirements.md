@@ -296,7 +296,7 @@ not. Verified against the live database.
 | `users`                 | Author and participant identity    | Joined                       | 96        |
 
 Eleven reads resolve in one `Promise.all`, each independently cached. Full
-model: [Phase 2 — Data model](02-dfd-use-cases-architecture.md#data-model).
+model: [Phase 2 — Data model](02-dfd-use-cases-architecture.md#9-data-model).
 
 **Constraint:** `achievements` and `participation_records` are read without a
 `LIMIT`, because the stat band counts medals and distinct years across the whole
@@ -529,7 +529,7 @@ increases confidence without being load-bearing.
 | Platform   | FR-14 – FR-20              | Editability, SEO, resilience, a11y       |
 
 This tiering is not hypothetical: the
-[fallback path](02-dfd-use-cases-architecture.md#failure-behaviour) retains
+[fallback path](02-dfd-use-cases-architecture.md#8-failure-behaviour) retains
 exactly the Core tier and drops the Confidence tier when reads fail. The
 behaviour matches the scoping, whether or not it was reasoned about at the time.
 

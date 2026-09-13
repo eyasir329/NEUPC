@@ -1,5 +1,5 @@
 flowchart LR
-  subgraph PAYLOAD["getHomePageData() → 12 fields"]
+  subgraph PAYLOAD["getHomePageData() → 14 fields"]
     direction TB
     F1["hero"]
     F2["about"]
@@ -9,9 +9,12 @@ flowchart LR
     F6["stats"]
     F7["joinBenefits"]
     F8["settings"]
+    F9["counts"]
+    F10["notices"]
   end
 
-  F1 --> HERO["Hero<br/>data, settings, stats"]
+  F1 --> HERO["Hero<br/>data, settings, stats, counts"]
+  F9 --> HERO
   F6 --> HERO
   F2 --> ABOUT["About<br/>data, settings"]
   F3 --> EVENTS["Events<br/>events, featuredEvents,<br/>recentEvents, settings"]
@@ -19,6 +22,7 @@ flowchart LR
   F6 --> ACH
   F5 --> BLOGS["Blogs<br/>featuredBlogs, recentBlogs,<br/>settings"]
   F7 --> JOIN["Join<br/>benefits, settings"]
+  F10 --> BANNER["NoticeBanner<br/>notices"]
 
   F8 --> HERO
   F8 --> ABOUT
@@ -30,10 +34,10 @@ flowchart LR
   DEAD["Blogs also declares blogs = []<br/>— never passed, never read"]
   BLOGS -.-> DEAD
 
-  SPLIT["About reads mission/vision from<br/>settings.homepage_mission —<br/>NOT from data.mission"]
+  SPLIT["About reads homepage_mission first,<br/>then data.mission — both keys now work"]
   ABOUT -.-> SPLIT
 
   classDef sec fill:#12151F,stroke:#B6F36B,color:#EEF1FA
   classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
-  class HERO,ABOUT,EVENTS,ACH,BLOGS,JOIN sec
+  class HERO,ABOUT,EVENTS,ACH,BLOGS,JOIN,BANNER sec
   class DEAD,SPLIT warn

@@ -14,7 +14,7 @@ sequenceDiagram
   alt outer cache hit (within 300s)
     G-->>P: composed payload — no reads issued
   else outer cache miss
-    G->>C: Promise.all — 11 cached reads
+    G->>C: Promise.all — 13 cached reads
     alt inner cache hit
       C-->>G: cached value
     else inner cache miss

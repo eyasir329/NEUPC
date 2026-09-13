@@ -29,7 +29,7 @@ Full public route map: [Category index](../README.md).
 Every path away from the homepage is a plain navigation. The route has no forms,
 no writes, and no authenticated state — which is why the flow has no validation
 or error branches of its own. The only branch is whether the page renders fully
-or [degraded](02-dfd-use-cases-architecture.md#failure-behaviour).
+or [degraded](02-dfd-use-cases-architecture.md#8-failure-behaviour).
 
 ## Wireframes
 
@@ -97,7 +97,7 @@ roughly 400px, which standard `sm` does not catch.
 
 Events, Achievements and Blogs each render a centred empty state when their
 array is empty. This matters more than it appears: the
-[fallback path](02-dfd-use-cases-architecture.md#failure-behaviour) empties all
+[fallback path](02-dfd-use-cases-architecture.md#8-failure-behaviour) empties all
 three at once, so the degraded page is three stacked empty states — the intended
 appearance, not a broken layout.
 
