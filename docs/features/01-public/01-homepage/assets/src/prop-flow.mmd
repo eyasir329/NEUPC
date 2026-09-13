@@ -1,0 +1,39 @@
+flowchart LR
+  subgraph PAYLOAD["getHomePageData() → 12 fields"]
+    direction TB
+    F1["hero"]
+    F2["about"]
+    F3["events / featuredEvents / recentEvents"]
+    F4["achievements / participations"]
+    F5["featuredBlogs / recentBlogs"]
+    F6["stats"]
+    F7["joinBenefits"]
+    F8["settings"]
+  end
+
+  F1 --> HERO["Hero<br/>data, settings, stats"]
+  F6 --> HERO
+  F2 --> ABOUT["About<br/>data, settings"]
+  F3 --> EVENTS["Events<br/>events, featuredEvents,<br/>recentEvents, settings"]
+  F4 --> ACH["Achievements<br/>achievements, participations,<br/>stats, settings"]
+  F6 --> ACH
+  F5 --> BLOGS["Blogs<br/>featuredBlogs, recentBlogs,<br/>settings"]
+  F7 --> JOIN["Join<br/>benefits, settings"]
+
+  F8 --> HERO
+  F8 --> ABOUT
+  F8 --> EVENTS
+  F8 --> ACH
+  F8 --> BLOGS
+  F8 --> JOIN
+
+  DEAD["Blogs also declares blogs = []<br/>— never passed, never read"]
+  BLOGS -.-> DEAD
+
+  SPLIT["About reads mission/vision from<br/>settings.homepage_mission —<br/>NOT from data.mission"]
+  ABOUT -.-> SPLIT
+
+  classDef sec fill:#12151F,stroke:#B6F36B,color:#EEF1FA
+  classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class HERO,ABOUT,EVENTS,ACH,BLOGS,JOIN sec
+  class DEAD,SPLIT warn

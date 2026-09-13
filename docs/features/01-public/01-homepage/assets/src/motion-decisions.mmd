@@ -1,0 +1,32 @@
+flowchart TB
+  START["Visitor loads /"] --> Q1{"prefers-reduced-motion<br/>= reduce?"}
+
+  Q1 -->|"yes"| CSS["Global CSS block<br/>global.css @media rule<br/>neutralises CSS animation"]
+  Q1 -->|"no"| FULL["CSS animation runs"]
+
+  CSS --> Q2
+  FULL --> Q2
+
+  Q2{"Hero parallax<br/>useScroll / useTransform"} --> JS["Hero matchMedia listener<br/>sets reduceMotion"]
+
+  JS --> Q3{"reduceMotion?"}
+  Q3 -->|"yes"| OFF["yBg = 0 · yText = 0<br/>opacityBg = 1"]
+  Q3 -->|"no"| ON["parallax transforms active"]
+
+  OFF --> Q4
+  ON --> Q4
+
+  Q4{"min-width 768px<br/>AND no-preference?"} -->|"both true"| CANVAS["Hero3DCanvas mounts<br/>dynamic · ssr false"]
+  Q4 -->|"either false"| NOCANVAS["canvas never mounts"]
+
+  WARN["A CSS media query cannot reach<br/>JS-driven transforms. Any new<br/>framer-motion animation needs its<br/>own explicit guard."]
+  JS -.-> WARN
+
+  classDef css fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef js fill:#12151F,stroke:#B6F36B,color:#EEF1FA
+  classDef off fill:#1f3a2e,stroke:#B6F36B,color:#d9f99d
+  classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class CSS,FULL css
+  class JS,CANVAS,NOCANVAS js
+  class OFF,ON off
+  class WARN warn

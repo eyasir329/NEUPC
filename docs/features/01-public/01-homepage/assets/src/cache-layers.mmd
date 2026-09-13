@@ -1,0 +1,27 @@
+flowchart LR
+  RT["revalidateTag('settings')"] -.->|"invalidates"| IC
+
+  subgraph OUTER["getHomePageData — unstable_cache 300s · tag: homepage"]
+    direction TB
+    subgraph IC["inner caches (own tags + windows)"]
+      direction LR
+      I1["settings reads<br/>3600s"]
+      I2["content reads<br/>300s"]
+    end
+    COMP["composed payload<br/>12 fields"]
+    IC --> COMP
+  end
+
+  COMP --> PAGE["app/page.js renders"]
+
+  RT2["revalidateTag('homepage')"] ==>|"actually refreshes /"| OUTER
+
+  NOTE["Inner re-runs, but the OUTER entry<br/>still serves the old composed payload<br/>until its own 300s elapse."]
+  RT -.-> NOTE
+
+  classDef bad fill:#3a1f2e,stroke:#f87171,color:#fecaca
+  classDef good fill:#1f3a2e,stroke:#B6F36B,color:#d9f99d
+  classDef note fill:#12151F,stroke:#2A2E3F,color:#C8CDDE
+  class RT bad
+  class RT2 good
+  class NOTE note

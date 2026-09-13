@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant P as app/page.js
+  participant G as getHomePageData
+  participant C as unstable_cache
+  participant D as data layer
+  participant S as Supabase
+
+  B->>P: GET /
+  Note over P: metadata is a module constant,<br/>already resolved at build time
+  P->>G: await getHomePageData()
+
+  alt outer cache hit (within 300s)
+    G-->>P: composed payload — no reads issued
+  else outer cache miss
+    G->>C: Promise.all — 11 cached reads
+    alt inner cache hit
+      C-->>G: cached value
+    else inner cache miss
+      C->>D: read
+      D->>S: SELECT
+      S-->>D: rows
+      D-->>C: normalised result
+      C-->>G: value, now cached
+    end
+    G-->>P: composed payload, cached 300s under tag "homepage"
+  end
+
+  P->>P: render 6 client sections
+  P-->>B: streamed HTML + 2 JSON-LD tags
+  B->>B: hydrate · framer-motion reveals
+  Note over B: Hero3DCanvas loads only at md+<br/>and only with no-preference motion

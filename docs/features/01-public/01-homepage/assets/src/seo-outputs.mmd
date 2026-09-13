@@ -1,0 +1,32 @@
+flowchart TB
+  SEO["config/seo.js<br/>SITE_TITLE · SITE_DESCRIPTION<br/>BASE_KEYWORDS · SITE_URL"] --> BM["buildMetadata()"]
+  PAGE["app/page.js<br/>module-level metadata"] --> BM
+  BM --> HEAD["head tags<br/>title · description · keywords (12+6)<br/>canonical · OpenGraph · Twitter"]
+
+  JSONLD["ui/JsonLd.js<br/>all values hardcoded"] --> LD["2 script tags<br/>Organization + WebSite"]
+  OGJS["app/opengraph-image.js<br/>runtime: edge"] --> IMG["/opengraph-image<br/>1200x630 PNG"]
+  SMJS["app/sitemap.js"] --> XML["/sitemap.xml<br/>priority 1 for /"]
+  RBJS["app/robots.js"] --> TXT["/robots.txt<br/>allow / · block GPTBot, CCBot"]
+
+  ENV["NEXT_PUBLIC_SITE_URL<br/>read independently in 4 files"] --> SEO
+  ENV --> JSONLD
+  ENV --> SMJS
+  ENV --> RBJS
+
+  W1["Static: a module constant, not<br/>generateMetadata(). Cannot reflect<br/>site settings."]
+  PAGE -.-> W1
+
+  W2["Hardcoded: editing the club description<br/>in the admin UI changes the page but<br/>not the structured data."]
+  JSONLD -.-> W2
+
+  W3["Unset in production, all four fall back<br/>to neupc.vercel.app — the wrong<br/>canonical host gets indexed."]
+  ENV -.-> W3
+
+  classDef src fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef out fill:#12151F,stroke:#B6F36B,color:#EEF1FA
+  classDef env fill:#12151F,stroke:#5EEAD4,color:#EEF1FA
+  classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class SEO,PAGE,JSONLD,OGJS,SMJS,RBJS,BM src
+  class HEAD,LD,IMG,XML,TXT out
+  class ENV env
+  class W1,W2,W3 warn

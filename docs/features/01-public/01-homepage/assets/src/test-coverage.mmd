@@ -1,0 +1,33 @@
+flowchart TB
+  subgraph HAVE["What runs today — npm run verify"]
+    direction LR
+    L["eslint"]
+    F["prettier --check"]
+    B["next build"]
+  end
+
+  HAVE --> C["Confirms the route COMPILES"]
+
+  subgraph GAP["Not verified by anything"]
+    direction TB
+    G1["getHomePageData returns the right shape"] --- G2["success / fallback key parity"]
+    G3["fallback renders without undefined props"] --- G4["double-cache revalidation behaviour"]
+    G5["DEFAULT_STATS substitution"] --- G6["homepage_mission key wiring"]
+    G7["reduced-motion JS guard"] --- G8["base URL fallback host"]
+  end
+  linkStyle 1,2,3,4 stroke-width:0px
+
+  C -.->|"says nothing about"| GAP
+
+  NPM["npm test<br/>echo ERROR ... && exit 1"]
+  NPM -.-> GAP
+
+  FIRST["Highest-value first test:<br/>assert success and fallback objects<br/>declare the same key set."]
+  G2 -.-> FIRST
+
+  classDef ok fill:#1f3a2e,stroke:#B6F36B,color:#d9f99d
+  classDef bad fill:#3a1f2e,stroke:#f87171,color:#fecaca
+  classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class L,F,B,C ok
+  class NPM,G1,G2,G3,G4,G5,G6,G7,G8 bad
+  class FIRST warn

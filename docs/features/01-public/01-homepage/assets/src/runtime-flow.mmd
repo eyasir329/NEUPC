@@ -1,0 +1,41 @@
+flowchart TB
+  B["Browser · GET /"] --> P["app/page.js<br/>async server component"]
+  P --> M["metadata · buildMetadata<br/>module scope · static"]
+  P --> H["getHomePageData()<br/>unstable_cache 300s · tag: homepage"]
+
+  H --> PA["Promise.all — 11 parallel reads"]
+
+  PA --> SET
+  PA --> CON
+
+  subgraph SET["settings-backed · 3600s · tag: settings"]
+    direction LR
+    S1["getHeroData"]
+    S2["getAboutData"]
+    S3["getJoinPageData"]
+    S4["getAllPublicSettings"]
+  end
+
+  subgraph CON["content · 300s"]
+    direction TB
+    CE["getPublicUpcomingEvents(6)<br/>getPublicFeaturedEvents<br/>getPublicRecentEvents(3)<br/>tag: events"]
+    CA["getPublicAchievements · tag: achievements<br/>getPublicParticipations · tag: participations"]
+    CB["getPublicFeaturedBlogs<br/>getPublicRecentBlogs(6)<br/>tag: blogs"]
+  end
+
+  SET --> DS["data layer · app/_lib/services/"]
+  CON --> DS
+  DS --> DB[("Supabase PostgreSQL")]
+
+  H --> R["render 6 client sections"]
+  R --> HTML["streamed HTML + JSON-LD"]
+  HTML --> HY["hydrate · framer-motion reveals"]
+
+  classDef outer fill:#7C5CFF,stroke:#5b40d6,color:#fff
+  classDef settings fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef content fill:#12151F,stroke:#B6F36B,color:#EEF1FA
+  classDef store fill:#0C0E16,stroke:#2A2E3F,color:#C8CDDE
+  class H outer
+  class S1,S2,S3,S4 settings
+  class CE,CA,CB content
+  class DS,DB store

@@ -1,0 +1,23 @@
+flowchart TB
+  B0["< 400px<br/>phone, narrow"] --> B1["400px — min-[400px]<br/>arbitrary breakpoint"]
+  B1 --> B2["640px — sm"]
+  B2 --> B3["768px — md"]
+  B3 --> B4["1024px — lg"]
+  B4 --> B5["1536px — 2xl"]
+
+  B0 -.-> N0["Hero CTAs stack full-width<br/>py-20 · px-4"]
+  B1 -.-> N1["Hero CTAs sit side by side<br/>two buttons overflow below this"]
+  B2 -.-> N2["padding step-up begins<br/>py-24 · px-6"]
+  B3 -.-> N3["Hero3DCanvas may mount<br/>(also requires no-preference)"]
+  B4 -.-> N4["body sections reach py-32<br/>px-8"]
+  B5 -.-> N5["Hero content caps at<br/>max-w-screen-2xl"]
+
+  WARN["400px is a Tailwind arbitrary value, not a<br/>standard breakpoint. Standard sm (640px) does<br/>not catch the CTA overflow, which is why it exists."]
+  B1 -.-> WARN
+
+  classDef bp fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef note fill:#0C0E16,stroke:#2A2E3F,color:#C8CDDE
+  classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class B0,B1,B2,B3,B4,B5 bp
+  class N0,N1,N2,N3,N4,N5 note
+  class WARN warn

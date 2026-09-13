@@ -1,0 +1,55 @@
+flowchart TB
+  subgraph ACCENT["Accent — assigned per section"]
+    direction LR
+    L["neon-lime<br/>#B6F36B<br/>Events · Achievements · Join"]
+    V["neon-violet<br/>#7C5CFF<br/>About · Blogs"]
+    C["neon-cyan<br/>#5EEAD4<br/>tertiary"]
+    E["neon-emerald<br/>#10B981<br/>status / success"]
+  end
+
+  subgraph SURFACE["Surfaces — dark only, no light theme"]
+    direction LR
+    S0["deep-void<br/>#020307"]
+    S1["site-bg<br/>#05060B"]
+    S2["surface<br/>#0C0E16"]
+    S3["surface-2<br/>#12151F"]
+  end
+
+  subgraph LINE["Borders and text"]
+    direction LR
+    O2["outline-2<br/>#1A1D28"]
+    O1["outline<br/>#2A2E3F"]
+    T2["on-surface<br/>#C8CDDE"]
+    T1["on-bg<br/>#EEF1FA"]
+  end
+
+  NOTE["Sections commonly use white/5 and white/10<br/>for card fills and borders instead of the<br/>surface / outline tokens. Both appear in the code."]
+  SURFACE -.-> NOTE
+
+  classDef lime fill:#B6F36B,stroke:#B6F36B,color:#05060B
+  classDef violet fill:#7C5CFF,stroke:#7C5CFF,color:#ffffff
+  classDef cyan fill:#5EEAD4,stroke:#5EEAD4,color:#05060B
+  classDef emerald fill:#10B981,stroke:#10B981,color:#ffffff
+  classDef void fill:#020307,stroke:#2A2E3F,color:#EEF1FA
+  classDef bg fill:#05060B,stroke:#2A2E3F,color:#EEF1FA
+  classDef surf fill:#0C0E16,stroke:#2A2E3F,color:#EEF1FA
+  classDef surf2 fill:#12151F,stroke:#2A2E3F,color:#EEF1FA
+  classDef out2 fill:#1A1D28,stroke:#2A2E3F,color:#EEF1FA
+  classDef out1 fill:#2A2E3F,stroke:#2A2E3F,color:#EEF1FA
+  classDef ons fill:#C8CDDE,stroke:#C8CDDE,color:#05060B
+  classDef onbg fill:#EEF1FA,stroke:#EEF1FA,color:#05060B
+  classDef note fill:#12151F,stroke:#fbbf24,color:#fde68a
+
+  class L lime
+  class V violet
+  class C cyan
+  class E emerald
+  class S0 void
+  class S1 bg
+  class S2 surf
+  class S3 surf2
+  class O2 out2
+  class O1 out1
+  class T2 ons
+  class T1 onbg
+  class NOTE note

@@ -1,0 +1,43 @@
+erDiagram
+  WEBSITE_SETTINGS {
+    text key PK
+    text category
+    jsonb value
+  }
+  EVENTS {
+    uuid id PK
+    text slug
+    text status
+    bool is_featured
+    timestamp start_date
+  }
+  BLOG_POSTS {
+    uuid id PK
+    uuid author_id FK
+    text status
+    bool is_featured
+    int views
+    int likes
+  }
+  ACHIEVEMENTS {
+    uuid id PK
+    text title
+    int year
+    bool is_featured
+  }
+  PARTICIPATION_RECORDS {
+    uuid id PK
+    uuid user_id FK
+    uuid achievement_id FK
+    text contest_name
+    jsonb team_members
+  }
+  USERS {
+    uuid id PK
+    text full_name
+    text avatar_url
+  }
+
+  USERS ||--o{ BLOG_POSTS : authors
+  USERS ||--o{ PARTICIPATION_RECORDS : "appears in"
+  ACHIEVEMENTS ||--o{ PARTICIPATION_RECORDS : "linked to"

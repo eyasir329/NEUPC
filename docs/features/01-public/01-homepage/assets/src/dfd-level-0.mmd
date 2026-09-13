@@ -1,0 +1,25 @@
+flowchart LR
+  E1(["Visitor Browser<br/>external entity"])
+
+  P0["Homepage Route /<br/>process 0"]
+
+  D1[("Supabase PostgreSQL<br/>data store")]
+
+  E1 -->|"HTTP GET /"| P0
+  P0 -->|"read requests<br/>(11 cached)"| DL["public-actions +<br/>data layer"]
+  DL -->|"SQL queries"| D1
+  D1 -->|"result sets"| DL
+  DL -->|"view model"| P0
+  P0 -->|"SSR HTML + JSON-LD<br/>+ hydration payload"| E1
+
+  NOTE["No data flows from the visitor into a store.<br/>The route is read-only — no writes, no session."]
+  P0 -.-> NOTE
+
+  classDef ext fill:#12151F,stroke:#5EEAD4,color:#EEF1FA
+  classDef proc fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef store fill:#0C0E16,stroke:#2A2E3F,color:#C8CDDE
+  classDef note fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class E1 ext
+  class P0,DL proc
+  class D1 store
+  class NOTE note

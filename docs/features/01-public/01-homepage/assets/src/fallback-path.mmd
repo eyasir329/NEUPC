@@ -1,0 +1,34 @@
+flowchart TB
+  START["getHomePageData()"] --> TRY{"Promise.all<br/>11 reads"}
+
+  TRY -->|"all resolve"| OK["success object<br/>12 fields populated"]
+  TRY -->|"any throws"| CATCH["catch block"]
+
+  CATCH --> RE1["await getHeroData()"]
+  CATCH --> RE2["await getAboutData()"]
+  CATCH --> EMPTY["9 fields → [] / {}"]
+
+  RE1 --> FB["fallback object<br/>12 fields"]
+  RE2 --> FB
+  EMPTY --> FB
+
+  OK --> CACHE["cached 300s · tag: homepage"]
+  FB --> CACHE
+
+  CACHE --> RENDER["render"]
+
+  RENDER --> R1["Hero + About<br/>keep real copy"]
+  RENDER --> R2["Events · Achievements · Blogs<br/>empty states for up to 300s"]
+
+  W1["Risk: these two re-awaits sit INSIDE<br/>the catch with no guard of their own.<br/>Safe only because both catch internally."]
+  RE1 -.-> W1
+
+  W2["Risk: a field added to the success object<br/>but missing here renders as undefined —<br/>exactly when things are already failing."]
+  EMPTY -.-> W2
+
+  classDef ok fill:#1f3a2e,stroke:#B6F36B,color:#d9f99d
+  classDef bad fill:#3a1f2e,stroke:#f87171,color:#fecaca
+  classDef warn fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class OK,R1 ok
+  class CATCH,R2 bad
+  class W1,W2 warn

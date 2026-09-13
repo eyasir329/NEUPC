@@ -1,0 +1,39 @@
+flowchart TB
+  E1(["E1 · Browser"])
+
+  P1["P1 · HomePage SSR<br/>app/page.js"]
+  P2["P2 · getHomePageData<br/>aggregator + outer cache"]
+  P3["P3 · Section rendering<br/>6 client components"]
+  P4["P4 · Client-side enhancements<br/>hydration"]
+
+  D1[("D1 · website_settings<br/>hero · about · join · labels")]
+  D2[("D2 · events<br/>upcoming · featured · recent")]
+  D3[("D3 · blog_posts<br/>featured · recent")]
+  D4[("D4 · achievements")]
+  D5[("D5 · participation_records + users<br/>participations + identities")]
+
+  E1 -->|"request /"| P1
+  P1 -->|"invoke"| P2
+
+  P2 <--> D1
+  P2 <--> D2
+  P2 <--> D3
+  P2 <--> D4
+  P2 <--> D5
+
+  P2 -->|"composed HomePageData · 12 fields"| P3
+  P3 -->|"HTML stream + 2 JSON-LD tags"| E1
+  E1 -->|"hydrate"| P4
+  P4 -->|"achievement slider · hero canvas<br/>scroll progress · scroll-to-top"| E1
+
+  NOTE["D5 has no visibility filter — every participation<br/>record flows out, joined to member names."]
+  D5 -.-> NOTE
+
+  classDef ext fill:#12151F,stroke:#5EEAD4,color:#EEF1FA
+  classDef proc fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef store fill:#0C0E16,stroke:#2A2E3F,color:#C8CDDE
+  classDef note fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class E1 ext
+  class P1,P2,P3,P4 proc
+  class D1,D2,D3,D4,D5 store
+  class NOTE note

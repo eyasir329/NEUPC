@@ -1,0 +1,35 @@
+flowchart TB
+  START(["Visitor arrives at /"]) --> LOAD{"getHomePageData<br/>resolves?"}
+
+  LOAD -->|"success"| FULL["Full page — six populated sections"]
+  LOAD -->|"failure"| DEGRADED["Hero + About keep copy<br/>Events · Achievements · Blogs empty"]
+
+  FULL --> SCAN["Visitor scrolls<br/>Hero → About → Events → Achievements → Blogs → Join"]
+  DEGRADED --> SCAN
+
+  SCAN --> CHOICE{"What does the<br/>visitor want?"}
+
+  CHOICE -->|"learn about the club"| ABOUT["/about"]
+  CHOICE -->|"browse events"| EVENTS["/events"]
+  CHOICE -->|"read articles"| BLOGS["/blogs"]
+  CHOICE -->|"see achievements"| ACH["/achievements"]
+  CHOICE -->|"get in touch"| CONTACT["/contact"]
+  CHOICE -->|"join the club"| JOIN["/join"]
+  CHOICE -->|"already a member"| ACCOUNT["/account"]
+  CHOICE -->|"nothing"| LEAVE(["Leaves"])
+
+  JOIN --> SIGNIN["/login · Google OAuth"]
+  ACCOUNT --> SIGNIN
+  SIGNIN --> AUTHED(["Authenticated area<br/>outside this route's scope"])
+
+  NOTE["Every path off the homepage is a navigation.<br/>The route itself has no forms, no writes,<br/>and no authenticated state."]
+  CHOICE -.-> NOTE
+
+  classDef ok fill:#1f3a2e,stroke:#B6F36B,color:#d9f99d
+  classDef bad fill:#3a1f2e,stroke:#f87171,color:#fecaca
+  classDef dest fill:#12151F,stroke:#7C5CFF,color:#EEF1FA
+  classDef note fill:#12151F,stroke:#fbbf24,color:#fde68a
+  class FULL ok
+  class DEGRADED bad
+  class ABOUT,EVENTS,BLOGS,ACH,CONTACT,JOIN,ACCOUNT,SIGNIN dest
+  class NOTE note
