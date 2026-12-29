@@ -1,0 +1,8 @@
+{
+  "$schema": "https://figma.com/developers/code-connect/config.schema.json",
+  "codeConnect": {
+    "include": [
+      "docs/features/01-public/01-homepage/figma/code-connect/**/*.{js,jsx,ts,tsx}"
+    ]
+  }
+}

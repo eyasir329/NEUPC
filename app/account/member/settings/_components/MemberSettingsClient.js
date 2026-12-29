@@ -10,34 +10,39 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell,
   Lock,
-  Mail,
-  Phone,
-  Check,
+  User,
+  Edit3,
+  Save,
+  Send,
+  BadgeCheck,
+  MailWarning,
+  CheckCircle2,
   X,
   Loader2,
-  BadgeCheck,
   AlertTriangle,
   Info,
   LogOut,
   Globe,
   KeyRound,
   Shield,
-  Palette,
-  ExternalLink,
-  ChevronRight,
-  Moon,
-  Sun,
-  Monitor,
   Move,
   ZoomIn,
   ZoomOut,
   RotateCcw,
   Camera,
   Upload,
+  Trash2,
 } from 'lucide-react';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signOutAction } from '@/app/_lib/actions/actions';
+import { updateMemberInfoAction } from '@/app/_lib/actions/member-profile-actions';
+import {
+  MEMBER_DEFAULT_PREFS,
+  saveMemberNotificationPrefsAction,
+  resendMemberVerificationAction,
+} from '@/app/_lib/actions/member-settings-actions';
 import {
   uploadAvatarAction,
   removeAvatarAction,
@@ -48,56 +53,58 @@ import {
   GlassCard,
   SectionHeader,
   Pill,
-  StaggerList,
-  GradientBar,
-  EmptyState,
   PageShell,
   TabBar,
   PageHeader,
 } from '@/app/account/_components/ui';
 import { Settings as SettingsIcon } from 'lucide-react';
 
-function cn(...classes) {
-  return classes.filter(Boolean).join(' ');
-}
-
-/** Preference persisted to localStorage so it survives reloads. */
-function useStoredPref(key, initial) {
-  const [value, setValue] = useState(initial);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`neupc:settings:${key}`);
-      if (raw != null) setValue(JSON.parse(raw));
-    } catch {
-      /* ignore corrupt values */
-    }
-  }, [key]);
-  const set = (v) => {
-    setValue(v);
-    try {
-      localStorage.setItem(`neupc:settings:${key}`, JSON.stringify(v));
-    } catch {
-      /* storage unavailable */
-    }
-  };
-  return [value, set];
-}
-
 // ─── Sidebar nav items ─────────────────────────────────────────────────────────
 const SECTIONS = [
+  { id: 'account', label: 'Account', icon: User },
   { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'security', label: 'Security', icon: Lock },
-  { id: 'connected', label: 'Connected accounts', icon: ExternalLink },
   { id: 'danger', label: 'Danger zone', icon: AlertTriangle },
 ];
 
-// ─── Status meta ───────────────────────────────────────────────────────────────
+// ─── Account status meta (mirrors the users.account_status check constraint) ──
 const STATUS_META = {
-  active: { label: 'Active Member', tone: 'emerald' },
-  pending: { label: 'Pending Approval', tone: 'amber' },
-  suspended: { label: 'Account Restricted', tone: 'rose' },
-  rejected: { label: 'Application Rejected', tone: 'rose' },
+  active: {
+    label: 'Active',
+    tone: 'emerald',
+    description: 'Full access to all member features.',
+  },
+  pending: {
+    label: 'Pending approval',
+    tone: 'amber',
+    description: 'An executive is reviewing your membership.',
+  },
+  inActive: {
+    label: 'Inactive',
+    tone: 'gray',
+    description:
+      'Your membership is dormant. Contact an executive to restore it.',
+  },
+  suspended: {
+    label: 'Suspended',
+    tone: 'rose',
+    description: 'Access is temporarily restricted.',
+  },
+  locked: {
+    label: 'Locked',
+    tone: 'rose',
+    description: 'Your account is locked. Contact an admin.',
+  },
+  banned: {
+    label: 'Banned',
+    tone: 'rose',
+    description: 'Access has been permanently revoked.',
+  },
+  rejected: {
+    label: 'Rejected',
+    tone: 'rose',
+    description: 'Your membership application was not approved.',
+  },
 };
 
 // ─── Toggle row ────────────────────────────────────────────────────────────────
@@ -123,31 +130,6 @@ function ToggleRow({ label, description, checked, onChange }) {
           }`}
         />
       </button>
-    </div>
-  );
-}
-
-// ─── Radio group ───────────────────────────────────────────────────────────────
-function RadioGroup({ label, value, onChange, options }) {
-  return (
-    <div className="border-b border-white/[0.04] py-4 last:border-0">
-      <p className="mb-3 text-[13px] font-semibold text-white/75">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map((opt) => (
-          <button
-            key={opt.value}
-            onClick={() => onChange(opt.value)}
-            className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[12px] font-medium transition-all ${
-              value === opt.value
-                ? 'border-indigo-500/30 bg-indigo-500/8 text-indigo-300'
-                : 'border-white/[0.07] bg-white/[0.02] text-white/40 hover:bg-white/[0.05] hover:text-white/65'
-            }`}
-          >
-            {opt.icon && <opt.icon className="size-3.5" />}
-            {opt.label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -486,15 +468,276 @@ function AvatarUploader({ user }) {
   );
 }
 
+// ─── Edit personal info form ──────────────────────────────────────────────────
+const inputCls =
+  'w-full rounded-xl border border-white/10 bg-zinc-950/45 px-3 py-2.5 text-sm text-zinc-100 placeholder-zinc-700 shadow-inner outline-none transition focus:border-violet-500/50 focus:bg-zinc-950/70';
 
+function EditMemberInfoForm({ user, onCancel, onSaved }) {
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState('');
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+    const fd = new FormData(e.currentTarget);
+    startTransition(async () => {
+      const result = await updateMemberInfoAction(fd);
+      if (result?.error) setError(result.error);
+      else onSaved();
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label className="mb-2 block text-[10px] font-black tracking-wider text-zinc-500 uppercase">
+          Full Name
+        </label>
+        <input
+          className={inputCls}
+          name="full_name"
+          defaultValue={user.full_name ?? ''}
+          required
+        />
+      </div>
+      <div>
+        <label className="mb-2 block text-[10px] font-black tracking-wider text-zinc-500 uppercase">
+          Phone
+        </label>
+        <input
+          className={inputCls}
+          name="phone"
+          defaultValue={user.phone ?? ''}
+          placeholder="+880 1xxx xxxxxx"
+        />
+      </div>
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/5 px-3 py-2.5 text-xs font-bold text-rose-300 sm:col-span-2">
+          <X className="size-4 shrink-0" /> {error}
+        </div>
+      )}
+      <div className="mt-2 flex gap-2 sm:col-span-2">
+        <button
+          type="submit"
+          disabled={isPending}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300 transition-all hover:bg-violet-500/20 disabled:opacity-50"
+        >
+          {isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Save className="size-3.5" />
+          )}
+          {isPending ? 'Saving…' : 'Save Details'}
+        </button>
+        <ActionButton tone="ghost" icon={X} onClick={onCancel}>
+          Cancel
+        </ActionButton>
+      </div>
+    </form>
+  );
+}
+
+// ─── Email verification notice ────────────────────────────────────────────────
+function VerifyEmailNotice({ email }) {
+  const [isPending, startTransition] = useTransition();
+  const [result, setResult] = useState(null); // {ok, message}
+
+  function handleResend() {
+    setResult(null);
+    startTransition(async () => {
+      const res = await resendMemberVerificationAction();
+      if (res?.error) setResult({ ok: false, message: res.error });
+      else
+        setResult({
+          ok: true,
+          message: `Verification link sent to ${res.email || email}. Check your inbox.`,
+        });
+    });
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <MailWarning className="mt-0.5 size-4.5 shrink-0 text-amber-400" />
+          <div>
+            <p className="text-[13px] font-bold text-amber-300">
+              Email not verified
+            </p>
+            <p className="text-[11.5px] leading-relaxed text-amber-400/70">
+              Verify your address so you can receive club notices and account
+              recovery emails.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={isPending}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[12px] font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+        >
+          {isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Send className="size-3.5" />
+          )}
+          {isPending ? 'Sending…' : 'Resend link'}
+        </button>
+      </div>
+      {result && (
+        <p
+          className={`mt-3 flex items-center gap-1.5 text-[11px] font-semibold ${
+            result.ok ? 'text-emerald-300' : 'text-rose-300'
+          }`}
+        >
+          {result.ok ? (
+            <CheckCircle2 className="size-3.5" />
+          ) : (
+            <AlertTriangle className="size-3.5" />
+          )}
+          {result.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Section: Account ─────────────────────────────────────────────────────────
+function AccountSection({ user }) {
+  const [editing, setEditing] = useState(false);
+  const verified = Boolean(user.email_verified);
+
+  const fields = [
+    { label: 'Full Name', value: user.full_name || '—' },
+    {
+      label: 'Email Address',
+      value: user.email,
+      badge: (
+        <Pill
+          tone={verified ? 'emerald' : 'rose'}
+          className="text-[9px] font-black tracking-wider uppercase"
+        >
+          {verified ? 'verified' : 'unverified'}
+        </Pill>
+      ),
+    },
+    { label: 'Phone Number', value: user.phone || '—' },
+    {
+      label: 'Account Role',
+      value: 'Club Member',
+      badge: (
+        <Pill
+          tone="violet"
+          className="text-[9px] font-black tracking-wider uppercase"
+        >
+          Member
+        </Pill>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <GlassCard padding="p-0">
+        <div className="border-b border-white/[0.06] px-5 py-4">
+          <SectionHeader
+            icon={Camera}
+            title="Profile Photo"
+            subtitle="Shown across the dashboard and the public committee page"
+            accent="violet"
+          />
+        </div>
+        <div className="p-5">
+          <AvatarUploader user={user} />
+        </div>
+      </GlassCard>
+
+      <GlassCard padding="p-0">
+        <div className="border-b border-white/[0.06] px-5 py-4">
+          <SectionHeader
+            icon={User}
+            title="Personal Details"
+            subtitle="Your name and contact number"
+            accent="blue"
+            action={
+              !editing && (
+                <ActionButton
+                  tone="ghost"
+                  icon={Edit3}
+                  onClick={() => setEditing(true)}
+                >
+                  Edit
+                </ActionButton>
+              )
+            }
+          />
+        </div>
+        <div className="p-5">
+          <div className="flex flex-col divide-y divide-white/5">
+            {fields.map((f) => (
+              <div
+                key={f.label}
+                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+              >
+                <span className="text-xs font-semibold text-zinc-500">
+                  {f.label}
+                </span>
+                <div className="flex items-center gap-2 text-xs font-bold text-zinc-200">
+                  {f.value}
+                  {f.badge}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {!verified && <VerifyEmailNotice email={user.email} />}
+
+          <AnimatePresence>
+            {editing && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <EditMemberInfoForm
+                  user={user}
+                  onCancel={() => setEditing(false)}
+                  onSaved={() => setEditing(false)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </GlassCard>
+    </div>
+  );
+}
 
 // ─── Section: Notifications ───────────────────────────────────────────────────
-function NotificationsSection() {
-  const [eventReminders, setEventReminders] = useStoredPref('event-reminders', true);
-  const [notices, setNotices] = useStoredPref('notices', true);
-  const [achievements, setAchievements] = useStoredPref('achievements', true);
-  const [discussions, setDiscussions] = useStoredPref('discussions', false);
-  const [weeklyDigest, setWeeklyDigest] = useStoredPref('weekly-digest', true);
+function NotificationsSection({ user }) {
+  const [prefs, setPrefs] = useState({
+    ...MEMBER_DEFAULT_PREFS,
+    ...(user.notification_prefs || {}),
+  });
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+
+  function togglePref(key, val) {
+    setError('');
+    const next = { ...prefs, [key]: val };
+    setPrefs(next);
+    saveMemberNotificationPrefsAction(next).then((res) => {
+      if (res?.error) {
+        setError(res.error);
+        // Roll back only this key, so a concurrent toggle isn't undone.
+        setPrefs((cur) => ({ ...cur, [key]: prefs[key] }));
+        return;
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -505,122 +748,68 @@ function NotificationsSection() {
             title="Notification Preferences"
             subtitle="Choose which updates you want to receive via email"
             accent="blue"
+            action={
+              <span className="text-[10px] font-black tracking-wider text-white/25 uppercase">
+                Synced to account
+              </span>
+            }
           />
         </div>
+
+        {(saved || error) && (
+          <div className="px-5 pt-4">
+            {saved && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-[11.5px] font-bold text-emerald-300">
+                <CheckCircle2 className="size-4" /> Preferences saved to your
+                account.
+              </div>
+            )}
+            {error && (
+              <div className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-[11.5px] font-bold text-rose-300">
+                <AlertTriangle className="size-4" /> {error}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="px-5 pb-2">
           <ToggleRow
             label="Event reminders"
             description="Notify before registered events start"
-            checked={eventReminders}
-            onChange={setEventReminders}
+            checked={prefs.eventReminders}
+            onChange={(v) => togglePref('eventReminders', v)}
           />
           <ToggleRow
             label="New notices"
             description="Important club announcements"
-            checked={notices}
-            onChange={setNotices}
+            checked={prefs.notices}
+            onChange={(v) => togglePref('notices', v)}
           />
           <ToggleRow
             label="Achievement updates"
             description="When you earn new badges or milestones"
-            checked={achievements}
-            onChange={setAchievements}
+            checked={prefs.achievements}
+            onChange={(v) => togglePref('achievements', v)}
           />
           <ToggleRow
             label="Discussion replies"
             description="When someone replies to your threads"
-            checked={discussions}
-            onChange={setDiscussions}
+            checked={prefs.discussionReplies}
+            onChange={(v) => togglePref('discussionReplies', v)}
           />
           <ToggleRow
             label="Weekly digest"
             description="A summary of your activity every Monday"
-            checked={weeklyDigest}
-            onChange={setWeeklyDigest}
+            checked={prefs.weeklyDigest}
+            onChange={(v) => togglePref('weeklyDigest', v)}
           />
         </div>
         <div className="flex items-start gap-2 border-t border-white/[0.04] bg-white/[0.01] px-5 py-4">
           <Info className="mt-0.5 size-3.5 shrink-0 text-gray-500" />
           <p className="text-[11px] leading-relaxed text-gray-500">
-            Email delivery is managed at the club level. These preferences are
-            saved locally in this browser.
+            These preferences are synced to your account and apply on every
+            device. Email delivery is managed at the club level.
           </p>
-        </div>
-      </GlassCard>
-    </div>
-  );
-}
-
-// ─── Section: Appearance ──────────────────────────────────────────────────────
-function AppearanceSection() {
-  const [theme, setTheme] = useStoredPref('theme', 'dark');
-  const [density, setDensity] = useStoredPref('density', 'comfortable');
-  const [accent, setAccent] = useStoredPref('accent', 'violet');
-
-  const ACCENTS = [
-    { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
-    { value: 'violet', label: 'Violet', color: 'bg-violet-500' },
-    { value: 'emerald', label: 'Emerald', color: 'bg-emerald-500' },
-    { value: 'amber', label: 'Amber', color: 'bg-amber-500' },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <GlassCard padding="p-0">
-        <div className="border-b border-white/[0.06] px-5 py-4">
-          <SectionHeader
-            icon={Palette}
-            title="Interface Appearance"
-            subtitle="Customize the visual experience of your dashboard"
-            accent="violet"
-          />
-        </div>
-        <div className="px-5 py-2">
-          <RadioGroup
-            label="Color Theme"
-            value={theme}
-            onChange={setTheme}
-            options={[
-              { value: 'dark', label: 'Dark', icon: Moon },
-              { value: 'light', label: 'Light', icon: Sun },
-              { value: 'system', label: 'System', icon: Monitor },
-            ]}
-          />
-          <RadioGroup
-            label="Layout Density"
-            value={density}
-            onChange={setDensity}
-            options={[
-              { value: 'comfortable', label: 'Comfortable' },
-              { value: 'compact', label: 'Compact' },
-            ]}
-          />
-
-          <div className="border-b border-white/[0.04] py-4 last:border-0">
-            <p className="mb-3 text-[13px] font-semibold text-gray-200">
-              Accent Color
-            </p>
-            <div className="flex gap-4">
-              {ACCENTS.map((a) => (
-                <button
-                  key={a.value}
-                  onClick={() => setAccent(a.value)}
-                  className={`relative flex size-9 items-center justify-center rounded-xl transition-all hover:scale-110 ${
-                    accent === a.value
-                      ? 'ring-2 ring-white/40 ring-offset-4 ring-offset-gray-950'
-                      : 'hover:ring-1 hover:ring-white/20'
-                  } ${a.color}`}
-                >
-                  {accent === a.value && (
-                    <Check className="size-4 text-white" strokeWidth={3} />
-                  )}
-                </button>
-              ))}
-            </div>
-            <p className="mt-4 text-[11px] text-gray-500">
-              Appearance settings are saved locally in this browser.
-            </p>
-          </div>
         </div>
       </GlassCard>
     </div>
@@ -629,6 +818,8 @@ function AppearanceSection() {
 
 // ─── Section: Security ────────────────────────────────────────────────────────
 function SecuritySection({ user }) {
+  const status = STATUS_META[user.account_status];
+
   return (
     <div className="space-y-6">
       <GlassCard padding="p-0">
@@ -641,6 +832,30 @@ function SecuritySection({ user }) {
           />
         </div>
         <div className="space-y-4 p-5">
+          {status && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+              <div className="flex items-center gap-4">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-emerald-400">
+                  <BadgeCheck className="size-5" />
+                </div>
+                <div>
+                  <p className="text-[14px] font-medium text-white">
+                    Account Status
+                  </p>
+                  <p className="text-[12px] text-gray-500">
+                    {status.description}
+                  </p>
+                  {user.status_reason && (
+                    <p className="mt-0.5 text-[11.5px] text-gray-600">
+                      Reason: {user.status_reason}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <Pill tone={status.tone}>{status.label}</Pill>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
             <div className="flex items-center gap-4">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-indigo-400">
@@ -678,90 +893,6 @@ function SecuritySection({ user }) {
               </div>
             </div>
           )}
-
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <SectionHeader
-              icon={Activity}
-              title="Active Sessions"
-              subtitle="Device and browser sessions currently logged in"
-              accent="gray"
-            />
-            <EmptyState
-              icon={Monitor}
-              title="Session management coming soon"
-              description="You will be able to view and manage your active devices here."
-            />
-          </div>
-        </div>
-      </GlassCard>
-    </div>
-  );
-}
-
-// ─── Section: Connected accounts ──────────────────────────────────────────────
-function ConnectedSection({ user }) {
-  const platforms = [
-    {
-      label: 'Google',
-      key: 'google',
-      icon: Globe,
-      connected: user.provider === 'google',
-    },
-    {
-      label: 'GitHub',
-      key: 'github',
-      icon: Code2,
-      connected: user.provider === 'github',
-    },
-    {
-      label: 'Facebook',
-      key: 'facebook',
-      icon: Globe,
-      connected: user.provider === 'facebook',
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <GlassCard padding="p-0">
-        <div className="border-b border-white/[0.06] px-5 py-4">
-          <SectionHeader
-            icon={Globe}
-            title="Connected Accounts"
-            subtitle="OAuth providers linked to your NEUPC identity"
-            accent="sky"
-          />
-        </div>
-        <div className="divide-y divide-white/[0.04]">
-          {platforms.map((p) => (
-            <div
-              key={p.key}
-              className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-white/[0.01]"
-            >
-              <div className="flex items-center gap-4">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.02] text-gray-400">
-                  <p.icon className="size-5" />
-                </div>
-                <div>
-                  <p className="text-[14px] font-medium text-white">
-                    {p.label}
-                  </p>
-                  <p className="text-[12px] text-gray-500">
-                    {p.connected
-                      ? 'Currently used for login'
-                      : 'Not linked to this account'}
-                  </p>
-                </div>
-              </div>
-              {p.connected ? (
-                <Pill tone="emerald" icon={Check}>
-                  Connected
-                </Pill>
-              ) : (
-                <Pill tone="gray">Not linked</Pill>
-              )}
-            </div>
-          ))}
         </div>
       </GlassCard>
     </div>
@@ -808,12 +939,17 @@ function DangerSection() {
                 Delete Account
               </p>
               <p className="text-[12px] text-rose-400/70">
-                Permanently remove all your data and access
+                Your contest history and discussions form part of the club
+                record, so deletion is handled by an admin. Contact us and we
+                will process your request.
               </p>
             </div>
-            <button className="flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-[12.5px] font-bold text-white shadow-lg shadow-rose-500/20 transition hover:bg-rose-600">
-              Delete account
-            </button>
+            <Link
+              href="/contact"
+              className="flex shrink-0 items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-[12.5px] font-bold text-white shadow-lg shadow-rose-500/20 transition hover:bg-rose-600"
+            >
+              <Trash2 className="size-4" /> Request deletion
+            </Link>
           </div>
         </div>
       </GlassCard>
@@ -827,7 +963,7 @@ export default function MemberSettingsClient({ user }) {
       const p = new URLSearchParams(window.location.search).get('tab');
       if (p && SECTIONS.some((t) => t.id === p)) return p;
     }
-    return 'notifications';
+    return 'account';
   });
 
   const handleTabChange = useCallback((tabId) => {
@@ -840,10 +976,9 @@ export default function MemberSettingsClient({ user }) {
   }, []);
 
   const content = {
-    notifications: <NotificationsSection />,
-    appearance: <AppearanceSection />,
+    account: <AccountSection user={user} />,
+    notifications: <NotificationsSection user={user} />,
     security: <SecuritySection user={user} />,
-    connected: <ConnectedSection user={user} />,
     danger: <DangerSection />,
   };
 

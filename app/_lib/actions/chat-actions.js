@@ -7,7 +7,11 @@
 
 import { supabaseAdmin } from '@/app/_lib/integrations/supabase';
 import { auth } from '@/app/_lib/auth/auth';
-import { getUserRoles, getUserByEmail } from '@/app/_lib/services/data-service';
+import {
+  getUserRoles,
+  getUserByEmail,
+  notifyUser,
+} from '@/app/_lib/services/data-service';
 import { createLogger } from '@/app/_lib/utils/helpers';
 import { revalidatePath } from 'next/cache';
 
@@ -715,13 +719,11 @@ export async function sendMessageAction(conversationId, content) {
           .limit(1);
 
         if (!recentNotif?.length) {
-          await supabaseAdmin.from('notifications').insert({
-            user_id: op.user_id,
+          // Direct messages are always delivered (no category → no opt-out).
+          await notifyUser(op.user_id, {
             title: 'New message',
             message: `${user.full_name}: ${cleanContent.slice(0, 100)}`,
-            notification_type: 'info',
             link: `?chat=${conversationId}`,
-            is_read: false,
           });
         }
       })
@@ -902,13 +904,11 @@ export async function sendFileMessageAction(conversationId, formData) {
           .limit(1);
 
         if (!recentNotif?.length) {
-          await supabaseAdmin.from('notifications').insert({
-            user_id: op.user_id,
+          // Direct messages are always delivered (no category → no opt-out).
+          await notifyUser(op.user_id, {
             title: 'New message',
             message: `${user.full_name}: ${previewText}`,
-            notification_type: 'info',
             link: `?chat=${conversationId}`,
-            is_read: false,
           });
         }
       })

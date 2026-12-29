@@ -6,9 +6,8 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { auth } from '@/app/_lib/auth/auth';
+import { requireActionAuth } from '@/app/_lib/auth/action-guard';
 import { supabaseAdmin } from '@/app/_lib/integrations/supabase';
-import { getUserRoles, getUserByEmail } from '@/app/_lib/services/data-service';
 import { sanitizeText } from '@/app/_lib/utils/validation';
 import {
   isV2SchemaAvailable,
@@ -16,25 +15,12 @@ import {
   deleteUserHandleV2,
 } from '@/app/_lib/services/problem-solving-v2-helpers';
 
-async function requireActiveMember() {
-  const session = await auth();
-  if (!session?.user) throw new Error('Not authenticated');
-
-  const userRoles = await getUserRoles(session.user.email);
-  if (!userRoles.includes('member')) throw new Error('Not a member');
-
-  const user = await getUserByEmail(session.user.email);
-  if (!user) throw new Error('User not found');
-  if (user.account_status !== 'active')
-    throw new Error('Account not active');
-
-  return user;
-}
-
 // ── Update basic user info (full_name, phone) ────────────────────────────────
 export async function updateMemberInfoAction(formData) {
   try {
-    const user = await requireActiveMember();
+    const auth = await requireActionAuth('member');
+    if (auth.error) return { error: auth.error };
+    const user = auth.user;
 
     const full_name = sanitizeText(formData.get('full_name'), 100);
     const phone = sanitizeText(formData.get('phone'), 20) || null;
@@ -68,7 +54,9 @@ export async function updateMemberInfoAction(formData) {
 // ── Update member profile (handles, bio, skills, etc.) ───────────────────────
 export async function updateMemberProfileAction(formData) {
   try {
-    const user = await requireActiveMember();
+    const auth = await requireActionAuth('member');
+    if (auth.error) return { error: auth.error };
+    const user = auth.user;
 
     const rawSkills = formData.get('skills') || '';
     const rawInterests = formData.get('interests') || '';
